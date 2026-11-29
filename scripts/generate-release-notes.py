@@ -60,17 +60,32 @@ def render(tag: str, previous: str | None, commits: list[tuple[str, str, str]]) 
     for sha, subject, body in commits:
         match = COMMIT_RE.match(subject)
         if not match:
-            continue
+            raise ValueError(
+                f"Коммит {sha[:7]} не соответствует Conventional Commits: {subject}"
+            )
         kind = match.group("type")
         scope = match.group("scope")
         breaking = bool(match.group("breaking")) or bool(
             re.search(r"^BREAKING CHANGE:", body, re.MULTILINE)
         )
         description = match.group("description").strip()
-        if kind in {"feat", "fix", "perf", "revert"} and not RUSSIAN_RE.search(description):
+        if not RUSSIAN_RE.search(description):
             raise ValueError(
-                f"Коммит {sha[:7]} содержит описание не на русском языке: {subject}"
+                f"Описание коммита {sha[:7]} должно быть на русском языке: {subject}"
             )
+        body_lines = []
+        for body_line in body.splitlines():
+            line = body_line.strip()
+            if not line:
+                continue
+            if re.match(r"^(Refs|Closes|Fixes|Co-authored-by|Reviewed-by):", line, re.IGNORECASE):
+                continue
+            if line.startswith("BREAKING CHANGE:"):
+                line = line.removeprefix("BREAKING CHANGE:").strip()
+            if line:
+                body_lines.append(line)
+        if body_lines and not RUSSIAN_RE.search(" ".join(body_lines)):
+            raise ValueError(f"Тело коммита {sha[:7]} должно быть на русском языке")
         scope_text = f"**{scope}:** " if scope else ""
         line = f"- {scope_text}{description} ({sha[:7]})"
         if breaking:
