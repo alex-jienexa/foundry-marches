@@ -121,3 +121,20 @@ jobs:
             --title "$RELEASE_TAG" \
             --generate-notes \
             foundry-marches-deployment-bundle.tar.gz
+
+          gh release view "$RELEASE_TAG" --json body --jq .body > release-notes.md
+          cat >> release-notes.md <<EOF
+
+          ## Container images
+
+          - **API:** `ghcr.io/alex-jienexa/foundry-marches-api:$RELEASE_TAG`
+          - **Discord Bot:** `ghcr.io/alex-jienexa/foundry-marches-bot:$RELEASE_TAG`
+
+          Pull with:
+
+          ```bash
+          docker pull ghcr.io/alex-jienexa/foundry-marches-api:$RELEASE_TAG
+          docker pull ghcr.io/alex-jienexa/foundry-marches-bot:$RELEASE_TAG
+          ```
+          EOF
+          gh release edit "$RELEASE_TAG" --notes-file release-notes.md
