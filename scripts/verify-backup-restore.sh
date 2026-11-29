@@ -75,7 +75,7 @@ fi
 for table in users foundry_actors audit_log; do
   exists="$(docker exec "$container" psql -X -At -U postgres -d restore_check \
     -v table_name="$table" \
-    -c "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name :'table_name')")"
+    -c "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name = :'table_name')")"
   if [[ "$exists" != "t" ]]; then
     echo "Restore validation failed: expected table $table is missing" >&2
     exit 1
