@@ -194,13 +194,13 @@ The following repository changes are present on `feat/v0.3`. They are implementa
 - Player self-connect now leaves the application character in `pending_approval`; the status no longer becomes active in the initial transaction.
 - The master audit-channel notification offers approve, reject and undo actions.
 - The review endpoint requires `characters.approve`, locks the persistent link action and linked Character/Actor rows, verifies the current owner and link still match the original claim, and updates only application-owned character status.
-- Approval changes `pending_approval` to `active`. Rejection returns the character to an owned `draft`, freeing the active slot while preserving the Actor link for GM follow-up.
+- Approval changes `pending_approval` to `active`. Rejection returns the character to an owned `draft`, clears `foundry_actors.character_id` and `owner_confirmed_at`, and frees the active slot; the Actor becomes available for another claim.
 - Status history and append-only audit entries are written in the same transaction.
 - Migration `0006_character_review.sql` stores the review decision, timestamp and reviewer; grants only the required approval/NPC metadata columns on `characters`; and removes broad UPDATE from `foundry_api` on `character_link_actions`, granting only lifecycle/review columns. Migration `0007_character_npc_owner_history.sql` preserves former-owner history.
 - Repeating the same decision is idempotent; attempting the opposite decision after review is rejected.
 - Approval records `approved_by`/`approved_at`; status history is emitted by the database status trigger with transaction-local actor/reason context (the API does not manually duplicate history rows).
 - GM `/character-npc` and `/character-restore` commands move a linked application character between player-owned and NPC states, optionally attach a Wiki page, enforce registered-player ownership and the two-slot limit, and preserve ownership transfer history. Migration `0007_character_npc_owner_history.sql` retains the former owner when an NPC is restored.
-- The GM undo flow remains available after approval or rejection and still refuses unsafe ownership/link changes.
+- The GM undo flow is for a still-linked claim (for example, before review or after approval). Rejection already detaches the Actor, so an already rejected action is not undoable through the normal linked-Actor undo path.
 
 ## Backup script targeting
 
@@ -214,3 +214,39 @@ The following repository changes are present on `feat/v0.3`. They are implementa
 - Verify the v0.2.2 upgrade path applies migration 0006 to an existing database without recreating PostgreSQL or its volume.
 - On the Production host, inspect existing cron/systemd schedules before enabling the supplied timer; verify a fresh backup and isolated restore from an actual Production archive; run the host health report and configure off-host replication.
 - Do not mark TASK-003, TASK-004 or TASK-014 complete until their full acceptance criteria are evidenced.
+
+
+---
+
+# Character self-connect follow-up — 2026-11-29
+
+**Repository review status: implemented with a concurrency issue still requiring correction; runtime acceptance remains pending.**
+
+## Behavior recorded from `feat/v0.3`
+
+- `/character-connect` creates a `pending_approval` character and a durable `character_link_actions` row.
+- GM approval changes the application character to `active` and records reviewer metadata.
+- GM rejection changes the character to `draft`, clears approval metadata, detaches the Foundry Actor by setting `foundry_actors.character_id = NULL` and `owner_confirmed_at = NULL`, and frees the active slot.
+- A repeated identical review decision returns `already_reviewed`; an opposite decision is rejected.
+- A subsequent claim by the same owner for the same Actor reuses the latest rejected owned draft, refreshes the mapped character fields from the latest Actor snapshot, changes the status back to `pending_approval`, and inserts a new link-action history row. It does not create another character row.
+- `/my-characters` lists only `active` and `unavailable` characters. Drafts and pending approvals are not shown in that roster.
+- Migration `0008_character_self_connect_insert_grants.sql` adds narrow INSERT grants for `owner_user_id` and `status`; migrations `0005` and `0006` provide the other column-level insert/update permissions used by the flow.
+
+## Code-review finding — lock order
+
+The current self-connect path locks the `foundry_actors` row first (`FOR UPDATE`) and then may lock a reusable `characters` row (`FOR UPDATE OF c`). The GM undo path locks the `characters` row first and then the `foundry_actors` row. This is an inconsistent lock order and can produce a PostgreSQL deadlock when reconnect and undo overlap for the same Actor/character. Standardize both paths on one order (Character, then Actor) and add a concurrency regression test before treating the flow as release-ready.
+
+## Rejected-action boundary
+
+A rejected action remains recorded with `state = 'linked'` and `review_decision = 'rejected'` so it can be found for draft reuse, even though its Actor is detached. The current GM undo handler expects the Actor still to be linked to the action's character, so undoing an already rejected action returns a conflict. The audit UI/interaction should avoid offering undo after rejection, or the handler must explicitly treat that action as already detached.
+
+## Verification still required
+
+- Run current branch CI and record the exact commit/run result; workflow definitions alone are not a CI pass.
+- Run `gofmt -w`, `go test ./...` and `go vet ./...` from `src/backend` after correcting the lock order.
+- Exercise connect, approve, reject, repeated identical review, opposite review, reconnect/reuse, undo-before-review and two-slot exhaustion against disposable PostgreSQL.
+- Add a test proving a rejected draft is reused only by the same owner and same world/Actor, and that another user's draft is never adopted.
+- Test simultaneous reconnect and GM undo/review requests; no deadlocks, duplicate characters or partial Actor links may remain.
+- Verify migration `0008` is applied to the existing DEV database. Do not infer this from the migration file or CI.
+- Before any Production rollout, plan and approve migrations `0006`–`0008` in order after a fresh verified backup. No Production migration or deployment is authorized by this record.
+
