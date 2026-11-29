@@ -60,6 +60,10 @@ func (h *Handler) characterLifecycle(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "new_owner_discord_id is required when restoring an NPC")
 		return
 	}
+	if req.TargetStatus == "active" && req.NPCWikiPageID != "" {
+		writeError(w, http.StatusBadRequest, "npc_wiki_page_id cannot be set when restoring an NPC")
+		return
+	}
 
 	tx, err := h.db.BeginTx(r.Context(), nil)
 	if err != nil {
@@ -88,6 +92,18 @@ FOR UPDATE OF c, fa
 	}
 
 	var newOwnerID string
+	if req.TargetStatus == "npc" && req.NPCWikiPageID != "" {
+		var wikiPageExists bool
+		err = tx.QueryRowContext(r.Context(), "SELECT EXISTS (SELECT 1 FROM wiki_pages WHERE id = $1)", req.NPCWikiPageID).Scan(&wikiPageExists)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid NPC wiki page ID")
+			return
+		}
+		if !wikiPageExists {
+			writeError(w, http.StatusNotFound, "NPC wiki page was not found")
+			return
+		}
+	}
 	if req.TargetStatus == "active" {
 		err = tx.QueryRowContext(r.Context(), `
 SELECT da.user_id::text
