@@ -1,4 +1,4 @@
--- Run only after baseline schema and migrations 0002–0006 in a disposable CI database.
+-- Run only after baseline schema and migrations 0002–0007 in a disposable CI database.
 \set ON_ERROR_STOP on
 SELECT
   has_column_privilege('foundry_api', 'public.characters', 'owner_user_id', 'UPDATE') AS character_owner_update,
