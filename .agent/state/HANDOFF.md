@@ -8,7 +8,7 @@
 
 - TASK-002 / этап 0 — `done`: scopes, SSE hooks, Production Headless lifecycle + watchdog и Relay limits/usage проверены.
 - TASK-003 / этап 1 — `in_progress`: Production v0.2.1 API/Bot/PostgreSQL работают; остаются полный RBAC/audit route matrix, Production backup/restore drill, host monitoring и feedback.
-- TASK-004 / этап 2 — `in_progress`: read-only sync (18 Actors / 5 min), Actor/Item snapshots и explicit linking реализованы. В ветке `feat/v0.3` добавлен GM approve/reject flow с migration 0006; остаются dev/CI verification, NPC lifecycle и полная durable sync retry/recovery matrix.
+- TASK-004 / этап 2 — `in_progress`: read-only sync (18 Actors / 5 min), Actor/Item snapshots и explicit linking реализованы. В ветке `feat/v0.3` добавлен GM approve/reject flow с migration 0006; остаются dev/CI verification и полная durable sync retry/recovery matrix; NPC lifecycle реализован в коде.
 - Production version — v0.2.1 (`sha-e5c3747`); после проверки приключений запланирован релиз v0.2.2. Полные требования v0.3: [v0.3](../../docs/development/v0.3-requirements.md). Следующий продуктовый scope — TASK-005 (приключения) и TASK-006 (награды/экономика).
 
 ## Подтверждённая конфигурация Relay
@@ -118,6 +118,7 @@ Pending human/host verification:
 - Добавлены `scripts/generate-release-notes.py`, тесты и CI checks; release workflow формирует русскоязычный draft release и отклоняет англоязычные пользовательские feat/fix/perf/revert descriptions.
 - Исправлен backup script: по умолчанию явно использует Compose project `foundry-marches-prod`.
 - Добавлен self-connect GM review flow: pending approval, approve/reject buttons, permission `characters.approve`, transaction locks, status history, append-only audit и сохранённое идемпотентное решение.
+- Добавлен NPC lifecycle: `/character-npc` и `/character-restore`, optional Wiki page association, GM permission `characters.retire`, ownership transfer history, slot limit and expedition/signup guards; Foundry Actor не изменяется.
 - Добавлена migration `0006_character_review.sql`; UPDATE права `foundry_api` на `character_link_actions` ограничены lifecycle/review колонками. Compose init и CI sequence обновлены.
 - Документация Discord/operations и task records обновлены. Последние изменения ветки ещё не подтверждены CI или локальным Go/PostgreSQL/Discord dev run. Не развёртывать в Production.
 - Production TASK-014 ещё требует проверки расписания, включения timer только при необходимости, off-host copy, restore из реального Production backup и health report.
