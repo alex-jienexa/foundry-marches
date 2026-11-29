@@ -2,6 +2,7 @@
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+PROJECT="${COMPOSE_PROJECT_NAME:-foundry-marches-prod}"
 ENV_FILE="${ENV_FILE:-.env.prod}"
 BACKUP_DIR="${BACKUP_DIR:-backups}"
 RETENTION_DAYS="${RETENTION_DAYS:-30}"
@@ -25,8 +26,9 @@ partial_file="$backup_file.partial"
 checksum_file="$backup_file.sha256"
 trap 'rm -f "$partial_file"' EXIT
 
-compose=(docker compose --env-file "$ENV_FILE" -f compose.yaml -f compose.production.yaml)
+compose=(docker compose --project-name "$PROJECT" --env-file "$ENV_FILE" -f compose.yaml -f compose.production.yaml)
 
+echo "Compose project: $PROJECT"
 echo "Creating PostgreSQL custom-format backup: $backup_file"
 "${compose[@]}" exec -T postgres pg_dump -U foundry_admin -d foundry_marches -Fc > "$partial_file"
 
