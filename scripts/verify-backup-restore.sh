@@ -48,7 +48,7 @@ docker run -d --network none --name "$container" \
 
 ready=0
 for _ in $(seq 1 60); do
-  if docker exec "$container" pg_isready -U postgres -d restore_check >/dev/null 2>&1; then
+  if docker exec "$container" psql -X -At -U postgres -d restore_check -c "SELECT 1" >/dev/null 2>&1; then
     ready=1
     break
   fi
