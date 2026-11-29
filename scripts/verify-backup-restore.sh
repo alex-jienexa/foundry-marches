@@ -41,7 +41,7 @@ cleanup() {
 trap cleanup EXIT
 
 echo "Starting isolated disposable PostgreSQL container: $container"
-docker run -d --name "$container" \
+docker run -d --network none --name "$container" \
   -e POSTGRES_PASSWORD="$password" \
   -e POSTGRES_DB=restore_check \
   postgres:18-alpine >/dev/null
