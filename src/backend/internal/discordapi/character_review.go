@@ -1,0 +1,142 @@
+package discordapi
+
+import (
+	"database/sql"
+	"errors"
+	"log"
+	"net/http"
+	"strings"
+)
+
+type characterReviewRequest struct {
+	identityRequest
+	ActionID string `json:"action_id"`
+	Decision string `json:"decision"`
+}
+
+// reviewCharacterConnect approves or rejects a player-submitted character link.
+// The decision changes only application-owned character state; Foundry remains read-only.
+func (h *Handler) reviewCharacterConnect(w http.ResponseWriter, r *http.Request) {
+	var req characterReviewRequest
+	if !decodeRequest(w, r, &req) {
+		return
+	}
+	reviewerID, ok := h.authorize(w, r.Context(), req.identityRequest, "characters.approve")
+	if !ok {
+		return
+	}
+	req.ActionID = strings.TrimSpace(req.ActionID)
+	req.Decision = strings.ToLower(strings.TrimSpace(req.Decision))
+	if req.ActionID == "" {
+		writeError(w, http.StatusBadRequest, "link action ID is required")
+		return
+	}
+	var nextStatus, reason string
+	switch req.Decision {
+	case "approve":
+		nextStatus, reason = "active", "Мастер одобрил привязку персонажа"
+	case "reject":
+		nextStatus, reason = "draft", "Мастер отклонил привязку персонажа; черновик сохранён"
+	default:
+		writeError(w, http.StatusBadRequest, "decision must be approve or reject")
+		return
+	}
+
+	tx, err := h.db.BeginTx(r.Context(), nil)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "could not start character review")
+		return
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var worldID, actorUUID, characterID, actionOwnerID, actionState string
+	err = tx.QueryRowContext(r.Context(), `
+SELECT world_id::text, actor_uuid, character_id::text, owner_user_id::text, state
+FROM character_link_actions
+WHERE id = $1
+FOR UPDATE
+`, req.ActionID).Scan(&worldID, &actorUUID, &characterID, &actionOwnerID, &actionState)
+	if errors.Is(err, sql.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "character link action was not found")
+		return
+	}
+	if err != nil {
+		log.Printf("Discord character review action lookup failed: %v", err)
+		writeError(w, http.StatusInternalServerError, "could not read character link action")
+		return
+	}
+	if worldID != h.worldID || actionState != "linked" {
+		writeError(w, http.StatusConflict, "character link action is no longer reviewable")
+		return
+	}
+
+	var currentStatus string
+	var currentOwnerID sql.NullString
+	err = tx.QueryRowContext(r.Context(), `
+SELECT c.status, c.owner_user_id::text
+FROM characters c
+JOIN foundry_actors fa
+  ON fa.character_id = c.id
+ AND fa.world_id = $2
+ AND fa.actor_uuid = $3
+WHERE c.id = $1
+FOR UPDATE OF c, fa
+`, characterID, worldID, actorUUID).Scan(&currentStatus, &currentOwnerID)
+	if errors.Is(err, sql.ErrNoRows) || !currentOwnerID.Valid || currentOwnerID.String != actionOwnerID {
+		writeError(w, http.StatusConflict, "character ownership or Foundry link changed; review is unsafe")
+		return
+	}
+	if err != nil {
+		log.Printf("Discord character review state lookup failed: %v", err)
+		writeError(w, http.StatusInternalServerError, "could not read character review state")
+		return
+	}
+
+	if currentStatus == nextStatus {
+		if err := tx.Commit(); err != nil {
+			writeError(w, http.StatusInternalServerError, "could not finish idempotent character review")
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]string{"status": "already_reviewed", "character_status": currentStatus})
+		return
+	}
+	if currentStatus != "pending_approval" {
+		writeError(w, http.StatusConflict, "character is not waiting for approval")
+		return
+	}
+
+	var configuredUserID, configuredReason string
+	if err = tx.QueryRowContext(r.Context(), `
+SELECT set_config('app.user_id', $1, true),
+       set_config('app.reason', $2, true)
+`, reviewerID, reason).Scan(&configuredUserID, &configuredReason); err != nil {
+		writeError(w, http.StatusInternalServerError, "could not set character review audit context")
+		return
+	}
+	if _, err = tx.ExecContext(r.Context(), "UPDATE characters SET status = $2, updated_at = now() WHERE id = $1", characterID, nextStatus); err != nil {
+		log.Printf("Discord character review update failed: %v", err)
+		writeError(w, http.StatusInternalServerError, "could not update character status")
+		return
+	}
+	if _, err = tx.ExecContext(r.Context(), `
+INSERT INTO character_status_history (character_id, from_status, to_status, changed_by, reason)
+VALUES ($1, 'pending_approval', $2, $3, $4)
+`, characterID, nextStatus, reviewerID, reason); err != nil {
+		writeError(w, http.StatusInternalServerError, "could not write character status history")
+		return
+	}
+	if _, err = tx.ExecContext(r.Context(), `
+INSERT INTO audit_log (actor_user_id, actor_kind, action, entity_type, entity_id, old_value, new_value)
+VALUES ($1, 'user', $2, 'character', $3,
+        jsonb_build_object('status', 'pending_approval', 'actor_uuid', $4::text),
+        jsonb_build_object('status', $5, 'link_action_id', $6::text))
+`, reviewerID, "character."+req.Decision, characterID, actorUUID, nextStatus, req.ActionID); err != nil {
+		writeError(w, http.StatusInternalServerError, "could not write character review audit record")
+		return
+	}
+	if err = tx.Commit(); err != nil {
+		writeError(w, http.StatusInternalServerError, "could not commit character review")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "reviewed", "character_status": nextStatus})
+}
