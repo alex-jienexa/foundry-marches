@@ -12,7 +12,7 @@ depends_on:
 - TASK-003
 requirement_ids: []
 files_owned:
-- src/bot/
+- src/backend/
 - tests/
 - docs/
 labels:
