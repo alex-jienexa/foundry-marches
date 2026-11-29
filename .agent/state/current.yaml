@@ -1,24 +1,28 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-11-29T17:00:00+03:00'
-current_focus: v0.3 delivery — adventures, rewards/economy, Foundry-to-Discord read-only features and release automation
-active_task: null
+updated_at: '2026-11-29T17:30:00+03:00'
+current_focus: joint TASK-003 + TASK-014 hardening — RBAC revocation, least-privilege DB grants, backup/restore and Production monitoring
+active_task: TASK-003+TASK-014
 active_branch: feat/conventional-commits
-last_checkpoint: '2026-11-29: TASK-002 / stage 0 verified and closed; Production scopes, SSE hooks, Headless watchdog and Relay limits confirmed; v0.3 requirements documented'
+last_checkpoint: '2026-11-29: TASK-003/TASK-014 repository implementation added; CI and Production host verification pending'
 last_verified_commit: 8a69f78fb2a1bafe44fb8203a3a5e82656a0d5eb
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
-- Регулярное резервное копирование и тестовое восстановление Production ещё не подтверждены
-- Нужно наблюдать RAM/OOM, диск и логи небольшого Production сервера
+- Регулярное резервное копирование и тестовое восстановление Production ещё не подтверждены; systemd timer template added but not enabled
+- Нужно запустить production-health-report.sh на сервере и наблюдать RAM/OOM, диск и логи небольшого Production сервера
 - WebDAV ETag/If-Match и Campaign Codex exports остаются в TASK-007; прикладная маршрутизация отдельных SSE hook types остаётся в TASK-021
-- Полный acceptance этапов 1 и 2 не закрыт: backup/restore, полный RBAC/audit, approval/ownership lifecycle, slot limits, NPC lifecycle и durable sync job/retry требуют продолжения
+- Полный acceptance этапов 1 и 2 не закрыт: Production backup/restore execution, full RBAC/audit authorization matrix, approval/ownership lifecycle, slot limits, NPC lifecycle и durable sync job/retry требуют продолжения
 - Read-only Foundry Item search и NPC Discord webhook flow ещё не реализованы
 - GM Item add/remove exception описан, но не реализован; Relay write credential не следует включать до отдельной security review
 - GitHub Actions Release/release notes ещё не реализованы; текущая линия v0.2beta, целевая версия v0.3.0
 - Автоматический Production CD заблокирован до TASK-014, TASK-018 и отдельного подтверждения владельца
 next_actions:
-- Выполнить TASK-014: собрать обратную связь, проверить backup/restore в отдельной test DB и наблюдать RAM/OOM/disk/logs
+- Проверить итоговый GitHub Actions run для TASK-003/TASK-014 изменений
+- На Production после свежего проверенного backup применить migration 0005; сначала проверить наличие существующего cron/systemd расписания
+- Настроить off-host backup copy, выполнить изолированный restore rehearsal и запустить production-health-report.sh
+- Собрать игровую обратную связь и зафиксировать проблемы
+- Завершить authorization/audit test matrix для TASK-003
 - Реализовать TASK-005 / этап 3: полный lifecycle приключений, заявок и очереди
 - Реализовать TASK-006 / этап 4: app-owned rewards, currency ledger, shops и treasure budgets
 - Выполнить TASK-015: read-only поиск Actor/Compendium Items через Relay
@@ -39,6 +43,7 @@ recent_changes:
 - Foundry background sync включена с интервалом 5 минут
 - GET /livez и GET /readyz вернули HTTP 200 ok
 - Conventional Commits policy обязательна; Release automation и CD не включены
+- TASK-003/TASK-014: role revoke/unmap, runtime DB privilege hardening migration 0005, backup restore rehearsal, host health report and systemd timer templates added; CI/host verification pending
 - TASK-002 закрыта; TASK-003 и TASK-004 остаются in_progress
 - TASK-020 добавлена как некритичное профилактическое улучшение после единичного EOF; production hotfix не требуется
 - Требования v0.3.0: docs/development/v0.3-requirements.md
@@ -46,7 +51,7 @@ recent_changes:
 - TASK-014–TASK-019 добавлены; roadmap, milestones, task index и требования обновлены
 risks:
 - Production сервер ограничен примерно 1.9 GiB RAM и 19 GiB root disk; контролировать OOM и свободное место
-- Backup script включён в deployment bundle, но восстановление из копии ещё не проверено
+- Backup/restore/health scripts and systemd unit templates are in deployment bundle; no timer enabled, no off-host replication confirmed, no restore rehearsal completed
 - Не трогать существующие jienexyz services/volumes, Caddy, Redis, catalog-container и rosochkinsad.ru
 - Секреты Production не копировать в Git, чат или документацию
 - Не выполнять destructive DB operations и не удалять PostgreSQL volumes
