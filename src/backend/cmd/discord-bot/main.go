@@ -549,7 +549,9 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			Target string `json:"target_discord_user_id"`
 			Role   string `json:"role_key"`
 		}{id, o["discord_user_id"], o["role_key"]}
-		var result struct { Removed bool `json:"removed"` }
+		var result struct {
+			Removed bool `json:"removed"`
+		}
 		if err := b.post(RevokeRolePath, payload, &result); err != nil {
 			b.edit(s, i, "Не удалось отозвать роль: "+err.Error(), nil)
 		} else if result.Removed {
