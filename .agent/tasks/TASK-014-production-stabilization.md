@@ -13,9 +13,10 @@ depends_on:
 requirement_ids:
 - FM-REQ-002
 files_owned:
-- docs/deployment/
+- docs/operations/
 - docs/verification/
 - scripts/
+- deploy/systemd/
 labels:
 - production
 - operations
@@ -49,7 +50,7 @@ Production запущен в отдельном Compose project `foundry-marches
 - [ ] Backup выполняется по расписанию и его артефакт проверяется.
 - [ ] Restore успешно выполнен в отдельную пустую test DB; Production DB/volume не затрагивались.
 - [ ] RAM/OOM/disk/log monitoring и предупреждения описаны и проверены.
-- [ ] Runbook содержит backup, restore, диагностику и восстановление API/Bot.
+- [x] Runbook содержит backup, restore, диагностику и восстановление API/Bot.
 - [ ] Нет вмешательства в перечисленные соседние сервисы.
 
 ## Verification
