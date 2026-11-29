@@ -174,3 +174,16 @@ func TestServiceTokenMiddlewareProtectsEveryInternalRoute(t *testing.T) {
 		})
 	}
 }
+
+func TestDecodeCharacterLifecycleRequest(t *testing.T) {
+	req := httptest.NewRequest(http.MethodPost, CharacterLifecyclePath, strings.NewReader(`{"guild_id":"guild-1","discord_user_id":"gm-1","discord_role_ids":["gm-role"],"actor_uuid":"Actor.123","target_status":"active","new_owner_discord_id":"player-1","reason":"Возврат персонажа в кампанию"}`))
+	rec := httptest.NewRecorder()
+	var decoded characterLifecycleRequest
+	if !decodeRequest(rec, req, &decoded) {
+		t.Fatalf("decodeRequest rejected character lifecycle payload: %s", rec.Body.String())
+	}
+	if decoded.ActorUUID != "Actor.123" || decoded.TargetStatus != "active" ||
+		decoded.NewOwnerDiscordID != "player-1" || decoded.Reason != "Возврат персонажа в кампанию" {
+		t.Fatalf("decoded lifecycle request = %+v", decoded)
+	}
+}
