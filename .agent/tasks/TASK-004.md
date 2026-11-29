@@ -59,7 +59,7 @@ labels:
 - [x] World sync and explicit Actor linking through Discord flow exist.
 - [x] Snapshot preservation tests cover unknown fields, nulls, empty objects and real Actor.items.
 - [ ] Character approval/rejection and owner confirmation are implemented with audit and authorization.
-- [ ] Character slot limits are enforced transactionally.
+- [x] Character slot limits are enforced transactionally (PostgreSQL advisory lock/trigger; concurrency checks in schema_race_tests.sh).
 - [ ] NPC lifecycle is represented without writing to Foundry.
 - [ ] Background sync jobs have retry, recovery, idempotency and observable states.
 - [ ] A controlled manual Foundry Actor edit is confirmed visible in the application after sync; the application never writes Actor data back.
