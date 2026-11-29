@@ -50,6 +50,12 @@ BEGIN
      OR has_column_privilege('foundry_api', 'public.characters', 'gm_notes', 'UPDATE') THEN
     RAISE EXCEPTION 'foundry_api character writes must be restricted to sync/link columns';
   END IF;
+  IF NOT has_column_privilege('foundry_api', 'public.characters', 'approved_by', 'UPDATE')
+     OR NOT has_column_privilege('foundry_api', 'public.characters', 'approved_at', 'UPDATE')
+     OR NOT has_column_privilege('foundry_api', 'public.characters', 'former_owner_user_id', 'UPDATE')
+     OR NOT has_column_privilege('foundry_api', 'public.characters', 'npc_wiki_page_id', 'UPDATE') THEN
+    RAISE EXCEPTION 'foundry_api must have only the required application-owned character metadata grants';
+  END IF;
   IF NOT has_column_privilege('foundry_api', 'public.foundry_actors', 'character_id', 'UPDATE')
      OR NOT has_column_privilege('foundry_api', 'public.foundry_actors', 'snapshot', 'UPDATE')
      OR has_column_privilege('foundry_api', 'public.foundry_actors', 'actor_uuid', 'UPDATE') THEN
