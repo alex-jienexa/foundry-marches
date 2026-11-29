@@ -2,14 +2,14 @@
 
 ## Состояние на 2026-11-29
 
-Рабочая ветка: `feat/conventional-commits`. Перед следующими изменениями обязательно проверить точный HEAD и повторно получить актуальные SHA файлов. Ветка создана от `main` commit `8a69f78fb2a1bafe44fb8203a3a5e82656a0d5eb`. Не создавать PR и не выполнять merge: владелец делает это самостоятельно.
+Рабочая ветка: `feat/v0.3`. Она создана от актуального `main`; содержит release v0.2.1 notes, план v0.3 и текущие изменения TASK-003/004/014. Перед следующими изменениями проверить точный HEAD и SHA файлов. Не создавать PR и не выполнять merge: владелец делает это самостоятельно.
 
 ## Состояние этапов и версия
 
 - TASK-002 / этап 0 — `done`: scopes, SSE hooks, Production Headless lifecycle + watchdog и Relay limits/usage проверены.
-- TASK-003 / этап 1 — `in_progress`: Production API/Bot/PostgreSQL работают; остаются полный RBAC/audit, backup/restore drill, clean-install/migrations и мониторинг.
-- TASK-004 / этап 2 — `in_progress`: read-only sync (18 Actors / 5 min), Actor/Item snapshots и explicit Discord linking реализованы; остаются approval/ownership, slot limits, NPC lifecycle и durable sync retry/recovery.
-- Текущая версия — v0.2beta; целевая — v0.3.0. Полные требования: [v0.3](../../docs/development/v0.3-requirements.md). Основной scope — TASK-005 (приключения) и TASK-006 (награды/экономика).
+- TASK-003 / этап 1 — `in_progress`: Production v0.2.1 API/Bot/PostgreSQL работают; остаются полный RBAC/audit route matrix, Production backup/restore drill, host monitoring и feedback.
+- TASK-004 / этап 2 — `in_progress`: read-only sync (18 Actors / 5 min), Actor/Item snapshots и explicit linking реализованы. В ветке `feat/v0.3` добавлен GM approve/reject flow с migration 0006; остаются dev/CI verification, NPC lifecycle и полная durable sync retry/recovery matrix.
+- Production version — v0.2.1 (`sha-e5c3747`); после проверки приключений запланирован релиз v0.2.2. Полные требования v0.3: [v0.3](../../docs/development/v0.3-requirements.md). Следующий продуктовый scope — TASK-005 (приключения) и TASK-006 (награды/экономика).
 
 ## Подтверждённая конфигурация Relay
 
@@ -73,7 +73,7 @@ Continue full product stages 3–11; vertical tasks do not replace stage accepta
 
 ## Engineering process
 
-- Conventional Commits 1.0.0 is mandatory; see `.agent/protocols/COMMIT_CONVENTIONS.md`.
+- Conventional Commits 1.0.0 is mandatory; see `.agent/protocols/COMMIT_CONVENTIONS.md`. Commit descriptions/bodies and release notes are Russian; type/scope syntax remains standard English.
 - No PR/merge unless explicitly requested.
 - Do not claim tests/build/CI passed without actual output or confirmed CI.
 - Work only in `src/` for application code; docs and PAD remain outside `src/`.
@@ -110,3 +110,14 @@ Pending human/host verification:
 - Confirm whether cron/systemd backup schedule already exists before enabling the supplied timer; configure off-host copy.
 - Verify Production backup/restore from a real Production archive and run the health report on server after checking available disk space.
 - Complete full authorization and audit test matrix; TASK-003 and TASK-014 remain in_progress.
+
+## Актуализация feat/v0.3 — 2026-11-29
+
+- Добавлены `docs/release/v0.2.1.md` и `docs/development/v0.3-implementation-plan.md`.
+- Обновлены `pad.yaml`, `AGENTS.md` и правила коммитов: русский — основной язык проекта; описания/тела коммитов и заметки релизов должны быть русскими.
+- Добавлены `scripts/generate-release-notes.py`, тесты и CI checks; release workflow формирует русскоязычный draft release и отклоняет англоязычные пользовательские feat/fix/perf/revert descriptions.
+- Исправлен backup script: по умолчанию явно использует Compose project `foundry-marches-prod`.
+- Добавлен self-connect GM review flow: pending approval, approve/reject buttons, permission `characters.approve`, transaction locks, status history, append-only audit и сохранённое идемпотентное решение.
+- Добавлена migration `0006_character_review.sql`; UPDATE права `foundry_api` на `character_link_actions` ограничены lifecycle/review колонками. Compose init и CI sequence обновлены.
+- Документация Discord/operations и task records обновлены. Последние изменения ветки ещё не подтверждены CI или локальным Go/PostgreSQL/Discord dev run. Не развёртывать в Production.
+- Production TASK-014 ещё требует проверки расписания, включения timer только при необходимости, off-host copy, restore из реального Production backup и health report.
