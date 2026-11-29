@@ -1,4 +1,4 @@
-<!-- Current implementation status and owner-approved architecture, updated 2026-11-25. The imported source plan below is retained as historical source material; conflicts are superseded by ADR-0003. -->
+<!-- Current implementation status and owner-approved architecture, updated 2026-11-29. The imported source plan below is retained as historical source material; conflicts are superseded by ADR-0003. -->
 
 # Актуальный статус реализации
 
@@ -19,9 +19,9 @@
 
 | Этап | Текущий статус | Подтверждённый прогресс | Основная оставшаяся работа |
 |---|---|---|---|
-| 0. Спайк | Частично выполнен | Self-hosted Relay, pairing, read-only Actor fetch и world sync | Полнота snapshot/Actor Items, SSE/headless/quota, WebDAV ETag/If-Match, Codex samples |
-| 1. Основа | Частично выполнен | Go API, PostgreSQL, Compose, health checks, CI, Discord bot identity/RBAC, Production deployment | Backup/restore drill, полный audit/RBAC acceptance, мониторинг и operational runbook |
-| 2. Персонажи и Foundry | Частично выполнен | Read-only Relay adapter, PF2e decoder/calculator, Actor snapshots, persistence/sync, явная привязка Actor через Discord | Approval/ownership lifecycle, slot limits, NPC lifecycle, sync retry/recovery, item search и отдельный GM Item mutation exception |
+| 0. Спайк | **Завершён (TASK-002)** | Self-hosted Relay, read-only Actor/Item retrieval, lossless snapshots, PF2e decoding, Production scopes, SSE/hooks end-to-end, Headless lifecycle + watchdog, фактические limits/usage и world sync на 18 Actors | WebDAV ETag/If-Match и Campaign Codex перенесены в TASK-007; прикладная обработка отдельных hook types — TASK-021 и связанные sync задачи |
+| 1. Основа | Частично выполнен | Go API, PostgreSQL, Compose, health/readiness, bot-to-API service auth, Discord bot и Production deployment | Полный RBAC/security audit, backup/restore drill, clean-install/migrations, мониторинг и operational runbook |
+| 2. Персонажи и Foundry | Частично выполнен | Read-only Relay adapter, PF2e decoder/calculator, lossless Actor/Item snapshots, Production sync каждые 5 минут (18 Actors), явная привязка Actor через Discord | Approval/ownership lifecycle, slot limits, NPC lifecycle, durable sync retry/recovery; отдельные vertical tasks: TASK-015 и TASK-019 |
 | 3. Приключения | Не начат как полный этап | Сохранён исходный scope | Создание/одобрение/публикация, заявки, очередь, Discord-сценарии |
 | 4. Награды и экономика | Не начат | Сохранён исходный scope | App-owned ledger, награды, магазины, бюджет сокровищ и GM Item fulfillment |
 | 5. Wiki, Obsidian, Campaign Codex | Не начат | Сохранён исходный scope | Wiki, WebDAV, read-only Foundry Codex import |
@@ -32,7 +32,7 @@
 | 10. Торговое предприятие | Не начат | Сохранённый scope | Склад, персонал, события и GM-approved automation |
 | 11. Расширенное | Не начат | Сохранённый scope | Статистика, графы связей, travel calculations и отчёты |
 
-Отдельная операционная веха первого Production deployment достигнута 2026-11-25; см. [контрольные точки](milestones.md) и [отчёт о вехе](milestone-production-deployment.md). Она не закрывает этапы 0–2 целиком.
+Этап 0 / TASK-002 закрыт 2026-11-29 после подтверждения scopes, SSE, Headless watchdog и Relay limits. Отдельная операционная веха первого Production deployment достигнута 2026-11-25; см. [контрольные точки](milestones.md) и [отчёт о вехе](milestone-production-deployment.md). Она не закрывает этапы 0–2 целиком.
 
 ## Новые вертикальные задачи
 
@@ -44,6 +44,14 @@
 | [TASK-017](../../.agent/tasks/TASK-017-release-automation.md) | GitHub Actions Release и release notes | backlog |
 | [TASK-018](../../.agent/tasks/TASK-018-production-deploy-gate.md) | Проверка сервера, immutable deploy и rollback | backlog |
 | [TASK-019](../../.agent/tasks/TASK-019-gm-item-management.md) | Единственное исключение: GM add/remove Foundry Item | backlog |
+| [TASK-020](../../.agent/tasks/TASK-020-idle-http-connections.md) | Профилактика редкого EOF из-за idle keep-alive lifecycle Bot → API | backlog |
+| [TASK-021](../../.agent/tasks/TASK-021-foundry-chat-discord.md) | Read-only пересылка Foundry chat и результатов бросков в Discord | backlog |
+
+## Целевая версия v0.3.0
+
+Текущая линия — **v0.2beta** (плановый prerelease tag `v0.2.0-beta`; не считать релиз опубликованным без GitHub Release). Требования v0.3 собраны в [v0.3 requirements](v0.3-requirements.md).
+
+v0.3 включает полную реализацию этапа 3 «Приключения» (TASK-005) и этапа 4 «Награды и экономика» (TASK-006), а также Foundry Item search (TASK-015), NPC Discord webhooks (TASK-016), GitHub Actions Release с Conventional Commit notes (TASK-017), idle HTTP connection lifecycle improvement (TASK-020) и read-only Foundry Chat → Discord с результатами уже совершённых бросков (TASK-021). Foundry остаётся authority; приложение не выполняет броски и не пишет произвольные данные в Actor.
 
 ## Ближайший план разработки
 
@@ -53,13 +61,16 @@
 4. **TASK-017 — первый релиз:** GitHub Actions Release, Conventional Commit grouping, SemVer validation, prerelease tag `v0.2.0-beta`. Релизная линия — `v0.2.0`.
 5. **TASK-018 — сервер и безопасное обновление:** проверка нового сервера, immutable image SHA, health/readiness, backup, rollback. Автоматический Production CD остаётся выключенным до прохождения gate и отдельного подтверждения владельца.
 6. **TASK-019 — GM Item add/remove:** после поиска и проверки Foundry adapter реализовать узкую запись Item по ADR-0003. Не расширять её до записи других Actor полей.
+7. **TASK-020 — idle HTTP connections:** профилактически согласовать Bot Transport IdleConnTimeout с API IdleTimeout; не считать единичный EOF блокирующим.
+8. **TASK-021 — Foundry Chat → Discord:** раздельная обработка hook types, доставка обычных сообщений и результатов бросков только для чтения.
 
 Параллельно продолжать полные этапы 0–11 по исходному scope. Вертикальные задачи 015/016/019 не означают закрытия TASK-004 или этапа 2.
 
 ## Release policy
 
-- Первый релизный номер: **`v0.2.0`**, prerelease tag **`v0.2.0-beta`**.
-- Conventional Commits уже закреплён; GitHub Actions Release ещё не реализован.
+- Текущая релизная линия: **v0.2beta**; согласованный prerelease tag — **`v0.2.0-beta`** (публикация требует отдельного GitHub Release).
+- Следующая целевая версия: **`v0.3.0`**, основной scope — этапы 3 и 4.
+- Conventional Commits уже закреплён; GitHub Actions Release и автоматическая генерация release notes запланированы в TASK-017.
 - Release automation не включает Production CD.
 - CD заблокирован до TASK-014/TASK-018 и явного owner approval.
 
