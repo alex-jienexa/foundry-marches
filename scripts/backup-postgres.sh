@@ -35,7 +35,7 @@ if [[ ! -s "$partial_file" ]]; then
   exit 1
 fi
 
-cat "$partial_file" | "${compose[@]}" exec -T postgres pg_restore --list >/dev/null
+"${compose[@]}" exec -T postgres pg_restore --list < "$partial_file" >/dev/null
 mv "$partial_file" "$backup_file"
 (cd "$BACKUP_DIR" && sha256sum "$(basename "$backup_file")" > "$(basename "$checksum_file")")
 chmod 600 "$backup_file" "$checksum_file"
