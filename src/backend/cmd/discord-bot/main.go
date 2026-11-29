@@ -555,7 +555,7 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		if err := b.post(RevokeRolePath, payload, &result); err != nil {
 			b.edit(s, i, "Не удалось отозвать роль: "+err.Error(), nil)
 		} else if result.Removed {
-			b.edit(s, i, "✅ **Роль приложения отозвана.**", nil)
+			b.edit(s, i, "✅ **Прямая роль приложения отозвана.** Если участнику назначена сопоставленная Discord-роль, доступ через неё сохранится.", nil)
 		} else {
 			b.edit(s, i, "У участника не было этой прямой роли приложения.", nil)
 		}
