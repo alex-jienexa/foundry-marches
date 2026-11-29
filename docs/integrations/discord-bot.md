@@ -174,6 +174,17 @@ Character ownership is assigned when a player claims an unlinked Actor through /
 - PostgreSQL blocks conversion/restoration while the character has open adventure signups or active expedition membership. The API requires \`characters.retire\` and writes status history/audit in the same transaction.
 - These commands change only application ownership/status and Foundry link confirmation metadata. They do not call any Foundry write endpoint.
 
+### Проверка NPC lifecycle в dev
+
+1. Выбрать активного тестового персонажа и записать его Actor UUID и текущего владельца.
+2. Выполнить `/character-npc actor_uuid:<uuid>`; при необходимости передать `wiki_page_id`.
+3. Проверить, что статус стал `npc`, `owner_user_id` очищен, `former_owner_user_id` сохранил прежнего игрока, слот освободился, а в `character_transfers` появилась запись с пустым `to_user_id`.
+4. Убедиться, что Foundry Actor, его permissions и snapshot не изменились.
+5. Выполнить `/character-restore actor_uuid:<uuid> owner:@player` для зарегистрированного игрока со свободным слотом.
+6. Проверить статус `active`, нового владельца, восстановленный `owner_confirmed_at` и новую запись передачи. `former_owner_user_id` должен сохранить исходного владельца.
+7. Повторить восстановление для игрока с двумя занятыми слотами и для персонажа с открытой заявкой/активной экспедицией; PostgreSQL должен отклонить операцию без частичных изменений.
+8. Повторить команды от игрока без `characters.retire`; backend должен отказать.
+
 The /integration-status command performs an on-demand check of PostgreSQL, the Relay HTTP service and the Foundry connection. When DISCORD_ADMIN_CHANNEL_ID is configured, the bot also runs the same check periodically (60 seconds by default) and posts a message only when one or more component states change. Relay reachability is tested separately from a real authenticated Foundry Actor search through Relay.
 
 The admin channel receives:
