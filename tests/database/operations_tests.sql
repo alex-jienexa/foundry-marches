@@ -12,6 +12,7 @@ DECLARE
   v_super boolean;
   v_createdb boolean;
   v_createrole boolean;
+  v_transfer_function text;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'foundry_api') THEN
     RAISE EXCEPTION 'foundry_api role is missing';
@@ -76,6 +77,11 @@ BEGIN
   END IF;
   IF has_schema_privilege('foundry_api', 'public', 'CREATE') THEN
     RAISE EXCEPTION 'foundry_api must not have CREATE on public schema';
+  END IF;
+  SELECT pg_get_functiondef('character_transfer_guard()'::regprocedure)
+    INTO v_transfer_function;
+  IF position('COALESCE(OLD.owner_user_id, OLD.former_owner_user_id)' IN v_transfer_function) = 0 THEN
+    RAISE EXCEPTION 'NPC restoration must preserve the former player owner';
   END IF;
 END
 $$;
