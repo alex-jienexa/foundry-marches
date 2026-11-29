@@ -2,7 +2,7 @@
 -- Safe to apply repeatedly; existing linked actions remain unreviewed.
 
 ALTER TABLE character_link_actions
-    ADD COLUMN IF NOT EXISTS review_decision text,
+    ADD COLUMN IF NOT EXISTS review_decision text CHECK (review_decision IN ('approved', 'rejected')),
     ADD COLUMN IF NOT EXISTS reviewed_at timestamptz,
     ADD COLUMN IF NOT EXISTS reviewed_by_user_id uuid REFERENCES users(id);
 
