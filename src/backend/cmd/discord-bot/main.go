@@ -566,7 +566,9 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			RoleID string `json:"discord_role_id"`
 			Role   string `json:"role_key"`
 		}{id, o["discord_role_id"], o["role_key"]}
-		var result struct { Removed bool `json:"removed"` }
+		var result struct {
+			Removed bool `json:"removed"`
+		}
 		if err := b.post(UnmapRolePath, payload, &result); err != nil {
 			b.edit(s, i, "Не удалось удалить сопоставление: "+err.Error(), nil)
 		} else if result.Removed {
