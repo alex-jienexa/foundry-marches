@@ -977,17 +977,28 @@ SELECT character_id::text FROM foundry_actors WHERE world_id = $1 AND actor_uuid
 		writeError(w, 409, "the Actor link has changed since this action; automatic undo is unsafe")
 		return
 	}
-	var configuredUserID, configuredReason string
+	var configuredUserID, configuredReason, configuredUndo string
 	if err = tx.QueryRowContext(r.Context(), `
 SELECT set_config('app.user_id', $1, true),
-       set_config('app.reason', 'GM reversed a self-service Foundry character connection', true)
-`, masterID).Scan(&configuredUserID, &configuredReason); err != nil {
+       set_config('app.reason', 'GM reversed a self-service Foundry character connection', true),
+       set_config('app.character_link_undo', 'on', true)
+`, masterID).Scan(&configuredUserID, &configuredReason, &configuredUndo); err != nil {
 		writeError(w, 500, "could not set undo audit context")
 		return
 	}
 	if _, err = tx.ExecContext(r.Context(), "UPDATE characters SET owner_user_id = NULL, status = 'draft', updated_at = now() WHERE id = $1", characterID); err != nil {
-		log.Printf("Discord character link undo owner release failed: %v", err)
-		writeError(w, 409, "the character cannot be released safely (it may have an active signup or expedition)")
+		if message := characterReleaseConflictMessage(err); message != "" {
+			log.Printf("Discord character link undo blocked by a campaign guard: %v", err)
+			writeError(w, http.StatusConflict, message)
+			return
+		}
+		var pgErr *pq.Error
+		if errors.As(err, &pgErr) {
+			log.Printf("Discord character link undo owner release failed (SQLSTATE %s): %v", pgErr.Code, err)
+		} else {
+			log.Printf("Discord character link undo owner release failed: %v", err)
+		}
+		writeError(w, http.StatusInternalServerError, "could not release character owner")
 		return
 	}
 	if _, err = tx.ExecContext(r.Context(), "UPDATE foundry_actors SET character_id = NULL, owner_confirmed_at = NULL, updated_at = now() WHERE world_id = $1 AND actor_uuid = $2 AND character_id = $3", worldID, actorUUID, characterID); err != nil {

@@ -6,7 +6,26 @@ import (
 	"log"
 	"net/http"
 	"strings"
+
+	"github.com/lib/pq"
 )
+
+// characterReleaseConflictMessage exposes only the two expected campaign guards.
+// Other PostgreSQL failures must remain server errors instead of being mislabeled.
+func characterReleaseConflictMessage(err error) string {
+	var pgErr *pq.Error
+	if !errors.As(err, &pgErr) || pgErr.Code != "P0001" {
+		return ""
+	}
+	switch {
+	case strings.Contains(pgErr.Message, "has open signups"):
+		return "Сначала отзови активные заявки персонажа."
+	case strings.Contains(pgErr.Message, "is on an expedition"):
+		return "Сначала выведи персонажа из активной экспедиции."
+	default:
+		return ""
+	}
+}
 
 type characterReviewRequest struct {
 	identityRequest

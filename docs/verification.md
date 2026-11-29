@@ -263,3 +263,42 @@ A rejected action remains recorded with `state = 'linked'` and `review_decision 
 - Go tests assert the lock ordering in connect, review and undo handlers, test rejected-action classification, and test that the Discord review card exposes undo only after approval.
 
 The source-level tests guard SQL statement ordering but do not replace a real concurrent PostgreSQL stress test. Run the full GitHub Actions workflow for the final commit, then exercise simultaneous reconnect/review/undo against DEV before release.
+
+
+## Ручная приёмка Discord character-connect и GM review
+
+Проводить только в DEV guild и DEV PostgreSQL после применения миграций 0002–0009 и обновления API/Discord bot. Использовать отдельный тестовый Foundry Actor и тестового игрока; не применять к Production. Сценарии выполнять по порядку, не очищая append-only историю.
+
+1. **Первичное подключение.** Игрок выполняет `/character-connect` и выбирает Actor типа `character`. Ожидается одна карточка мастера, персонаж `pending_approval`, владелец — игрок, Actor связан с этим персонажем.
+2. **Отклонение.** Мастер нажимает «Отклонить». Карточка редактируется, все кнопки исчезают; персонаж становится `draft`, Actor отвязывается, в `character_link_actions` сохраняется `review_decision='rejected'`.
+3. **Старая Discord-карточка.** Если до обновления бота сохранилась старая карточка с кнопкой «Отменить привязку», нажать её. Ожидается безопасный ответ «Заявка уже отклонена», кнопки удаляются, новых изменений в БД нет. Повторить запрос для того же action — повторная операция не должна менять данные.
+4. **Повторное подключение.** Игрок повторно выбирает тот же Actor. Ожидается повторное использование прежнего `character_id`, перевод черновика в `pending_approval` и ровно одна новая запись действия с `review_decision IS NULL`; новый персонаж не создаётся.
+5. **Одобрение.** Мастер нажимает «Одобрить». Персонаж становится `active`, появляется в `/my-characters`; карточка сохраняет только кнопку отмены.
+6. **Отмена одобренной привязки.** Мастер нажимает «Отменить привязку». Ожидается `draft`, `owner_user_id IS NULL`, Actor отвязан, action получает `state='undone'`, аудит и история transfer сохранены.
+7. **Повторная отмена.** Повторить отмену того же action. Ожидается `already_undone`, без повторной записи аудита или изменения владельца.
+8. **Защита кампании.** На отдельных тестовых персонажах с открытой заявкой и активным expedition member повторить undo. Операция должна завершиться HTTP 409 с раздельной понятной причиной; персонаж и Actor остаются связанными.
+9. **Карточка после отклонения.** Отклонить ещё одну заявку и убедиться, что у актуальной карточки нет кнопки отмены; старый custom ID не должен изменить отклонённую заявку.
+10. **Параллельные действия.** Выполнить повторное подключение одновременно с повторным нажатием мастером на уже принятое решение. Ожидается отсутствие deadlock; при конфликте запрос может безопасно попросить повторить действие, но не создавать вторую активную заявку или второй character row.
+
+После сценариев проверить состояние выбранного Actor:
+
+```sql
+SELECT fa.actor_uuid, fa.character_id, c.status, c.owner_user_id
+FROM foundry_actors fa
+LEFT JOIN characters c ON c.id = fa.character_id
+WHERE fa.actor_uuid = 'Actor.TEST_UUID';
+
+SELECT id, character_id, state, review_decision, created_at
+FROM character_link_actions
+WHERE actor_uuid = 'Actor.TEST_UUID'
+ORDER BY created_at, id;
+
+-- Для повторного подключения должна быть ровно одна текущая нерешённая заявка.
+SELECT count(*)
+FROM character_link_actions
+WHERE actor_uuid = 'Actor.TEST_UUID'
+  AND state = 'linked'
+  AND review_decision IS NULL;
+```
+
+Для CI/изолированной PostgreSQL гонки запускается `bash tests/database/character_connect_race_tests.sh` после baseline и миграций 0002–0009. Скрипт проверяет узкое исключение перехода, конкуренцию повторного подключения с idempotent GM review, единственность текущего действия и отсутствие прироста счётчика deadlock. Он не заменяет проверку реального Discord UI и ручной DEV-приёмки.
