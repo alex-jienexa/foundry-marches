@@ -159,6 +159,11 @@ docker compose --env-file .env.prod -p foundry-marches-prod \
   psql -X -v ON_ERROR_STOP=1 -U foundry_admin -d foundry_marches \
   < docs/database/migrations/0005_runtime_privilege_hardening.sql
 
+docker compose --env-file .env.prod -p foundry-marches-prod \
+  -f compose.yaml -f compose.production.yaml exec -T postgres \
+  psql -X -v ON_ERROR_STOP=1 -U foundry_admin -d foundry_marches \
+  < docs/database/migrations/0006_character_review.sql
+
 # Read-only verification of foundry_api grants and append-only audit boundary:
 docker compose --env-file .env.prod -p foundry-marches-prod \
   -f compose.yaml -f compose.production.yaml exec -T postgres \
@@ -194,7 +199,7 @@ Development runs on the developer's workstation using the local source tree and 
 
 ## Backups
 
-The deployment bundle includes `scripts/backup-postgres.sh`, `scripts/verify-backup-restore.sh` and `scripts/production-health-report.sh`. The backup script creates a PostgreSQL custom-format dump, verifies that the archive can be listed, writes and checks a SHA-256 checksum, restricts backup file permissions, and applies a configurable local retention period.
+The deployment bundle includes `scripts/backup-postgres.sh`, `scripts/verify-backup-restore.sh` and `scripts/production-health-report.sh`. The backup script explicitly targets Compose project `foundry-marches-prod` by default (override with `COMPOSE_PROJECT_NAME` only for a separately intended environment). It creates a PostgreSQL custom-format dump, verifies that the archive can be listed, writes and checks a SHA-256 checksum, restricts backup file permissions, and applies a configurable local retention period.
 
 Run manually:
 
