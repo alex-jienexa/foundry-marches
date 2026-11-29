@@ -1,8 +1,10 @@
 package discordapi
 
 import (
+	"database/sql"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 )
@@ -185,5 +187,57 @@ func TestDecodeCharacterLifecycleRequest(t *testing.T) {
 	if decoded.ActorUUID != "Actor.123" || decoded.TargetStatus != "active" ||
 		decoded.NewOwnerDiscordID != "player-1" || decoded.Reason != "Возврат персонажа в кампанию" {
 		t.Fatalf("decoded lifecycle request = %+v", decoded)
+	}
+}
+
+
+func TestLinkActionWasRejected(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		decision sql.NullString
+		want     bool
+	}{
+		{name: "rejected", decision: sql.NullString{String: "rejected", Valid: true}, want: true},
+		{name: "approved", decision: sql.NullString{String: "approved", Valid: true}, want: false},
+		{name: "unreviewed", decision: sql.NullString{}, want: false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if got := linkActionWasRejected(test.decision); got != test.want {
+				t.Fatalf("linkActionWasRejected(%+v) = %v, want %v", test.decision, got, test.want)
+			}
+		})
+	}
+}
+
+func TestCharacterConnectionLockOrder(t *testing.T) {
+	source, err := os.ReadFile("handler.go")
+	if err != nil {
+		t.Fatalf("read handler.go: %v", err)
+	}
+	text := string(source)
+	functionBody := func(name, next string) string {
+		start := strings.Index(text, "func (h *Handler) "+name)
+		if start < 0 {
+			t.Fatalf("function %s not found", name)
+		}
+		end := strings.Index(text[start+1:], "func (h *Handler) "+next)
+		if end < 0 {
+			t.Fatalf("next function %s not found", next)
+		}
+		return text[start : start+1+end]
+	}
+
+	connect := functionBody("connectActor", "undoCharacterConnect")
+	characterLock := strings.Index(connect, "WHERE id = $1 AND owner_user_id = $2 AND status = 'draft'\nFOR UPDATE")
+	actorLock := strings.Index(connect, "SELECT snapshot FROM foundry_actors")
+	if characterLock < 0 || actorLock < 0 || characterLock > actorLock {
+		t.Fatalf("connectActor must lock reusable Character before Foundry Actor (character=%d actor=%d)", characterLock, actorLock)
+	}
+
+	undo := functionBody("undoCharacterConnect", "nullableStringValue")
+	characterLock = strings.Index(undo, "SELECT owner_user_id::text, name, status FROM characters WHERE id = $1 FOR UPDATE")
+	actorLock = strings.Index(undo, "SELECT character_id::text FROM foundry_actors")
+	if characterLock < 0 || actorLock < 0 || characterLock > actorLock {
+		t.Fatalf("undoCharacterConnect must lock Character before Foundry Actor (character=%d actor=%d)", characterLock, actorLock)
 	}
 }
