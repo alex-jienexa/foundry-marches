@@ -50,12 +50,13 @@ func (h *Handler) reviewCharacterConnect(w http.ResponseWriter, r *http.Request)
 	defer func() { _ = tx.Rollback() }()
 
 	var worldID, actorUUID, characterID, actionOwnerID, actionState string
+	var reviewDecision sql.NullString
 	err = tx.QueryRowContext(r.Context(), `
-SELECT world_id::text, actor_uuid, character_id::text, owner_user_id::text, state
+SELECT world_id::text, actor_uuid, character_id::text, owner_user_id::text, state, review_decision
 FROM character_link_actions
 WHERE id = $1
 FOR UPDATE
-`, req.ActionID).Scan(&worldID, &actorUUID, &characterID, &actionOwnerID, &actionState)
+`, req.ActionID).Scan(&worldID, &actorUUID, &characterID, &actionOwnerID, &actionState, &reviewDecision)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "character link action was not found")
 		return
@@ -96,7 +97,15 @@ FOR UPDATE OF c, fa
 		return
 	}
 
-	if currentStatus == nextStatus {
+	if reviewDecision.Valid {
+		expectedDecision := "approved"
+		if req.Decision == "reject" {
+			expectedDecision = "rejected"
+		}
+		if reviewDecision.String != expectedDecision {
+			writeError(w, http.StatusConflict, "character link action was already reviewed with a different decision")
+			return
+		}
 		if err := tx.Commit(); err != nil {
 			writeError(w, http.StatusInternalServerError, "could not finish idempotent character review")
 			return
@@ -136,6 +145,23 @@ VALUES ($1, 'user', $2, 'character', $3,
         jsonb_build_object('status', $5, 'link_action_id', $6::text))
 `, reviewerID, "character."+req.Decision, characterID, actorUUID, nextStatus, req.ActionID); err != nil {
 		writeError(w, http.StatusInternalServerError, "could not write character review audit record")
+		return
+	}
+	reviewValue := "approved"
+	if req.Decision == "reject" {
+		reviewValue = "rejected"
+	}
+	result, err := tx.ExecContext(r.Context(), `
+UPDATE character_link_actions
+SET review_decision = $2, reviewed_at = now(), reviewed_by_user_id = $3
+WHERE id = $1 AND review_decision IS NULL
+`, req.ActionID, reviewValue, reviewerID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "could not persist character review decision")
+		return
+	}
+	if affected, rowsErr := result.RowsAffected(); rowsErr != nil || affected != 1 {
+		writeError(w, http.StatusConflict, "character review decision was concurrently recorded")
 		return
 	}
 	if err = tx.Commit(); err != nil {
