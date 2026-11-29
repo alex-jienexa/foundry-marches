@@ -43,6 +43,8 @@ WHERE r.key IN ('admin', 'owner')
 ON CONFLICT DO NOTHING;
 
 -- The API uses the least-privilege foundry_api database role.
+-- Remove broad legacy table-level grants before applying narrow column-level access.
+REVOKE INSERT, UPDATE, DELETE ON characters, foundry_actors, inventory_items FROM foundry_api;
 GRANT SELECT ON users, discord_accounts, roles, permissions,
   role_permissions, user_roles, discord_role_map, characters, foundry_actors,
   character_transfers, adventure_signups, expedition_members
