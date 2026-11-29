@@ -73,7 +73,7 @@ Continue full product stages 3–11; vertical tasks do not replace stage accepta
 
 ## Engineering process
 
-- Conventional Commits 1.0.0 is mandatory; see `.agent/protocols/COMMIT_CONVENTIONS.md`. Commit descriptions/bodies and release notes are Russian; type/scope syntax remains standard English.
+- Conventional Commits 1.0.0 is mandatory; see `.agent/context/COMMIT_CONVENTIONS.md`. Commit descriptions/bodies and release notes are Russian; type/scope syntax remains standard English.
 - No PR/merge unless explicitly requested.
 - Do not claim tests/build/CI passed without actual output or confirmed CI.
 - Work only in `src/` for application code; docs and PAD remain outside `src/`.
