@@ -1,11 +1,11 @@
 ---
 id: TASK-017
 title: Automate GitHub Releases and release notes
-status: backlog
+status: in_progress
 priority: high
 assignee: unassigned
 created_at: '2026-11-25'
-updated_at: '2026-11-25'
+updated_at: '2026-11-29'
 estimate: null
 parent: null
 depends_on:
@@ -35,7 +35,7 @@ labels:
 - Release notes grouped by Conventional Commit type/scope.
 - Breaking-change detection from `!` and `BREAKING CHANGE:`.
 - Changelog preview/review before publication.
-- First target release: `v0.2.0-beta`.
+- Next stable target release: `v0.2.2` after adventure acceptance; optional pre-release validation tag: `v0.2.2-rc.1`.
 
 ## Excluded
 
@@ -57,3 +57,4 @@ GitHub Actions dry-run and test tag; inspect generated release notes and permiss
 ## Progress log
 
 - 2026-11-25 — Created; Conventional Commits policy already exists.
+- 2026-11-29 — PAD/AGENTS and commit conventions now require Russian commit descriptions/bodies and release notes. Added a Python release-note generator with Russian sections, breaking-change detection and language/format validation; added unit tests and CI checks. Updated the tag workflow with SemVer/prerelease validation, Russian release title/body and deployment-bundle attachment. Workflow dry-run/test-tag verification and owner changelog review remain pending. Production CD is not part of this workflow.
