@@ -148,7 +148,7 @@ Read-only Relay adapter, PF2e decoder, Actor/Item snapshot persistence, periodic
 
 - Discord bot now exposes `/role-revoke` (remove a direct `player`/`gm` application role) and `/role-unmap` (remove a Discord role mapping). Both backend routes require `settings.manage`, reject `owner`/`admin` role targets, execute in a DB transaction and append an audit event.
 - Fresh-install bootstrap no longer grants broad INSERT/UPDATE/DELETE on `characters`, `foundry_actors` and `inventory_items`.
-- Forward-only migration `0005_runtime_privilege_hardening.sql` removes those legacy table-level grants from existing installations and enforces append-only access to `audit_log`, preserving approved column-level Actor-link updates.
+- Forward-only migration `0005_runtime_privilege_hardening.sql` removes those legacy table-level grants from existing installations and enforces append-only access to `audit_log`, while re-granting only the specific Foundry snapshot, inventory reconciliation and Actor-link columns required by sync.
 - CI now applies migrations 0002–0005 in order, re-applies them to check idempotency, and checks runtime role attributes, audit immutability and column-level write grants.
 
 ## Operations tooling
