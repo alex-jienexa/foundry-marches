@@ -43,7 +43,7 @@
 - Фоновая Foundry sync включена с интервалом 5 минут.
 - `GET /livez` и `GET /readyz` вернули HTTP 200 `ok`.
 - Владелец подтвердил работоспособность бота; пользовательская обратная связь ещё ожидается.
-- Backup script, isolated restore rehearsal, host health report and systemd timer templates added to deployment bundle; no host schedule enabled and no successful restore drill claimed yet.
+- Backup script, isolated restore rehearsal, host health report and systemd timer templates added to deployment bundle. CI restore rehearsal passed on 2026-11-29; no Production schedule enabled and no restore from a Production backup claimed yet.
 
 ### Изоляция и безопасность
 
@@ -99,14 +99,14 @@ Bot → API integration-status вернул EOF один раз около 14:00
 
 Repository-only changes in feat/conventional-commits:
 - Added audited /role-revoke and /role-unmap Discord commands; server-side settings.manage check and role allow-list permit only player/gm.
-- Added migration 0005_runtime_privilege_hardening.sql to remove legacy broad DML grants from foundry_api while retaining narrow column-level character/Foundry link writes and append-only audit access. Fresh Compose bootstrap also no longer grants broad DML.
+- Added migration 0005_runtime_privilege_hardening.sql to remove legacy broad DML grants from foundry_api while retaining narrow column-level Foundry snapshot/inventory sync and Actor-link writes plus append-only audit access. Fresh Compose bootstrap also no longer grants broad DML.
 - Added SQL privilege-boundary assertions and CI migration/re-run checks.
 - Hardened backup artifact permissions/checksum; added isolated disposable PostgreSQL restore rehearsal, disk-space guard, host resource/container/API/OOM report and systemd backup service/timer templates.
 - Deployment bundle now includes the new migration, scripts and unit files; production runbook documents installation and verification.
 
 Pending human/host verification:
-- GitHub Actions CI is running for latest branch commits; do not assume pass until final run is green.
+- GitHub Actions CI passed on commit 7045e57f: docs integrity, Go formatting/tests/vet, Compose validation, PostgreSQL 15/16/18 migrations/privileges, ShellCheck and isolated PostgreSQL 18 restore rehearsal.
 - Apply migration 0005 to existing Production DB only after a fresh verified backup and approved deployment.
 - Confirm whether cron/systemd backup schedule already exists before enabling the supplied timer; configure off-host copy.
-- Run backup/restore rehearsal and health report on server after checking available disk space.
+- Verify Production backup/restore from a real Production archive and run the health report on server after checking available disk space.
 - Complete full authorization and audit test matrix; TASK-003 and TASK-014 remain in_progress.
