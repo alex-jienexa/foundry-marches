@@ -1,5 +1,12 @@
 -- Run only after baseline schema and migrations 0002–0005 in a disposable CI database.
 \set ON_ERROR_STOP on
+SELECT
+  has_column_privilege('foundry_api', 'public.characters', 'owner_user_id', 'UPDATE') AS character_owner_update,
+  has_column_privilege('foundry_api', 'public.characters', 'name', 'UPDATE') AS character_name_update,
+  has_column_privilege('foundry_api', 'public.characters', 'gm_notes', 'UPDATE') AS character_gm_notes_update,
+  has_column_privilege('foundry_api', 'public.foundry_actors', 'character_id', 'UPDATE') AS actor_link_update,
+  has_column_privilege('foundry_api', 'public.foundry_actors', 'snapshot', 'UPDATE') AS actor_snapshot_update,
+  has_column_privilege('foundry_api', 'public.foundry_actors', 'actor_uuid', 'UPDATE') AS actor_uuid_update;
 DO $$
 DECLARE
   v_super boolean;
