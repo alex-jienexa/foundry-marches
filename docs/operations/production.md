@@ -158,7 +158,12 @@ docker compose --env-file .env.prod -p foundry-marches-prod \
   -f compose.yaml -f compose.production.yaml exec -T postgres \
   psql -X -v ON_ERROR_STOP=1 -U foundry_admin -d foundry_marches \
   < docs/database/migrations/0005_runtime_privilege_hardening.sql
-```
+
+# Read-only verification of foundry_api grants and append-only audit boundary:
+docker compose --env-file .env.prod -p foundry-marches-prod \
+  -f compose.yaml -f compose.production.yaml exec -T postgres \
+  psql -X -v ON_ERROR_STOP=1 -U foundry_admin -d foundry_marches \
+  < docs/database/operations_tests.sql```
 
 These migrations are designed to be safe to re-run. Do not reinitialize the database, remove its volume, or run `docker compose down -v`. The deployment bundle keeps the required SQL files on the host; it does not contain Go source or build tooling.
 
