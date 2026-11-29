@@ -55,4 +55,4 @@ Copy `TASK_TEMPLATE.md` for new work. Use `created_at`, `updated_at`, `depends_o
 
 - Stage 0 is `done` (TASK-002 complete); stages 1–2 remain `in_progress`. Production deployment is an operational milestone, not full stage acceptance.
 - Stages 3–11 remain `backlog`; v0.3 targets full stages 3–4 plus the explicitly listed vertical tasks.
-- New tasks 014–019 are focused workstreams and do not replace the full stage acceptance criteria.
+- New tasks 014–021 are focused workstreams and do not replace the full stage acceptance criteria.
