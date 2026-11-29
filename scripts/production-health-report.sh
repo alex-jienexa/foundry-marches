@@ -43,7 +43,7 @@ if (( ${#containers[@]} == 0 )); then
   fail=1
 else
   for name in "${containers[@]}"; do
-    docker inspect --format '{{.Name}} status={{.State.Status}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}n/a{{end}} restarts={{.RestartCount}}' "$name"
+    docker inspect --format '{{.Name}} status={{.State.Status}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}n/a{{end}} restarts={{.RestartCount}} oom_killed={{.State.OOMKilled}}' "$name"
     state="$(docker inspect --format '{{.State.Status}}' "$name")"
     health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$name")"
     if [[ "$state" != "running" || ( "$health" != "none" && "$health" != "healthy" ) ]]; then
