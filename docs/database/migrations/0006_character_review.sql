@@ -34,6 +34,10 @@ COMMENT ON COLUMN character_link_actions.reviewed_at IS
 COMMENT ON COLUMN character_link_actions.reviewed_by_user_id IS
     'Application user who approved or rejected the self-service character claim.';
 
+-- Approval metadata and NPC ownership metadata are application-managed.
+GRANT UPDATE (approved_by, approved_at, former_owner_user_id, npc_wiki_page_id)
+    ON characters TO foundry_api;
+
 -- The runtime may only update the action lifecycle/review fields it owns.
 REVOKE UPDATE ON TABLE character_link_actions FROM foundry_api;
 GRANT UPDATE (state, undone_at, undone_by_user_id, review_decision, reviewed_at, reviewed_by_user_id)
