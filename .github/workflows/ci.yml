@@ -85,6 +85,12 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0005_runtime_privilege_hardening.sql
       - name: Verify runtime database role and append-only audit boundary
         run: psql -X -v ON_ERROR_STOP=1 -f tests/database/operations_tests.sql
+      - name: Rehearse custom-format backup restore in isolated PostgreSQL 18
+        if: matrix.postgres == '18'
+        run: |
+          pg_dump -Fc -h localhost -U postgres -d foundry_marches_test > /tmp/foundry-marches-ci.dump
+          (cd /tmp && sha256sum foundry-marches-ci.dump > foundry-marches-ci.dump.sha256)
+          bash scripts/verify-backup-restore.sh /tmp/foundry-marches-ci.dump
       - uses: actions/setup-go@v5
         with:
           go-version: '1.23.x'
