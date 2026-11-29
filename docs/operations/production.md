@@ -274,6 +274,6 @@ Never use `docker compose down -v`, `docker volume rm`, or database drop/recreat
 
 - Automatic sync is periodic and full-world, not incremental. Tune the interval to the world size and Relay capacity; do not set it below 30 seconds.
 - Each scheduled or manual sync is recorded in `foundry_sync_runs` with status, timestamps, counts, error text and the structured report. The latest 20 runs are available through `GET /api/internal/discord/sync-history`, protected by `DISCORD_BOT_API_TOKEN`. Metrics are not yet exported to Prometheus.
-- There is no generic integration queue worker yet. Master-authorized writes are approved as a future capability, but must not be enabled until the mutation and authorization safeguards above are implemented.
+- There is no generic integration queue worker. Relay remains read-only. The sole planned write exception is GM-authorized Item add/remove in TASK-019; it is not enabled until its dedicated security review and implementation are complete.
 - Backups are initiated by the host scheduler, not by an in-process goroutine.
 - Production deployment still requires a real TLS reverse proxy, off-host backup storage, host monitoring and a rehearsed restore procedure. Compose alone does not provide those external services.
