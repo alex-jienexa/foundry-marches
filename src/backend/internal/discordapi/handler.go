@@ -655,6 +655,15 @@ func (h *Handler) connectActor(w http.ResponseWriter, r *http.Request) {
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	var configuredUserID, configuredReason string
+	if err = tx.QueryRowContext(r.Context(), `
+SELECT set_config('app.user_id', $1, true),
+       set_config('app.reason', 'Player submitted a Foundry character for GM approval', true)
+`, userID).Scan(&configuredUserID, &configuredReason); err != nil {
+		writeError(w, 500, "could not set character ownership audit context")
+		return
+	}
+
 	var snapshot []byte
 	err = tx.QueryRowContext(r.Context(), `
 SELECT snapshot FROM foundry_actors
