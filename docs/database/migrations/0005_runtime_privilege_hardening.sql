@@ -1,5 +1,5 @@
 -- Remove legacy broad DML grants from the runtime role.
--- Column-level UPDATE grants from migration 0002/0003 remain intact.
+-- Re-apply only the column-level writes needed by Foundry sync and Actor linking.
 -- Safe to re-run and does not change application data.
 
 REVOKE INSERT, UPDATE, DELETE
@@ -15,12 +15,14 @@ REVOKE UPDATE, DELETE, TRUNCATE
 -- columns remain separately granted by migrations 0002/0003.
 GRANT INSERT (id, name, portrait_url, ancestry, heritage, background, class, level, xp,
   hp_current, hp_max, attributes, skills) ON characters TO foundry_api;
-GRANT UPDATE (name, portrait_url, ancestry, heritage, background, class, level, xp,
-  hp_current, hp_max, attributes, skills) ON characters TO foundry_api;
+GRANT UPDATE (owner_user_id, status, updated_at, name, portrait_url, ancestry, heritage,
+  background, class, level, xp, hp_current, hp_max, attributes, skills)
+  ON characters TO foundry_api;
 
 GRANT INSERT (world_id, actor_uuid, snapshot, snapshot_hash, last_synced_at)
   ON foundry_actors TO foundry_api;
-GRANT UPDATE (snapshot, snapshot_hash, last_synced_at) ON foundry_actors TO foundry_api;
+GRANT UPDATE (character_id, linked_at, owner_confirmed_at, updated_at,
+  snapshot, snapshot_hash, last_synced_at) ON foundry_actors TO foundry_api;
 
 GRANT INSERT (character_id, foundry_item_id, name, quantity, state)
   ON inventory_items TO foundry_api;
