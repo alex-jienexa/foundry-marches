@@ -8,7 +8,7 @@ Read this file before acting. The durable project instructions live in `.agent/`
 2. Follow `.agent/protocols/SESSION_START.md`.
 3. Inspect `git status --short --branch`, `git log -5 --oneline`, and relevant diffs.
 4. Read the assigned task, linked requirements, and relevant ADRs.
-5. Read `.agent/protocols/COMMIT_CONVENTIONS.md` before creating or proposing commits.
+5. Read `.agent/context/COMMIT_CONVENTIONS.md` before creating or proposing commits.
 6. Confirm scope and acceptance criteria before changing files.
 
 ## Safety
@@ -27,7 +27,7 @@ Read this file before acting. The durable project instructions live in `.agent/`
 - Run relevant tests and report exact commands and outcomes.
 - Use isolated branches/worktrees for parallel agents.
 - Make logical checkpoints; do not commit every trivial edit.
-- Every new commit must follow Conventional Commits 1.0.0 as specified in `.agent/protocols/COMMIT_CONVENTIONS.md`.
+- Every new commit must follow Conventional Commits 1.0.0 as specified in `.agent/context/COMMIT_CONVENTIONS.md`.
 - Commit descriptions and commit bodies must be written in Russian. Keep only the Conventional Commit type, optional scope, identifiers and technical names in their standard form.
 - Do not rewrite historical commit messages merely to normalize them.
 
