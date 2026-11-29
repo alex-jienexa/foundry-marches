@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
 """Проверки русскоязычного генератора заметок релиза."""
 
-from pathlib import Path
-import sys
-import unittest
-
 import importlib.util
+import unittest
+from pathlib import Path
 
 script_path = Path(__file__).resolve().parents[1] / "scripts" / "generate-release-notes.py"
 spec = importlib.util.spec_from_file_location("generate_release_notes", script_path)
-module = importlib.util.module_from_spec(spec)
 assert spec is not None and spec.loader is not None
+module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 render = module.render
 
