@@ -5,7 +5,7 @@ type: functional
 status: proposed
 priority: must
 created_at: '2026-11-17'
-updated_at: '2026-11-25'
+updated_at: '2026-11-29'
 verification: test
 owner: project-owner
 related_tasks:
@@ -27,8 +27,8 @@ related_tasks:
 
 ## Acceptance criteria
 
-- [ ] Actor snapshots и реальные Actor.items синхронизируются без потери неизвестных полей, null и пустых объектов.
-- [ ] Привязка Actor и approval/ownership lifecycle защищены серверной авторизацией и аудитом.
+- [x] Actor snapshots и реальные Actor.items синхронизируются без потери неизвестных полей, null и пустых объектов.
+- [ ] Явная привязка Actor реализована через Discord flow; полный approval/ownership lifecycle с подтверждением владельца, авторизацией и аудитом остаётся незавершённым.
 - [ ] Лимиты персонажей enforced transactionally.
 - [ ] NPC lifecycle не требует изменения Foundry Actor.
 - [ ] Background sync имеет retry/recovery и не перезаписывает Foundry.
@@ -43,3 +43,8 @@ Unit/integration tests, PostgreSQL tests, read-only Relay integration tests и �
 ## Notes
 
 XP/level progression write и синхронизация уровня обратно в Foundry исключены из требования. Само этапное требование остаётся proposed до полного acceptance.
+
+
+## Implementation update — 2026-11-29
+
+Production world sync обнаруживает 18 Actors каждые 5 минут. Read-only Relay adapter, PF2e decoder, snapshot persistence, Item decoding и explicit Actor linking существуют. Полный approval/rejection, owner confirmation, slot limits, NPC lifecycle и durable sync job retry/recovery остаются открытыми. Requirement остаётся proposed до полного acceptance.
