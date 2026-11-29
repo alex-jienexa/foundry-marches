@@ -100,13 +100,13 @@ The API must be healthy. The bot log should report that it connected and registe
 
 ## Player character connection and roster
 
-- A registered player uses `/character-connect`, selects an unlinked character Actor from the latest Foundry sync, and immediately creates/links an active application character owned by their account.
+- A registered player uses `/character-connect` and selects an unlinked character Actor from the latest Foundry sync. The application creates and links a `pending_approval` character owned by that player; the character becomes active only after a GM approves it in the master audit channel.
 - Each active, pending-approval or unavailable character consumes one of the two active-character slots. PostgreSQL enforces the limit transactionally; simultaneous requests cannot claim a third slot.
-- The configured `DISCORD_ADMIN_CHANNEL_ID` is also the master audit chat. Each self-connection posts the player, Actor and character with a persistent **Отменить привязку** button. Only a user with the backend `foundry.manage` permission can use it.
+- The configured `DISCORD_ADMIN_CHANNEL_ID` is also the master audit chat. Each self-connection posts the player, Actor and character with persistent **Одобрить**, **Отклонить** and **Отменить привязку** buttons. Approval/rejection requires the backend `characters.approve` permission; undo requires `foundry.manage`.
 - Undo detaches the Actor, releases the owner and changes the application record to an unowned draft. It does not delete the character or audit history. If the character has an active signup/expedition or its ownership/link has since changed, the backend refuses an unsafe automatic undo.
 - `/my-characters` shows the player's linked characters with name, level, XP, ancestry, class, status and occupied/free active slots. `/my-character` continues to open the selected character card.
 
-This self-service flow intentionally does not verify the Foundry account identity. The player claims an unlinked Actor; the master can review the claim and reverse it from the audit chat. Do not treat the claim as proof of Foundry-side ownership.
+This self-service flow intentionally does not verify the Foundry account identity. Selecting an unlinked Actor is an application ownership claim, not proof of Foundry login identity. The character remains `pending_approval` until a GM approves it. Rejection returns it to an owned draft and releases the active slot; the GM can still undo the link from the audit chat.
 
 ## Character card navigation
 
@@ -115,17 +115,18 @@ Use `/character name:<имя>` to open a character card. The card provides separ
 Ability scores are read from Actor values when present. When Actor ability values are absent, the decoder reconstructs them only from complete ancestry/background/class selections and level-based boosts; the card labels the missing values as calculated rather than persisted Actor data. Prepared spellcasters show spells placed in `spellcastingEntry.system.slots.slot0..slot11.prepared` separately from spells that remain in their preparation list.
 
 
-## 7. Test player self-connection
+## 7. Проверка самостоятельной привязки и одобрения персонажа
 
-1. Synchronize the Foundry world after any PF2e system update. The self-connect command reads the latest Actor snapshots stored in PostgreSQL.
-2. Have a registered player run `/character-connect`.
-3. The player selects an unlinked Actor. The backend creates an active application character, assigns it to that Discord account and links the Actor in one transaction.
-4. Confirm the player receives the success message and the master audit channel configured by `DISCORD_ADMIN_CHANNEL_ID` receives a notification with **Отменить привязку**.
-5. Run `/my-characters` as that player. Confirm the roster shows the name, level, XP, ancestry, class and slot usage.
-6. With two counted characters already owned by the same player, try to connect a third. PostgreSQL must reject the operation with the two-slot limit message; no partial character or Actor link should remain.
-7. In the master audit channel, click **Отменить привязку** as a user with `foundry.manage`. Confirm the Actor becomes available again, the application character becomes an unowned draft, the slot is freed, and the audit/action history records the undo.
-8. Try the same button as a player without `foundry.manage`. The backend must reject the action.
-9. Repeat the undo button after a successful undo. The backend should report that the action was already undone without changing data again.
+1. Синхронизировать мир Foundry после обновления PF2e; команда использует снимки Actor из PostgreSQL.
+2. Зарегистрированный игрок запускает `/character-connect` и выбирает несвязанного Actor.
+3. Backend в одной транзакции создаёт персонажа со статусом `pending_approval`, назначает владельца, связывает Actor и резервирует слот.
+4. Игрок получает сообщение об ожидании решения; мастер-чат получает карточку с кнопками **Одобрить**, **Отклонить** и **Отменить привязку**.
+5. Мастер с `characters.approve` одобряет заявку. Статус становится `active`, слот остаётся занятым, история статусов и audit log содержат решение.
+6. На отдельной тестовой заявке мастер отклоняет заявку. Персонаж возвращается в `draft`, остаётся у игрока как черновик, слот освобождается; Foundry Actor остаётся связанным до явной отмены привязки.
+7. Повторное нажатие той же кнопки не создаёт повторных записей истории или аудита и возвращает `already_reviewed`.
+8. Два занятых слота должны блокировать третью заявку без частичной записи персонажа или связи Actor.
+9. Мастер с `foundry.manage` может отменить привязку; Actor снова становится доступен, персонаж сохраняется как черновик без владельца, слот освобождается.
+10. Игрок без `characters.approve` не может одобрить/отклонить заявку; пользователь без `foundry.manage` не может отменить привязку.
 
 The player self-claim intentionally does not verify Foundry login identity. It is a claim against an unlinked Actor, visible to the master in the audit channel and reversible there. Do not treat the claim as proof of Foundry-side ownership.
 
@@ -195,7 +196,7 @@ Then test:
 | `/characters` | Show a readable list of application characters | `foundry.manage` |
 | `/character-create` | Create a draft for yourself, or as GM for a mentioned player | `characters.create` for self; `foundry.manage` for another player |
 | `/character-draft` | Create a draft from a selected Foundry Actor | `foundry.manage` |
-| `/character-connect` | Player selects an unlinked Foundry Actor; create and link an active character | `characters.create` or `foundry.manage` |
+| `/character-connect` | Player submits an unlinked Foundry Actor for GM approval | `characters.create` or `foundry.manage` |
 | `/my-characters` | Show the caller's roster and active-slot usage | `characters.create` or `foundry.manage` |
 | `/character-link owner:@player` | GM-only manual Actor/application-character link and owner assignment | `foundry.manage` |
 | `/character-unlink name:<имя> [owner:@player]` | Select an Actor, then confirm the unlink. Optionally explicitly reassign the application character owner. Without owner, the current owner is preserved. Transfer history is retained. | `foundry.manage` |
@@ -215,4 +216,4 @@ Then test:
 - Link and unlink confirmation buttons expire after 10 minutes and are bound to the Discord user and guild that initiated them. A bot restart invalidates pending confirmations.
 - Do not grant privileged Discord roles to untrusted users. A role mapping intentionally grants the corresponding application role to every member who has that Discord role.
 - Select menus show up to 25 entries per page; navigation buttons paginate longer Actor/character lists. Selection flows expire after 10 minutes and are bound to the initiating Discord user and guild. A bot restart invalidates them.
-- The current implementation covers registration, automatic campaign Discord-role assignment, RBAC checks, role assignment/mapping, player/GM character draft creation, explicit owner assignment during Foundry linking, owner-aware character directory output, personal character lookup, categorized character cards, inventory and spell views, confirmed Actor unlinking/explicit owner reassignment with audit history, API-owned initial/periodic and manual Foundry sync coordinated by a PostgreSQL advisory lock, and integration health alerts. Maximum HP is derived only when all required source inputs are present; missing inputs remain explicitly unknown. Web OAuth2/browser sessions and character approval remain separate work.
+- The current implementation covers registration, automatic campaign Discord-role assignment, RBAC checks, role assignment/mapping/revocation, player/GM character draft creation, explicit owner assignment during Foundry linking, player self-connection with GM approval/rejection, owner-aware character directory output, personal character lookup, categorized character cards, inventory and spell views, confirmed Actor unlinking/explicit owner reassignment with audit history, API-owned initial/periodic and manual Foundry sync coordinated by a PostgreSQL advisory lock, and integration health alerts. Maximum HP is derived only when all required source inputs are present; missing inputs remain explicitly unknown. Web OAuth2/browser sessions remain out of scope.
