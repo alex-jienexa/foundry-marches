@@ -6,7 +6,7 @@ current_focus: v0.3 delivery — adventures, rewards/economy, Foundry-to-Discord
 active_task: null
 active_branch: feat/conventional-commits
 last_checkpoint: '2026-11-29: TASK-002 / stage 0 verified and closed; Production scopes, SSE hooks, Headless watchdog and Relay limits confirmed; v0.3 requirements documented'
-last_verified_commit: 9c08d96b92744bb5f418def927eb3f96b9988745
+last_verified_commit: 8a69f78fb2a1bafe44fb8203a3a5e82656a0d5eb
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Регулярное резервное копирование и тестовое восстановление Production ещё не подтверждены
