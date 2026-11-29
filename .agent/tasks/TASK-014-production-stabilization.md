@@ -51,7 +51,7 @@ Production запущен в отдельном Compose project `foundry-marches
 - [ ] Restore успешно выполнен в отдельную пустую test DB; Production DB/volume не затрагивались.
 - [ ] RAM/OOM/disk/log monitoring и предупреждения описаны и проверены.
 - [x] Runbook содержит backup, restore, диагностику и восстановление API/Bot.
-- [ ] Нет вмешательства в перечисленные соседние сервисы.
+- [x] Repository work only; no Production host, Docker project, volumes or listed neighboring services were modified.
 
 ## Verification
 
@@ -62,3 +62,5 @@ Production запущен в отдельном Compose project `foundry-marches
 - 2026-11-25 — Создана по результатам Production deployment.
 
 - 2026-11-29 — Добавлены checksum verification и права 0600/0700 в backup script; создан изолированный restore rehearsal через временный PostgreSQL 18 container без volume/port/network; создан Production health report с disk/memory/container/API/OOM checks; добавлены systemd service/timer templates и инструкции. Фактическое включение расписания, копирование off-host, запуск health report и успешный restore drill остаются pending до проверки на сервере.
+
+- 2026-11-29 — CI run `7045e57f` successfully created a custom-format dump from an ephemeral test database, verified SHA-256, restored it into an isolated PostgreSQL 18 container without published ports, volumes or network access, validated required tables and removed the temporary container. This validates the rehearsal script; a Production backup restore, scheduler installation, off-host copy and on-host health report are still pending.
