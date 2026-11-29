@@ -38,6 +38,7 @@ const (
 	ConnectActorsPath   = "/api/internal/discord/characters/connect/actors"
 	ConnectActorPath    = "/api/internal/discord/characters/connect"
 	UndoConnectPath     = "/api/internal/discord/characters/connect/undo"
+	CharacterReviewPath = "/api/internal/discord/characters/connect/review"
 	HelpStatusPath      = "/api/internal/discord/help-status"
 	FoundrySyncPath     = "/api/internal/discord/foundry-sync"
 )
@@ -117,6 +118,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.connectActor(w, r)
 	case UndoConnectPath:
 		h.undoCharacterConnect(w, r)
+	case CharacterReviewPath:
+		h.reviewCharacterConnect(w, r)
 	case HelpStatusPath:
 		h.helpStatus(w, r)
 	case CharacterDetailPath:
@@ -710,15 +713,6 @@ INSERT INTO characters (
 		return
 	}
 
-	// The state machine requires a new character to enter pending_approval first.
-	// Self-connect is immediately approved within this transaction; the intermediate
-	// state is never visible outside the transaction.
-	if _, err = tx.ExecContext(r.Context(), "UPDATE characters SET status = 'active', updated_at = now() WHERE id = $1", characterID); err != nil {
-		log.Printf("Discord self-connect character activation failed: %v", err)
-		writeError(w, 500, "could not activate application character")
-		return
-	}
-
 	result, err := tx.ExecContext(r.Context(), `
 UPDATE foundry_actors
 SET character_id = $3, linked_at = now(),
@@ -737,9 +731,7 @@ WHERE world_id = $1 AND actor_uuid = $2 AND character_id IS NULL
 
 	if _, err = tx.ExecContext(r.Context(), `
 INSERT INTO character_status_history (character_id, from_status, to_status, changed_by, reason)
-VALUES
-  ($1, NULL, 'pending_approval', $2, 'Player connected a Foundry character'),
-  ($1, 'pending_approval', 'active', $2, 'Self-service connection is immediately approved')
+VALUES ($1, NULL, 'pending_approval', $2, 'Player submitted a Foundry character for GM approval')
 `, characterID, userID); err != nil {
 		log.Printf("Discord self-connect status history insert failed: %v", err)
 		writeError(w, 500, "could not write character status history")
@@ -758,8 +750,8 @@ VALUES ($1, $2, $3, $4, $4) RETURNING id::text
 	}
 	_, err = tx.ExecContext(r.Context(), `
 INSERT INTO audit_log (actor_user_id, actor_kind, action, entity_type, entity_id, old_value, new_value)
-VALUES ($1, 'user', 'foundry.actor.self_linked', 'foundry_actor', $2,
-        jsonb_build_object('character_id', NULL),
+VALUES ($1, 'user', 'character.approval.requested', 'character', $4,
+        jsonb_build_object('status', 'unlinked'),
         jsonb_build_object('world_id', $3::text, 'actor_uuid', $2::text,
                            'character_id', $4::text, 'owner_user_id', ($1::uuid)::text, 'link_action_id', $5::text))
 `, userID, req.ActorUUID, h.worldID, characterID, actionID)
@@ -773,7 +765,7 @@ VALUES ($1, 'user', 'foundry.actor.self_linked', 'foundry_actor', $2,
 		return
 	}
 	writeJSON(w, 201, map[string]any{
-		"action_id": actionID, "character": map[string]any{"id": characterID, "name": c.Name, "status": "active"},
+		"action_id": actionID, "character": map[string]any{"id": characterID, "name": c.Name, "status": "pending_approval"},
 		"actor_uuid": req.ActorUUID, "owner_user_id": userID,
 	})
 }
@@ -833,7 +825,7 @@ FROM character_link_actions WHERE id = $1 FOR UPDATE
 		writeError(w, 409, "the character owner has changed since this action; automatic undo is unsafe")
 		return
 	}
-	if currentStatus != "active" {
+	if currentStatus != "active" && currentStatus != "pending_approval" && currentStatus != "draft" {
 		writeError(w, 409, "the character status has changed since this action; automatic undo is unsafe")
 		return
 	}
