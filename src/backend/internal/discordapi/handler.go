@@ -751,7 +751,7 @@ VALUES ($1, $2, $3, $4, $4) RETURNING id::text
 	_, err = tx.ExecContext(r.Context(), `
 INSERT INTO audit_log (actor_user_id, actor_kind, action, entity_type, entity_id, old_value, new_value)
 VALUES ($1, 'user', 'character.approval.requested', 'character', $4,
-        jsonb_build_object('status', 'unlinked'),
+        jsonb_build_object('status', 'pending_approval'),
         jsonb_build_object('world_id', $3::text, 'actor_uuid', $2::text,
                            'character_id', $4::text, 'owner_user_id', ($1::uuid)::text, 'link_action_id', $5::text))
 `, userID, req.ActorUUID, h.worldID, characterID, actionID)
