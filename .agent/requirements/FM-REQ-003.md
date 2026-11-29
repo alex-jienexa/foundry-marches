@@ -29,7 +29,7 @@ related_tasks:
 
 - [x] Actor snapshots и реальные Actor.items синхронизируются без потери неизвестных полей, null и пустых объектов.
 - [ ] Явная привязка Actor реализована через Discord flow; полный approval/ownership lifecycle с подтверждением владельца, авторизацией и аудитом остаётся незавершённым.
-- [ ] Лимиты персонажей enforced transactionally.
+- [x] Лимиты персонажей enforced transactionally (PostgreSQL advisory lock/trigger; concurrency checks in schema_race_tests.sh).
 - [ ] NPC lifecycle не требует изменения Foundry Actor.
 - [ ] Background sync имеет retry/recovery и не перезаписывает Foundry.
 - [ ] Изменения, сделанные вручную в Foundry, появляются в приложении после sync.
