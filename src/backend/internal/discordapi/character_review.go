@@ -116,29 +116,38 @@ FOR UPDATE
 		return
 	}
 
+	// Acquire row locks in a deterministic order: Character first, then Actor.
 	var currentStatus string
 	var currentOwnerID sql.NullString
 	err = tx.QueryRowContext(r.Context(), `
-SELECT c.status, c.owner_user_id::text
-FROM characters c
-JOIN foundry_actors fa
-  ON fa.character_id = c.id
- AND fa.world_id = $2
- AND fa.actor_uuid = $3
-WHERE c.id = $1
-FOR UPDATE OF c, fa
-`, characterID, worldID, actorUUID).Scan(&currentStatus, &currentOwnerID)
+SELECT status, owner_user_id::text
+FROM characters
+WHERE id = $1
+FOR UPDATE
+`, characterID).Scan(&currentStatus, &currentOwnerID)
 	if errors.Is(err, sql.ErrNoRows) {
-		writeError(w, http.StatusConflict, "character ownership or Foundry link changed; review is unsafe")
+		writeError(w, http.StatusConflict, "character no longer exists")
 		return
 	}
 	if err != nil {
-		log.Printf("Discord character review state lookup failed: %v", err)
-		writeError(w, http.StatusInternalServerError, "could not read character review state")
+		log.Printf("Discord character review Character lock failed: %v", err)
+		writeError(w, http.StatusInternalServerError, "could not lock character for review")
 		return
 	}
 	if !currentOwnerID.Valid || currentOwnerID.String != actionOwnerID {
 		writeError(w, http.StatusConflict, "character ownership changed; review is unsafe")
+		return
+	}
+
+	var currentCharacterID sql.NullString
+	err = tx.QueryRowContext(r.Context(), `
+SELECT character_id::text
+FROM foundry_actors
+WHERE world_id = $1 AND actor_uuid = $2
+FOR UPDATE
+`, worldID, actorUUID).Scan(&currentCharacterID)
+	if err != nil || !currentCharacterID.Valid || currentCharacterID.String != characterID {
+		writeError(w, http.StatusConflict, "character ownership or Foundry link changed; review is unsafe")
 		return
 	}
 
