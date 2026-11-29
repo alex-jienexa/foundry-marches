@@ -196,8 +196,10 @@ The following repository changes are present on `feat/v0.3`. They are implementa
 - The review endpoint requires `characters.approve`, locks the persistent link action and linked Character/Actor rows, verifies the current owner and link still match the original claim, and updates only application-owned character status.
 - Approval changes `pending_approval` to `active`. Rejection returns the character to an owned `draft`, freeing the active slot while preserving the Actor link for GM follow-up.
 - Status history and append-only audit entries are written in the same transaction.
-- Migration `0006_character_review.sql` stores the review decision, timestamp and reviewer. It removes broad UPDATE from `foundry_api` on `character_link_actions` and grants only lifecycle/review columns.
+- Migration `0006_character_review.sql` stores the review decision, timestamp and reviewer; grants only the required approval/NPC metadata columns on `characters`; and removes broad UPDATE from `foundry_api` on `character_link_actions`, granting only lifecycle/review columns. Migration `0007_character_npc_owner_history.sql` preserves former-owner history.
 - Repeating the same decision is idempotent; attempting the opposite decision after review is rejected.
+- Approval records `approved_by`/`approved_at`; status history is emitted by the database status trigger with transaction-local actor/reason context (the API does not manually duplicate history rows).
+- GM `/character-npc` and `/character-restore` commands move a linked application character between player-owned and NPC states, optionally attach a Wiki page, enforce registered-player ownership and the two-slot limit, and preserve ownership transfer history. Migration `0007_character_npc_owner_history.sql` retains the former owner when an NPC is restored.
 - The GM undo flow remains available after approval or rejection and still refuses unsafe ownership/link changes.
 
 ## Backup script targeting
