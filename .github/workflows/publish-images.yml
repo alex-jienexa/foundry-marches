@@ -64,12 +64,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Assemble source-free deployment bundle
         run: |
-          mkdir -p deployment-bundle/docs/database/migrations deployment-bundle/docker/init deployment-bundle/scripts deployment-bundle/docs/operations
+          mkdir -p deployment-bundle/docs/database/migrations deployment-bundle/docker/init deployment-bundle/scripts deployment-bundle/docs/operations deployment-bundle/deploy/systemd
           cp compose.yaml compose.production.yaml .env.prod.example deployment-bundle/
           cp docs/database/schema.sql deployment-bundle/docs/database/
           cp docs/database/migrations/*.sql deployment-bundle/docs/database/migrations/
           cp docker/init/20-bootstrap.sql deployment-bundle/docker/init/
-          cp scripts/backup-postgres.sh deployment-bundle/scripts/
+          cp scripts/backup-postgres.sh scripts/verify-backup-restore.sh scripts/production-health-report.sh deployment-bundle/scripts/
+          cp deploy/systemd/foundry-marches-backup.service deploy/systemd/foundry-marches-backup.timer deployment-bundle/deploy/systemd/
           cp docs/operations/production.md deployment-bundle/docs/operations/
           tar -czf foundry-marches-deployment-bundle.tar.gz -C deployment-bundle .
       - uses: actions/upload-artifact@v4
