@@ -166,3 +166,19 @@ Read-only Relay adapter, PF2e decoder, Actor/Item snapshot persistence, periodic
 - Existing cron/systemd schedule must be inspected before enabling the provided timer; off-host replication must be configured.
 - The restore rehearsal and health report must be executed on the Production host after confirming available disk capacity.
 - Full route-by-route authorization and audit coverage remains open. TASK-003 and TASK-014 are still `in_progress`.
+
+
+## CI verification — 2026-11-29 (commit 7045e57f)
+
+<https://github.com/alex-jienexa/foundry-marches/actions/runs/46260605652>
+
+All jobs passed:
+- Documentation/PAD integrity, original source coverage, DB docs generation and Mermaid/DBML checks.
+- Go formatting, `go test ./...` and `go vet ./...`.
+- Compose development, Production and release image configuration.
+- PostgreSQL schema and concurrency checks on versions 15, 16 and 18.
+- Incremental migrations 0002–0005, idempotent re-application and least-privilege database role assertions.
+- Shell syntax and ShellCheck for all operational scripts.
+- Custom-format backup creation from an ephemeral CI DB, SHA-256 verification, restore into isolated PostgreSQL 18 and required-table validation.
+
+This CI result does not represent a Production deployment or Production-data restore. The Production host schedule, off-host backup replication, actual Production archive restore and host resource report remain pending.
