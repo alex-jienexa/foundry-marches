@@ -240,4 +240,11 @@ func TestCharacterConnectionLockOrder(t *testing.T) {
 	if characterLock < 0 || actorLock < 0 || characterLock > actorLock {
 		t.Fatalf("undoCharacterConnect must lock Character before Foundry Actor (character=%d actor=%d)", characterLock, actorLock)
 	}
+
+	review := functionBody("reviewCharacterConnect", "")
+	characterLock = strings.Index(review, "SELECT status, owner_user_id::text\\nFROM characters\\nWHERE id = $1\\nFOR UPDATE")
+	actorLock = strings.Index(review, "SELECT character_id::text\\nFROM foundry_actors\\nWHERE world_id = $1 AND actor_uuid = $2\\nFOR UPDATE")
+	if characterLock < 0 || actorLock < 0 || characterLock > actorLock {
+		t.Fatalf("reviewCharacterConnect must lock Character before Foundry Actor (character=%d actor=%d)", characterLock, actorLock)
+	}
 }
