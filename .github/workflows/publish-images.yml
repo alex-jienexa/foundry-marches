@@ -122,12 +122,10 @@ jobs:
           - API: ghcr.io/alex-jienexa/foundry-marches-api:$RELEASE_TAG
           - Discord-бот: ghcr.io/alex-jienexa/foundry-marches-bot:$RELEASE_TAG
 
-          Команды для загрузки:
+          Команды для загрузки (выполнять в терминале):
 
-          ```sh
           docker pull ghcr.io/alex-jienexa/foundry-marches-api:$RELEASE_TAG
           docker pull ghcr.io/alex-jienexa/foundry-marches-bot:$RELEASE_TAG
-          ```
 
           Архив развёртывания приложен к этому релизу.
           EOF
