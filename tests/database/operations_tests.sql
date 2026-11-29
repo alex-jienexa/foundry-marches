@@ -1,4 +1,4 @@
--- Run only after baseline schema and migrations 0002–0004 in a disposable CI database.
+-- Run only after baseline schema and migrations 0002–0005 in a disposable CI database.
 \set ON_ERROR_STOP on
 DO $$
 DECLARE
