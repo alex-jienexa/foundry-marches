@@ -82,13 +82,17 @@ JOIN foundry_actors fa
 WHERE c.id = $1
 FOR UPDATE OF c, fa
 `, characterID, worldID, actorUUID).Scan(&currentStatus, &currentOwnerID)
-	if errors.Is(err, sql.ErrNoRows) || !currentOwnerID.Valid || currentOwnerID.String != actionOwnerID {
+	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusConflict, "character ownership or Foundry link changed; review is unsafe")
 		return
 	}
 	if err != nil {
 		log.Printf("Discord character review state lookup failed: %v", err)
 		writeError(w, http.StatusInternalServerError, "could not read character review state")
+		return
+	}
+	if !currentOwnerID.Valid || currentOwnerID.String != actionOwnerID {
+		writeError(w, http.StatusConflict, "character ownership changed; review is unsafe")
 		return
 	}
 
