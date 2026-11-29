@@ -894,10 +894,11 @@ func (h *Handler) undoCharacterConnect(w http.ResponseWriter, r *http.Request) {
 	defer func() { _ = tx.Rollback() }()
 
 	var worldID, actorUUID, characterID, ownerID, state string
+	var reviewDecision sql.NullString
 	err = tx.QueryRowContext(r.Context(), `
-SELECT world_id::text, actor_uuid, character_id::text, owner_user_id::text, state
+SELECT world_id::text, actor_uuid, character_id::text, owner_user_id::text, state, review_decision
 FROM character_link_actions WHERE id = $1 FOR UPDATE
-`, req.ActionID).Scan(&worldID, &actorUUID, &characterID, &ownerID, &state)
+`, req.ActionID).Scan(&worldID, &actorUUID, &characterID, &ownerID, &state, &reviewDecision)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, 404, "link action was not found")
 		return
@@ -917,6 +918,17 @@ FROM character_link_actions WHERE id = $1 FOR UPDATE
 	}
 	if worldID != h.worldID {
 		writeError(w, 409, "link action belongs to another Foundry world")
+		return
+	}
+	if reviewDecision.Valid && reviewDecision.String == "rejected" {
+		if err = tx.Commit(); err != nil {
+			writeError(w, 500, "could not finish rejected link lookup")
+			return
+		}
+		writeJSON(w, 200, map[string]string{
+			"status":     "already_rejected",
+			"actor_uuid": actorUUID,
+		})
 		return
 	}
 
