@@ -134,7 +134,7 @@ Do not paste rendered Compose configuration into public logs: it may contain int
 
 ### 4. Existing database versus fresh installation
 
-For a fresh PostgreSQL volume, Compose mounts the baseline schema, bootstrap script, and migrations 0002/0003/0004 into `/docker-entrypoint-initdb.d`. PostgreSQL executes these only during first initialization.
+For a fresh PostgreSQL volume, Compose mounts the baseline schema, bootstrap script, and migrations 0002/0003/0004/0005 into `/docker-entrypoint-initdb.d`. PostgreSQL executes these only during first initialization.
 
 For an existing database, take a backup first, then apply the incremental migrations in order if they have not already been applied:
 
@@ -153,6 +153,11 @@ docker compose --env-file .env.prod -p foundry-marches-prod \
   -f compose.yaml -f compose.production.yaml exec -T postgres \
   psql -X -v ON_ERROR_STOP=1 -U foundry_admin -d foundry_marches \
   < docs/database/migrations/0004_foundry_sync_runs.sql
+
+docker compose --env-file .env.prod -p foundry-marches-prod \
+  -f compose.yaml -f compose.production.yaml exec -T postgres \
+  psql -X -v ON_ERROR_STOP=1 -U foundry_admin -d foundry_marches \
+  < docs/database/migrations/0005_runtime_privilege_hardening.sql
 ```
 
 These migrations are designed to be safe to re-run. Do not reinitialize the database, remove its volume, or run `docker compose down -v`. The deployment bundle keeps the required SQL files on the host; it does not contain Go source or build tooling.
