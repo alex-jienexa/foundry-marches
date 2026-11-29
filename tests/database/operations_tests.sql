@@ -1,4 +1,4 @@
--- Run only after baseline schema and migrations 0002–0007 in a disposable CI database.
+-- Run only after baseline schema and migrations 0002–0008 in a disposable CI database.
 \set ON_ERROR_STOP on
 SELECT
   has_column_privilege('foundry_api', 'public.characters', 'owner_user_id', 'UPDATE') AS character_owner_update,
@@ -6,7 +6,9 @@ SELECT
   has_column_privilege('foundry_api', 'public.characters', 'gm_notes', 'UPDATE') AS character_gm_notes_update,
   has_column_privilege('foundry_api', 'public.foundry_actors', 'character_id', 'UPDATE') AS actor_link_update,
   has_column_privilege('foundry_api', 'public.foundry_actors', 'snapshot', 'UPDATE') AS actor_snapshot_update,
-  has_column_privilege('foundry_api', 'public.foundry_actors', 'actor_uuid', 'UPDATE') AS actor_uuid_update;
+  has_column_privilege('foundry_api', 'public.foundry_actors', 'actor_uuid', 'UPDATE') AS actor_uuid_update,
+  has_column_privilege('foundry_api', 'public.characters', 'owner_user_id', 'INSERT') AS character_owner_insert,
+  has_column_privilege('foundry_api', 'public.characters', 'status', 'INSERT') AS character_status_insert;
 DO $$
 DECLARE
   v_super boolean;
@@ -82,6 +84,10 @@ BEGIN
     INTO v_transfer_function;
   IF position('COALESCE(OLD.owner_user_id, OLD.former_owner_user_id)' IN v_transfer_function) = 0 THEN
     RAISE EXCEPTION 'NPC restoration must preserve the former player owner';
+  END IF;
+  IF NOT has_column_privilege('foundry_api', 'public.characters', 'owner_user_id', 'INSERT')
+     OR NOT has_column_privilege('foundry_api', 'public.characters', 'status', 'INSERT') THEN
+    RAISE EXCEPTION 'foundry_api must be able to insert self-connected characters using restricted column grants';
   END IF;
 END
 $$;

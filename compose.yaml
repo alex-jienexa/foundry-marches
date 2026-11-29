@@ -24,6 +24,7 @@ services:
       - ./docs/database/migrations/0005_runtime_privilege_hardening.sql:/docker-entrypoint-initdb.d/33-0005-runtime-privilege-hardening.sql:ro
       - ./docs/database/migrations/0006_character_review.sql:/docker-entrypoint-initdb.d/34-0006-character-review.sql:ro
       - ./docs/database/migrations/0007_character_npc_owner_history.sql:/docker-entrypoint-initdb.d/35-0007-character-npc-owner-history.sql:ro
+      - ./docs/database/migrations/0008_character_self_connect_insert_grants.sql:/docker-entrypoint-initdb.d/36-0008-character-self-connect-insert-grants.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U foundry_admin -d foundry_marches"]
       interval: 5s
