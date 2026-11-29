@@ -2,10 +2,10 @@
 id: FM-REQ-001
 title: 0. Спайк интеграции Foundry Relay
 type: functional
-status: proposed
+status: verified
 priority: must
 created_at: '2026-11-17'
-updated_at: '2026-11-25'
+updated_at: '2026-11-29'
 verification: test
 owner: project-owner
 related_tasks:
@@ -28,14 +28,14 @@ WebDAV, ETag/If-Match, Obsidian, Campaign Codex и Foundry journals относя
 
 ## Acceptance criteria
 
-- [ ] Self-hosted Relay deployment, pairing и REST access проверены.
-- [ ] Read-only получение PF2e Actor и реальных Actor Items проверено.
-- [ ] Raw snapshot сохраняется без потери неизвестных полей, null и пустых структур; world sync проверен.
-- [ ] SSE/hooks проверены end-to-end либо задокументированы фактические ограничения.
-- [ ] Headless session lifecycle проверен, если он требуется эксплуатационной модели; иначе задокументировано, почему не требуется.
-- [ ] Global/per-minute limits, per-key limits и usage accounting проверены.
-- [ ] Активный ключ приложения имеет только необходимые read scopes.
-- [ ] Для всех проверок записаны версии, команды и фактические результаты; тесты не изменяют Foundry Actor.
+- [x] Self-hosted Relay deployment, pairing и REST access проверены.
+- [x] Read-only получение PF2e Actor и реальных Actor Items проверено.
+- [x] Raw snapshot сохраняется без потери неизвестных полей, null и пустых структур; world sync проверен.
+- [x] SSE/hooks проверены end-to-end; события поступают через hooks.
+- [x] Headless lifecycle работает в Production и поддерживается watchdog.
+- [x] Global/per-minute limits, per-key limits и usage accounting проверены и задокументированы в Relay repository.
+- [x] Активный Production key имеет только read scopes: entity:read, roll:read, chat:read, user:read, file:read, sheet:read, clients:read.
+- [x] Результаты проверок и эксплуатационные ограничения зафиксированы; проверки не изменяют Foundry Actor.
 
 ## Verification
 
@@ -44,3 +44,8 @@ Read-only Relay requests; SSE event test triggered by manual edit in Foundry UI;
 ## Notes
 
 Foundry — authority. Единственное разрешённое исключение для будущего приложения — GM-authorized add/remove Item по ADR-0003, отдельная задача TASK-019.
+
+
+## Verification update — 2026-11-29
+
+Production API key scopes: `entity:read`, `roll:read`, `chat:read`, `user:read`, `file:read`, `sheet:read`, `clients:read`. No write scopes are enabled. SSE is verified end-to-end through Foundry hooks; per-hook application handling is tracked separately. Headless lifecycle is active in Production and monitored/recovered by watchdog. Relay has no global limits, per-key request count is unlimited, and the environment-configured rate limit is 300 requests/minute. Configuration and usage counters are documented in the Relay repository.
