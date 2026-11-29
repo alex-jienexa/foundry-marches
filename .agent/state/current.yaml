@@ -50,7 +50,7 @@ recent_changes:
 - TASK-014–TASK-019 добавлены; roadmap, milestones, task index и требования обновлены
 risks:
 - Production сервер ограничен примерно 1.9 GiB RAM и 19 GiB root disk; контролировать OOM и свободное место
-- Backup/restore/health scripts and systemd unit templates are in deployment bundle; no timer enabled, no off-host replication confirmed, no restore rehearsal completed
+- Backup/restore/health scripts and systemd unit templates are in deployment bundle; CI isolated restore rehearsal passed, but no Production timer enabled, no off-host replication confirmed, and no restore from a Production archive completed
 - Не трогать существующие jienexyz services/volumes, Caddy, Redis, catalog-container и rosochkinsad.ru
 - Секреты Production не копировать в Git, чат или документацию
 - Не выполнять destructive DB operations и не удалять PostgreSQL volumes
