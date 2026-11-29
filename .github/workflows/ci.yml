@@ -126,6 +126,20 @@ jobs:
         working-directory: src/backend
         run: go vet ./...
 
+  operations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate operational shell scripts
+        run: |
+          bash -n scripts/backup-postgres.sh
+          bash -n scripts/verify-backup-restore.sh
+          bash -n scripts/production-health-report.sh
+      - name: Install ShellCheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - name: Lint operational shell scripts
+        run: shellcheck -S warning scripts/backup-postgres.sh scripts/verify-backup-restore.sh scripts/production-health-report.sh
+
   compose:
     runs-on: ubuntu-latest
     steps:
