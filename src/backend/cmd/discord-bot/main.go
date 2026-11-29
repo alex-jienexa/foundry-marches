@@ -1344,6 +1344,17 @@ func connectReviewComponents(actionID, decision string) []discordgo.MessageCompo
 	}}}
 }
 
+func connectUndoResponse(status, characterName string) (string, bool) {
+	switch status {
+	case "already_undone":
+		return "Эта привязка уже была отменена ранее.", true
+	case "already_rejected":
+		return "Заявка уже отклонена. Actor отвязан, дополнительная отмена не требуется.", true
+	default:
+		return fmt.Sprintf("✅ Привязка **%s** отменена. Actor снова доступен для привязки, персонаж приложения сохранён как черновик без владельца, слот освобождён.", characterName), true
+	}
+}
+
 func (b *bot) handleConnectUndoButton(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	u := interactionUser(i)
 	if u == nil {
@@ -1370,29 +1381,15 @@ func (b *bot) handleConnectUndoButton(s *discordgo.Session, i *discordgo.Interac
 		b.edit(s, i, "Отмена привязки не выполнена: "+err.Error(), nil)
 		return
 	}
-	if result.Status == "already_undone" {
-		b.edit(s, i, "Эта привязка уже была отменена ранее.", nil)
-		return
-	}
-	if result.Status == "already_rejected" {
-		if i.Message != nil {
-			components := []discordgo.MessageComponent{}
-			_, editErr := s.ChannelMessageEditComplex(&discordgo.MessageEdit{ID: i.Message.ID, Channel: i.ChannelID, Components: &components})
-			if editErr != nil {
-				log.Printf("Discord rejected self-connect message update failed: %v", editErr)
-			}
-		}
-		b.edit(s, i, "Заявка уже отклонена. Actor отвязан, дополнительная отмена не требуется.", nil)
-		return
-	}
-	if i.Message != nil {
+	message, removeComponents := connectUndoResponse(result.Status, result.CharacterName)
+	if removeComponents && i.Message != nil {
 		components := []discordgo.MessageComponent{}
 		_, editErr := s.ChannelMessageEditComplex(&discordgo.MessageEdit{ID: i.Message.ID, Channel: i.ChannelID, Components: &components})
 		if editErr != nil {
-			log.Printf("Discord self-connect audit message update failed: %v", editErr)
+			log.Printf("Discord self-connect undo message update failed: %v", editErr)
 		}
 	}
-	b.edit(s, i, fmt.Sprintf("✅ Привязка **%s** отменена. Actor снова доступен для привязки, персонаж приложения сохранён как черновик без владельца, слот освобождён.", result.CharacterName), nil)
+	b.edit(s, i, message, nil)
 }
 
 func myCharactersEmbeds(result myCharactersResult, _ string) []*discordgo.MessageEmbed {
