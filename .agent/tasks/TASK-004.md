@@ -61,7 +61,7 @@ labels:
 - [ ] Character approval/rejection and owner confirmation are implemented with audit and authorization.
 - [x] Character slot limits are enforced transactionally (PostgreSQL advisory lock/trigger; concurrency checks in schema_race_tests.sh).
 - [ ] NPC lifecycle is represented without writing to Foundry.
-- [ ] Background sync jobs have retry, recovery, idempotency and observable states.
+- [x] Background sync has bounded Relay retries, interrupted-run recovery, idempotent snapshot persistence and observable run states/history (`foundry_sync_runs`); no generic integration_jobs worker is enabled.
 - [ ] A controlled manual Foundry Actor edit is confirmed visible in the application after sync; the application never writes Actor data back.
 - [x] Periodic read-only world sync is active in Production (18 Actors, every 5 minutes).
 - [ ] Forbidden Foundry writes (XP/level/coins/attributes/ownership/arbitrary Actor fields) are absent and covered by tests.
