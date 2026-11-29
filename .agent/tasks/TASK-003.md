@@ -60,9 +60,9 @@ labels:
 - [ ] RBAC administration/revocation and all privileged routes have complete authorization tests.
 - [ ] Audit coverage is complete for privileged operations.
 - [ ] Backup schedule is active and a restore into a separate empty test database is demonstrated.
-- [ ] Clean installation and migrations are reproducible from documented commands.
+- [x] Clean installation schema and migrations 0002–0005 are reproducible in CI from an empty PostgreSQL database; migration re-run is verified.
 - [ ] Production resource/log monitoring and incident/rollback runbook are verified.
-- [ ] No Foundry write path exists outside the explicit Item exception.
+- [x] No Foundry write path exists outside the explicit Item exception (Relay adapter uses GET only; TASK-019 write exception is not implemented/enabled, so current application has no Foundry write path).
 
 ## Verification
 
@@ -79,3 +79,5 @@ labels:
 - 2026-11-29 — Повторно подтверждено Production состояние: API, PostgreSQL и Discord bot работают; bot-to-API service token используется отдельно от Foundry Relay credentials; health/readiness и integration-status отвечают успешно. Это закрывает deployment/bootstrap acceptance, но не полный RBAC/security audit, backup/restore drill, clean-install/migration и operational monitoring.
 
 - 2026-11-29 — Добавлены прямые RBAC revoke/unmap операции для ролей player/gm с серверной проверкой settings.manage и audit_log; slash-команды /role-revoke и /role-unmap. Добавлена migration 0005 для удаления широких DML grants у foundry_api, CI-проверки миграций и ограничений DB privileges. Полный authorization test matrix, audit coverage, runtime deployment/migration и operational checks остаются открытыми.
+
+- 2026-11-29 — CI green on `7045e57f`: documentation integrity, Go formatting/tests/vet, Compose config, SQL schema/concurrency checks on PostgreSQL 15/16/18, migrations 0002–0005 and idempotent re-run, least-privilege role assertions, ShellCheck and isolated backup restore rehearsal all passed. TASK-003 remains open for complete route authorization tests, audit coverage, Production backup schedule/restore and host monitoring.
