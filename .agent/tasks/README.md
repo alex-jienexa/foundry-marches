@@ -28,7 +28,7 @@ Copy `TASK_TEMPLATE.md` for new work. Use `created_at`, `updated_at`, `depends_o
 
 | Этап / поток | Задача | Состояние | Зависит от |
 |---|---|---|---|
-| 0. Спайк Relay | [TASK-002](TASK-002.md) | in_progress | TASK-001 |
+| 0. Спайк Relay | [TASK-002](TASK-002.md) | done | TASK-001 |
 | 1. Основа | [TASK-003](TASK-003.md) | in_progress | TASK-001 |
 | 2. Персонажи / Foundry | [TASK-004](TASK-004.md) | in_progress | TASK-002, TASK-003 |
 | 3. Приключения | [TASK-005](TASK-005.md) | backlog | TASK-004 |
@@ -46,11 +46,13 @@ Copy `TASK_TEMPLATE.md` for new work. Use `created_at`, `updated_at`, `depends_o
 | GitHub Actions Release | [TASK-017](TASK-017-release-automation.md) | backlog | TASK-003 |
 | Server validation / safe deployment | [TASK-018](TASK-018-production-deploy-gate.md) | backlog | TASK-014 |
 | GM Item add/remove exception | [TASK-019](TASK-019-gm-item-management.md) | backlog | TASK-004, TASK-015 |
+| Bot → API idle HTTP connections | [TASK-020](TASK-020-idle-http-connections.md) | backlog | TASK-003 |
+| Foundry Chat → Discord (read-only) | [TASK-021](TASK-021-foundry-chat-discord.md) | backlog | TASK-002, TASK-003 |
 
 [TASK-001](TASK-001.md) — закрытый bootstrap: контекст и доступные проверки, не реализация основы приложения.
 
 ## Status interpretation
 
-- Stages 0–2 remain `in_progress`; Production deployment is an operational milestone, not full stage acceptance.
-- Stages 3–11 remain `backlog`.
+- Stage 0 is `done` (TASK-002 complete); stages 1–2 remain `in_progress`. Production deployment is an operational milestone, not full stage acceptance.
+- Stages 3–11 remain `backlog`; v0.3 targets full stages 3–4 plus the explicitly listed vertical tasks.
 - New tasks 014–019 are focused workstreams and do not replace the full stage acceptance criteria.
