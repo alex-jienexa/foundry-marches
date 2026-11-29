@@ -33,6 +33,8 @@ const (
 	UnlinkPath            = "/api/internal/discord/unlink"
 	GrantRolePath         = "/api/internal/discord/roles/grant"
 	MapRolePath           = "/api/internal/discord/roles/map"
+	RevokeRolePath        = "/api/internal/discord/roles/revoke"
+	UnmapRolePath         = "/api/internal/discord/roles/unmap"
 	DraftCharacterPath    = "/api/internal/discord/characters/draft"
 	CharacterCreatePath   = "/api/internal/discord/characters/create"
 	CharacterSearchPath   = "/api/internal/discord/characters/search"
@@ -347,6 +349,16 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 				{Name: "discord_role_id", Description: "ID Discord-роли", Type: discordgo.ApplicationCommandOptionString, Required: true},
 				{Name: "role_key", Description: "Роль приложения", Type: discordgo.ApplicationCommandOptionString, Required: true,
 					Choices: []*discordgo.ApplicationCommandOptionChoice{{Name: "Игрок", Value: "player"}, {Name: "Мастер", Value: "gm"}}}}},
+		{Name: "role-revoke", Description: "Отозвать прямую роль приложения у участника",
+			Options: []*discordgo.ApplicationCommandOption{
+				{Name: "discord_user_id", Description: "Discord ID участника", Type: discordgo.ApplicationCommandOptionString, Required: true},
+				{Name: "role_key", Description: "Роль приложения", Type: discordgo.ApplicationCommandOptionString, Required: true,
+					Choices: []*discordgo.ApplicationCommandOptionChoice{{Name: "Игрок", Value: "player"}, {Name: "Мастер", Value: "gm"}}}}},
+		{Name: "role-unmap", Description: "Удалить сопоставление Discord-роли",
+			Options: []*discordgo.ApplicationCommandOption{
+				{Name: "discord_role_id", Description: "ID Discord-роли", Type: discordgo.ApplicationCommandOptionString, Required: true},
+				{Name: "role_key", Description: "Роль приложения", Type: discordgo.ApplicationCommandOptionString, Required: true,
+					Choices: []*discordgo.ApplicationCommandOptionChoice{{Name: "Игрок", Value: "player"}, {Name: "Мастер", Value: "gm"}}}}},
 	}
 	for _, cmd := range commands {
 		if _, err := s.ApplicationCommandCreate(appID, guildID, cmd); err != nil {
@@ -529,6 +541,36 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			b.edit(s, i, "Не удалось сопоставить роль: "+err.Error(), nil)
 		} else {
 			b.edit(s, i, "✅ **Сопоставление Discord-роли сохранено.**", nil)
+		}
+	case "role-revoke":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		payload := struct {
+			identity
+			Target string `json:"target_discord_user_id"`
+			Role   string `json:"role_key"`
+		}{id, o["discord_user_id"], o["role_key"]}
+		var result struct { Removed bool `json:"removed"` }
+		if err := b.post(RevokeRolePath, payload, &result); err != nil {
+			b.edit(s, i, "Не удалось отозвать роль: "+err.Error(), nil)
+		} else if result.Removed {
+			b.edit(s, i, "✅ **Роль приложения отозвана.**", nil)
+		} else {
+			b.edit(s, i, "У участника не было этой прямой роли приложения.", nil)
+		}
+	case "role-unmap":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		payload := struct {
+			identity
+			RoleID string `json:"discord_role_id"`
+			Role   string `json:"role_key"`
+		}{id, o["discord_role_id"], o["role_key"]}
+		var result struct { Removed bool `json:"removed"` }
+		if err := b.post(UnmapRolePath, payload, &result); err != nil {
+			b.edit(s, i, "Не удалось удалить сопоставление: "+err.Error(), nil)
+		} else if result.Removed {
+			b.edit(s, i, "✅ **Сопоставление Discord-роли удалено.**", nil)
+		} else {
+			b.edit(s, i, "Такого сопоставления не было.", nil)
 		}
 	default:
 		b.edit(s, i, "Неизвестная команда.", nil)
