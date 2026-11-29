@@ -126,7 +126,14 @@ SELECT set_config('app.user_id', $1, true),
 		writeError(w, http.StatusInternalServerError, "could not set character review audit context")
 		return
 	}
-	if _, err = tx.ExecContext(r.Context(), "UPDATE characters SET status = $2, updated_at = now() WHERE id = $1", characterID, nextStatus); err != nil {
+	if _, err = tx.ExecContext(r.Context(), `
+UPDATE characters
+SET status = $2,
+    approved_by = CASE WHEN $2 = 'active' THEN $3::uuid ELSE NULL END,
+    approved_at = CASE WHEN $2 = 'active' THEN now() ELSE NULL END,
+    updated_at = now()
+WHERE id = $1
+`, characterID, nextStatus, reviewerID); err != nil {
 		log.Printf("Discord character review update failed: %v", err)
 		writeError(w, http.StatusInternalServerError, "could not update character status")
 		return
