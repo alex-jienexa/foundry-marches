@@ -106,7 +106,7 @@ The API must be healthy. The bot log should report that it connected and registe
 - Undo detaches the Actor, releases the owner and changes the application record to an unowned draft. It does not delete the character or audit history. If the character has an active signup/expedition or its ownership/link has since changed, the backend refuses an unsafe automatic undo.
 - `/my-characters` shows the player's linked characters with name, level, XP, ancestry, class, status and occupied/free active slots. `/my-character` continues to open the selected character card.
 
-This self-service flow intentionally does not verify the Foundry account identity. Selecting an unlinked Actor is an application ownership claim, not proof of Foundry login identity. The character remains `pending_approval` until a GM approves it. Rejection returns it to an owned draft and releases the active slot; the GM can still undo the link from the audit chat.
+This self-service flow intentionally does not verify the Foundry account identity. Selecting an unlinked Actor is an application ownership claim, not proof of Foundry login identity. The character remains `pending_approval` until a GM approves it. Rejection returns the character to an owned `draft`, clears `foundry_actors.character_id` and `owner_confirmed_at`, and releases the active slot. The unlinked Actor can then be claimed again; the latest rejected draft for the same player and Actor is reused and refreshed from the current Foundry snapshot. A rejected action is already detached and is not a second undo operation.
 
 ## Character card navigation
 
