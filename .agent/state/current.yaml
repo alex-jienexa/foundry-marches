@@ -1,58 +1,63 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-11-29T17:30:00+03:00'
-current_focus: joint TASK-003 + TASK-014 hardening — RBAC revocation, least-privilege DB grants, backup/restore and Production monitoring
-active_task: TASK-003+TASK-014
-active_branch: feat/conventional-commits
-last_checkpoint: '2026-11-29: TASK-003/TASK-014 CI passed on 7045e57f; Production host verification remains pending'
-last_verified_commit: 8a69f78fb2a1bafe44fb8203a3a5e82656a0d5eb
+updated_at: '2026-11-29T18:45:00+03:00'
+current_focus: TASK-014 Production recovery proof and TASK-003/004 character/RBAC hardening
+active_task: TASK-003+TASK-004+TASK-014
+active_branch: feat/v0.3
+last_checkpoint: '2026-11-29: русскоязычные commit/release правила, release generator, backup Compose target fix and GM character review flow added; branch tests and Production host acceptance remain pending'
+last_verified_commit: e5c3747bb596714d62c7f344b0d5fc9c76ca1734
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
-- Регулярное резервное копирование и тестовое восстановление Production ещё не подтверждены; systemd timer template added but not enabled
-- Нужно запустить production-health-report.sh на сервере и наблюдать RAM/OOM, диск и логи небольшого Production сервера
-- WebDAV ETag/If-Match и Campaign Codex exports остаются в TASK-007; прикладная маршрутизация отдельных SSE hook types остаётся в TASK-021
-- Полный acceptance этапов 1 и 2 не закрыт: Production backup/restore execution, full RBAC/audit authorization matrix, approval/ownership lifecycle, slot limits, NPC lifecycle и durable sync job/retry требуют продолжения
-- Read-only Foundry Item search и NPC Discord webhook flow ещё не реализованы
-- GM Item add/remove exception описан, но не реализован; Relay write credential не следует включать до отдельной security review
-- GitHub Actions Release/release notes ещё не реализованы; текущая линия v0.2beta, целевая версия v0.3.0
-- Автоматический Production CD заблокирован до TASK-014, TASK-018 и отдельного подтверждения владельца
+- Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
+- Restore из реального Production backup и запуск production-health-report.sh на сервере ещё не выполнены
+- Полная RBAC authorization matrix и audit coverage для привилегированных маршрутов ещё не закрыты
+- Новый GM review flow персонажей и migration 0006 требуют Go/DB/Discord integration tests и проверки в dev guild
+- NPC lifecycle в приложении ещё не реализован
+- Durable sync retry/recovery для отдельных Actor failures требует полного acceptance/test matrix; текущий periodic full sync и Relay request retries не заменяют эту проверку
+- TASK-005 adventures and TASK-006 economy remain unimplemented
+- WebDAV ETag/If-Match and Campaign Codex exports remain in TASK-007; typed SSE hook routing remains in TASK-021
+- GM Item add/remove exception is not implemented; do not enable Relay write credentials before security review and owner approval
+- Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
-- На Production после свежего проверенного backup применить migration 0005; сначала проверить наличие существующего cron/systemd расписания
-- Настроить off-host backup copy, выполнить restore rehearsal именно из Production backup и запустить production-health-report.sh
-- Собрать игровую обратную связь и зафиксировать проблемы
-- Завершить authorization/audit test matrix для TASK-003
-- Реализовать TASK-005 / этап 3: полный lifecycle приключений, заявок и очереди
-- Реализовать TASK-006 / этап 4: app-owned rewards, currency ledger, shops и treasure budgets
-- Выполнить TASK-015: read-only поиск Actor/Compendium Items через Relay
-- Выполнить TASK-016: GM-only NPC Discord webhooks с allow-list каналов, аудитом и защищёнными credentials
-- Продолжить TASK-004: approval/ownership, slot limits, NPC lifecycle, sync retry/recovery
-- Реализовать TASK-017: GitHub Actions Release, SemVer validation и Conventional Commit release notes
-- Реализовать TASK-020: профилактическое управление idle HTTP connections Bot → API
-- Реализовать TASK-021: read-only Foundry Chat и dice result delivery в Discord с раздельными hook handlers
-- После stabilization пройти TASK-018: сервер, immutable image deployment, health checks и rollback; CD не включать до owner approval
-- После read-only Item search спроектировать/реализовать TASK-019: единственный разрешённый GM add/remove Item flow
-- Продолжить полные этапы 0-11, сохраняя acceptance criteria с учётом ADR-0003
+- Pull feat/v0.3 locally and run gofmt, go test ./..., go vet ./..., Python release-generator tests, database migrations 0002–0006 and operations_tests.sql on disposable PostgreSQL
+- Exercise player character-connect, GM approve/reject, idempotent repeated decisions, unauthorized player rejection and GM undo in dev Discord guild
+- Review migration 0006 upgrade path on existing disposable database; do not apply it to Production before the v0.2.2 deployment is approved
+- On Production, inspect existing cron/systemd backup schedule; enable supplied timer only if no equivalent schedule exists
+- Configure and verify off-host backup replication; restore a real Production archive in an isolated environment; run production-health-report.sh and inspect RAM/OOM/disk
+- Complete TASK-003 RBAC route matrix and privileged audit verification
+- Complete TASK-004 NPC lifecycle and durable sync retry/recovery acceptance
+- Collect player feedback and record defects
+- Implement TASK-005 full adventure lifecycle, applications and waitlist
+- Implement TASK-006 app-owned rewards, ledger, shops and treasure budgets
+- Complete TASK-015 read-only Actor/Compendium Item search and TASK-016 secure GM NPC webhooks
+- Complete TASK-017 release automation, TASK-020 Bot→API connection lifecycle and TASK-021 read-only Foundry Chat delivery
+- Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
+- Implement TASK-019 GM-only Foundry Item add/remove only after separate security review
 recent_changes:
-- Production deployed в /opt/foundry-marches как изолированный Compose project foundry-marches-prod
-- Production использует отдельные API/Bot/PostgreSQL containers, отдельную БД/volume/network; API опубликован только на 127.0.0.1:8081
-- Production images опубликованы в GHCR с SHA tag sha-8a69f78
-- Discord bot подключён к production guild; владелец подтвердил работоспособность
-- /integration-status подтвердил PostgreSQL, Foundry Relay и Foundry; найдено 18 Actor
-- Foundry background sync включена с интервалом 5 минут
-- GET /livez и GET /readyz вернули HTTP 200 ok
-- Conventional Commits policy обязательна; Release automation и CD не включены
-- TASK-003/TASK-014: role revoke/unmap, runtime DB privilege hardening migration 0005, backup restore rehearsal, host health report and systemd timer templates added; CI green on 7045e57f, Production host verification pending
-- TASK-002 закрыта; TASK-003 и TASK-004 остаются in_progress
-- TASK-020 добавлена как некритичное профилактическое улучшение после единичного EOF; production hotfix не требуется
-- Требования v0.3.0: docs/development/v0.3-requirements.md
-- ADR-0003 принят: Foundry — источник истины; Relay read-only, кроме узкого GM Item add/remove
-- TASK-014–TASK-021 добавлены; roadmap, milestones, task index и требования обновлены
+- Production v0.2.1 deployed with API and Discord bot image sha-e5c3747; API and PostgreSQL healthy, bot running
+- Production PostgreSQL backup foundry_marches_20261129T133530Z.dump was checksum-verified and recognized by pg_restore --list
+- Production migrations 0002–0005 were applied; runtime privileges verified
+- Branch feat/v0.3 created from main; release v0.2.1 notes and v0.3 implementation plan committed
+- PAD and AGENTS now declare Russian as the project language; Conventional Commit descriptions/bodies and release notes are required to be Russian
+- GitHub Release workflow now generates Russian notes from Conventional Commits and validates Russian descriptions for user-facing feat/fix/perf/revert commits
+- Added tests for the release notes generator and CI Python validation
+- Backup script now explicitly targets Compose project foundry-marches-prod by default
+- TASK-004 player self-connect now creates pending_approval; GM review endpoint/button supports approve/reject with transaction, history, audit and durable idempotency
+- Added migration 0006_character_review.sql and narrow column-level UPDATE privileges for character_link_actions
+- TASK-003, TASK-004 and TASK-014 remain in_progress; no changes from this branch have been deployed to Production
 risks:
-- Production сервер ограничен примерно 1.9 GiB RAM и 19 GiB root disk; контролировать OOM и свободное место
-- Backup/restore/health scripts and systemd unit templates are in deployment bundle; CI isolated restore rehearsal passed, but no Production timer enabled, no off-host replication confirmed, and no restore from a Production archive completed
-- Не трогать существующие jienexyz services/volumes, Caddy, Redis, catalog-container и rosochkinsad.ru
-- Секреты Production не копировать в Git, чат или документацию
-- Не выполнять destructive DB operations и не удалять PostgreSQL volumes
-- Relay read credentials должны оставаться read-only; write credential не выдавать общему приложению/игрокам
-- Foundry write разрешён только для GM Item add/remove по ADR-0003 и TASK-019; все остальные Actor writes запрещены
+- Production server has about 1.9 GiB RAM and 19 GiB root disk; monitor OOM and available disk
+- Production backup schedule, off-host copy, restore from a Production archive and on-host health report remain unverified
+- Branch Go/DB/Discord integration tests and CI have not yet been confirmed after latest edits
+- Migration 0006 must be applied before deploying code that reads/writes review_decision; do not deploy code before its migration
+- Do not touch existing jienexyz services/volumes, Caddy, Redis, catalog-container or rosochkinsad.ru
+- Never copy Production secrets into Git, chat or documentation
+- Do not run destructive DB operations or remove PostgreSQL volumes
+- Relay read credentials remain read-only; do not issue write scope to the general application or players
+- Foundry writes remain limited to the GM Item add/remove exception in ADR-0003/TASK-019; all other Actor writes are forbidden
+language:
+  primary: Russian
+  commit_descriptions: Russian
+  commit_bodies: Russian
+  release_notes: Russian
