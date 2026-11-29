@@ -18,6 +18,19 @@ else
   exit 1
 fi
 command -v docker >/dev/null || { echo "docker is required" >&2; exit 1; }
+MIN_FREE_BYTES="${MIN_FREE_BYTES:-1073741824}"
+if ! [[ "$MIN_FREE_BYTES" =~ ^[0-9]+$ ]]; then
+  echo "MIN_FREE_BYTES must be a non-negative integer" >&2
+  exit 2
+fi
+backup_bytes="$(stat -c '%s' "$BACKUP_FILE")"
+available_kb="$(df -Pk "$(dirname "$BACKUP_FILE")" | awk 'NR==2 {print $4}')"
+required_bytes="$((backup_bytes * 3))"
+if (( required_bytes < MIN_FREE_BYTES )); then required_bytes="$MIN_FREE_BYTES"; fi
+if (( available_kb * 1024 < required_bytes )); then
+  echo "Insufficient free disk space for isolated restore rehearsal: need at least $required_bytes bytes" >&2
+  exit 1
+fi
 
 suffix="$(date -u +%Y%m%d%H%M%S)-$$"
 container="fm-restore-check-$suffix"
