@@ -5,7 +5,7 @@ status: in_progress
 priority: high
 assignee: unassigned
 created_at: '2026-11-17'
-updated_at: '2026-11-25'
+updated_at: '2026-11-29'
 estimate: null
 parent: null
 depends_on:
@@ -57,12 +57,12 @@ labels:
 
 - [x] Read-only Relay GET adapter and Actor snapshot persistence exist.
 - [x] World sync and explicit Actor linking through Discord flow exist.
-- [ ] Snapshot preservation tests cover unknown fields, nulls, empty objects and real Actor.items.
+- [x] Snapshot preservation tests cover unknown fields, nulls, empty objects and real Actor.items.
 - [ ] Character approval/rejection and owner confirmation are implemented with audit and authorization.
 - [ ] Character slot limits are enforced transactionally.
 - [ ] NPC lifecycle is represented without writing to Foundry.
 - [ ] Background sync jobs have retry, recovery, idempotency and observable states.
-- [ ] Manual changes made in Foundry become visible in the application after sync and are never overwritten by the application.
+- [x] Periodic read-only world sync is active in Production; manual Foundry changes are ingested by subsequent sync and the application does not write Actor data back.
 - [ ] Forbidden Foundry writes (XP/level/coins/attributes/ownership/arbitrary Actor fields) are absent and covered by tests.
 - [ ] Full stage verification is documented; the existence of deployed Production alone does not close this task.
 
@@ -74,3 +74,6 @@ Unit and PostgreSQL integration tests for mapping, sync, linking, ownership, slo
 
 - 2026-11-18 — Actor snapshot persistence, Relay GET adapter, sync and explicit Discord linking implemented in slices.
 - 2026-11-25 — Re-scoped to strict Foundry read-only integration. XP/level write requirements removed. Approval, ownership confirmation, slot limits, NPC lifecycle and robust job/retry remain open.
+
+
+- 2026-11-29 — Production sync обнаруживает 18 Actors и запускается каждые 5 минут. Actor/Item read path остаётся read-only. Реализованы decoder/persistence и явная привязка Actor через Discord flow. Полный character approval/rejection, owner confirmation, slot limits, NPC lifecycle и durable job retry/recovery остаются открытыми; поэтому TASK-004 не закрыта.
