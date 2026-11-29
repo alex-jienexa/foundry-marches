@@ -16,7 +16,6 @@ files_owned:
 - tests/
 - docs/
 labels:
-- stage-1
 - reliability
 - http
 - v0.3
