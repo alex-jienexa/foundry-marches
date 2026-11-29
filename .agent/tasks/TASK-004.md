@@ -62,7 +62,8 @@ labels:
 - [ ] Character slot limits are enforced transactionally.
 - [ ] NPC lifecycle is represented without writing to Foundry.
 - [ ] Background sync jobs have retry, recovery, idempotency and observable states.
-- [x] Periodic read-only world sync is active in Production; manual Foundry changes are ingested by subsequent sync and the application does not write Actor data back.
+- [ ] A controlled manual Foundry Actor edit is confirmed visible in the application after sync; the application never writes Actor data back.
+- [x] Periodic read-only world sync is active in Production (18 Actors, every 5 minutes).
 - [ ] Forbidden Foundry writes (XP/level/coins/attributes/ownership/arbitrary Actor fields) are absent and covered by tests.
 - [ ] Full stage verification is documented; the existence of deployed Production alone does not close this task.
 
