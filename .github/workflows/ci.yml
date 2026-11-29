@@ -142,7 +142,6 @@ jobs:
         run: |
           python3 -m py_compile scripts/generate-release-notes.py
           python3 tests/test_generate_release_notes.py
-      - uses: actions/checkout@v4
       - name: Validate operational shell scripts
         run: |
           bash -n scripts/backup-postgres.sh
