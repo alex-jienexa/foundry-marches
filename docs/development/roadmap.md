@@ -38,7 +38,7 @@
 
 | Задача | Назначение | Статус |
 |---|---|---|
-| [TASK-014](../../.agent/tasks/TASK-014-production-stabilization.md) | Стабилизация Production, backup/restore, ресурсы и feedback | ready |
+| [TASK-014](../../.agent/tasks/TASK-014-production-stabilization.md) | Стабилизация Production, backup/restore, ресурсы и feedback | in_progress |
 | [TASK-015](../../.agent/tasks/TASK-015-foundry-item-search.md) | Read-only поиск Actor/Compendium Items | ready |
 | [TASK-016](../../.agent/tasks/TASK-016-npc-discord-webhooks.md) | GM-only сообщения от имени NPC через Discord webhooks | ready |
 | [TASK-017](../../.agent/tasks/TASK-017-release-automation.md) | GitHub Actions Release и release notes | backlog |
