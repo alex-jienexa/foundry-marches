@@ -1,6 +1,6 @@
 # Production operations
 
-This document describes the operational model for the API, Discord bot, Foundry Relay and PostgreSQL. Background synchronization reads Foundry Actor snapshots into PostgreSQL. The approved architecture also permits narrowly scoped Foundry write operations initiated by an authenticated Master; those operations must pass backend authorization, campaign-level access checks, validation, audit logging and post-write verification. Players and browser clients never receive Relay credentials or direct write access. Do not treat Relay write scopes as authorization to expose arbitrary document mutations.
+This document describes the operational model for the API, Discord bot, Foundry Relay and PostgreSQL. Background synchronization reads Foundry Actor snapshots into PostgreSQL. Under ADR-0003, Relay is read-only by default; the only planned Foundry write exception is the narrow GM-authorized Item add/remove flow in TASK-019, which is not enabled by this deployment. Never expose a generic Foundry write proxy. Players and browser clients never receive Relay credentials or direct write access.
 
 ## Environment isolation: development and production
 
@@ -183,7 +183,7 @@ Development runs on the developer's workstation using the local source tree and 
 
 ## Backups
 
-The deployment bundle includes `scripts/backup-postgres.sh`. It creates a PostgreSQL custom-format dump, verifies that the archive can be listed, writes a SHA-256 checksum, and applies a configurable local retention period.
+The deployment bundle includes `scripts/backup-postgres.sh`, `scripts/verify-backup-restore.sh` and `scripts/production-health-report.sh`. The backup script creates a PostgreSQL custom-format dump, verifies that the archive can be listed, writes and checks a SHA-256 checksum, restricts backup file permissions, and applies a configurable local retention period.
 
 Run manually:
 
@@ -201,7 +201,31 @@ Schedule the script with the host's cron or systemd timer, for example daily at 
 
 Ensure the backup destination has enough free space and monitor failures. Retention only deletes matching old dump files inside the configured backup directory; it does not touch Docker volumes.
 
-### Restore rehearsal
+#### Optional systemd timer
+
+The deployment bundle includes a oneshot service and daily timer under deploy/systemd/. First inspect the existing host schedule (cron and systemd) to avoid running two schedules. If no backup scheduler exists, install the timer:
+
+```sh
+install -m 0644 deploy/systemd/foundry-marches-backup.service /etc/systemd/system/
+install -m 0644 deploy/systemd/foundry-marches-backup.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now foundry-marches-backup.timer
+systemctl list-timers foundry-marches-backup.timer
+```
+
+The service writes to /var/backups/foundry-marches with root-only permissions. Check each run using systemctl status and journalctl for foundry-marches-backup.service. Do not enable this timer if an equivalent cron/systemd schedule is already active. The timer only creates a local backup; off-host replication must be configured separately and verified.
+
+#### Restore rehearsal
+
+Prefer the isolated disposable-container rehearsal. It does not connect to the Production PostgreSQL network or mount its data volume:
+
+```sh
+bash scripts/verify-backup-restore.sh /var/backups/foundry-marches/foundry_marches_YYYYMMDDTHHMMSSZ.dump
+```
+
+The script verifies the checksum, checks available disk space, starts a temporary PostgreSQL 18 container without published ports or persistent volumes, restores the archive, checks required application tables, and removes only that temporary container on exit. It requires enough free disk for the restored dataset; the default safety floor is 1 GiB and three times the compressed dump size. Adjust MIN_FREE_BYTES only after measuring the host's available capacity.
+
+The older manual restore method below remains available for a separately named empty database, but do not use it as the default rehearsal on a space-constrained host.
 
 Do not test restore against the live production database. Create a separate temporary database on the production PostgreSQL instance or, preferably, an isolated recovery instance:
 
@@ -218,6 +242,15 @@ cat backups/foundry_marches_YYYYMMDDTHHMMSSZ.dump | \
 
 Validate the restored schema and representative records before considering the backup process proven. Remove only the explicitly named temporary restore-check database after the rehearsal is complete; never substitute the production database name in cleanup commands.
 
+### Resource and container health report
+
+Run the bundled report manually:
+
+```sh
+bash scripts/production-health-report.sh
+```
+
+It reports root disk usage, available memory, Compose container state/restarts/resource use, API liveness/readiness and kernel OOM evidence for the last 24 hours. Defaults: disk warning at 80%, critical at 90%; available memory warning below 15%. A failed API probe, stopped/unhealthy container or disk critical threshold returns exit code 2; warning conditions return 1. It is a diagnostic report, not an external alerting service. Review it daily and configure host-level alert delivery separately.
 ## Updating production
 
 1. Verify the change in the development Compose project and test guild.
