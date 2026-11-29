@@ -920,7 +920,7 @@ FROM character_link_actions WHERE id = $1 FOR UPDATE
 		writeError(w, 409, "link action belongs to another Foundry world")
 		return
 	}
-	if reviewDecision.Valid && reviewDecision.String == "rejected" {
+	if linkActionWasRejected(reviewDecision) {
 		if err = tx.Commit(); err != nil {
 			writeError(w, 500, "could not finish rejected link lookup")
 			return
@@ -987,6 +987,10 @@ VALUES ($1, 'user', 'foundry.actor.self_link_undone', 'foundry_actor', $2,
 		return
 	}
 	writeJSON(w, 200, map[string]any{"status": "undone", "actor_uuid": actorUUID, "character_name": characterName})
+}
+
+func linkActionWasRejected(decision sql.NullString) bool {
+	return decision.Valid && decision.String == "rejected"
 }
 
 func nullableStringValue(value *string) any {
