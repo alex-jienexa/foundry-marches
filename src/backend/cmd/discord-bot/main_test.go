@@ -834,7 +834,6 @@ func TestConnectReviewComponentsHideUndoAfterRejection(t *testing.T) {
 	}
 }
 
-
 func TestConnectUndoResponseRemovesStaleRejectedButton(t *testing.T) {
 	message, removeComponents := connectUndoResponse("already_rejected", "")
 	if !removeComponents {
