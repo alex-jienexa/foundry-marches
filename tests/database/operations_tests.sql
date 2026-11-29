@@ -1,4 +1,4 @@
--- Run only after baseline schema and migrations 0002–0005 in a disposable CI database.
+-- Run only after baseline schema and migrations 0002–0006 in a disposable CI database.
 \set ON_ERROR_STOP on
 SELECT
   has_column_privilege('foundry_api', 'public.characters', 'owner_user_id', 'UPDATE') AS character_owner_update,
@@ -58,6 +58,15 @@ BEGIN
   IF NOT has_column_privilege('foundry_api', 'public.inventory_items', 'quantity', 'UPDATE')
      OR NOT has_table_privilege('foundry_api', 'public.inventory_items', 'DELETE') THEN
     RAISE EXCEPTION 'foundry_api needs only the DML required for guarded Foundry inventory reconciliation';
+  END IF;
+  IF has_table_privilege('foundry_api', 'public.character_link_actions', 'UPDATE') THEN
+    RAISE EXCEPTION 'foundry_api must not have broad UPDATE on character_link_actions';
+  END IF;
+  IF NOT has_column_privilege('foundry_api', 'public.character_link_actions', 'state', 'UPDATE')
+     OR NOT has_column_privilege('foundry_api', 'public.character_link_actions', 'review_decision', 'UPDATE')
+     OR NOT has_column_privilege('foundry_api', 'public.character_link_actions', 'reviewed_at', 'UPDATE')
+     OR has_column_privilege('foundry_api', 'public.character_link_actions', 'created_at', 'UPDATE') THEN
+    RAISE EXCEPTION 'character_link_actions updates must be restricted to lifecycle/review fields';
   END IF;
   IF has_schema_privilege('foundry_api', 'public', 'CREATE') THEN
     RAISE EXCEPTION 'foundry_api must not have CREATE on public schema';
