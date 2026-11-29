@@ -28,16 +28,22 @@ BEGIN
     RAISE EXCEPTION 'audit_log must be append-only for foundry_api';
   END IF;
   IF has_table_privilege('foundry_api', 'public.foundry_actors', 'DELETE')
-     OR has_table_privilege('foundry_api', 'public.inventory_items', 'DELETE') THEN
-    RAISE EXCEPTION 'Foundry snapshot tables must not be deletable by foundry_api';
+     OR has_table_privilege('foundry_api', 'public.characters', 'DELETE') THEN
+    RAISE EXCEPTION 'application character and Foundry snapshot rows must not be deletable by foundry_api';
   END IF;
-  IF has_column_privilege('foundry_api', 'public.characters', 'owner_user_id', 'UPDATE') = false
-     OR has_column_privilege('foundry_api', 'public.characters', 'name', 'UPDATE') THEN
-    RAISE EXCEPTION 'foundry_api character updates must be restricted to approved columns';
+  IF NOT has_column_privilege('foundry_api', 'public.characters', 'owner_user_id', 'UPDATE')
+     OR NOT has_column_privilege('foundry_api', 'public.characters', 'name', 'UPDATE')
+     OR has_column_privilege('foundry_api', 'public.characters', 'gm_notes', 'UPDATE') THEN
+    RAISE EXCEPTION 'foundry_api character writes must be restricted to sync/link columns';
   END IF;
-  IF has_column_privilege('foundry_api', 'public.foundry_actors', 'character_id', 'UPDATE') = false
-     OR has_column_privilege('foundry_api', 'public.foundry_actors', 'snapshot', 'UPDATE') THEN
-    RAISE EXCEPTION 'foundry_api Foundry Actor updates must be restricted to link metadata';
+  IF NOT has_column_privilege('foundry_api', 'public.foundry_actors', 'character_id', 'UPDATE')
+     OR NOT has_column_privilege('foundry_api', 'public.foundry_actors', 'snapshot', 'UPDATE')
+     OR has_column_privilege('foundry_api', 'public.foundry_actors', 'actor_uuid', 'UPDATE') THEN
+    RAISE EXCEPTION 'foundry_api Foundry Actor writes must be restricted to sync/link metadata';
+  END IF;
+  IF NOT has_column_privilege('foundry_api', 'public.inventory_items', 'quantity', 'UPDATE')
+     OR NOT has_table_privilege('foundry_api', 'public.inventory_items', 'DELETE') THEN
+    RAISE EXCEPTION 'foundry_api needs only the DML required for guarded Foundry inventory reconciliation';
   END IF;
   IF has_schema_privilege('foundry_api', 'public', 'CREATE') THEN
     RAISE EXCEPTION 'foundry_api must not have CREATE on public schema';
