@@ -147,3 +147,30 @@ func TestDecodeCharacterReviewRequest(t *testing.T) {
 		t.Fatalf("decoded review request = %+v", decoded)
 	}
 }
+
+func TestServiceTokenMiddlewareProtectsEveryInternalRoute(t *testing.T) {
+	paths := []string{
+		RegisterPath, ActorsPath, CharactersPath, CharacterCreatePath,
+		PreviewPath, LinkPath, UnlinkPath, GrantRolePath, MapRolePath,
+		RevokeRolePath, UnmapRolePath, DraftCharacterPath, CharacterSearchPath,
+		CharacterDetailPath, MyCharactersPath, ConnectActorsPath, ConnectActorPath,
+		UndoConnectPath, CharacterReviewPath, HelpStatusPath, FoundrySyncPath,
+	}
+	const token = "a-very-long-test-service-token-value-123456"
+	for _, path := range paths {
+		t.Run(path, func(t *testing.T) {
+			called := false
+			next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				called = true
+				w.WriteHeader(http.StatusNoContent)
+			})
+			handler := ServiceTokenMiddleware(token, next)
+			req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(`{}`))
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			if rec.Code != http.StatusUnauthorized || called {
+				t.Fatalf("path=%s status=%d called=%v, want 401 and next not called", path, rec.Code, called)
+			}
+		})
+	}
+}
