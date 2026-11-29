@@ -39,6 +39,7 @@ const (
 	ConnectActorPath    = "/api/internal/discord/characters/connect"
 	UndoConnectPath     = "/api/internal/discord/characters/connect/undo"
 	CharacterReviewPath = "/api/internal/discord/characters/connect/review"
+	CharacterLifecyclePath = "/api/internal/discord/characters/lifecycle"
 	HelpStatusPath      = "/api/internal/discord/help-status"
 	FoundrySyncPath     = "/api/internal/discord/foundry-sync"
 )
@@ -120,6 +121,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.undoCharacterConnect(w, r)
 	case CharacterReviewPath:
 		h.reviewCharacterConnect(w, r)
+	case CharacterLifecyclePath:
+		h.characterLifecycle(w, r)
 	case HelpStatusPath:
 		h.helpStatus(w, r)
 	case CharacterDetailPath:
