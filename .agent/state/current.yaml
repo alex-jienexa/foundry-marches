@@ -5,7 +5,7 @@ updated_at: '2026-11-29T17:30:00+03:00'
 current_focus: joint TASK-003 + TASK-014 hardening — RBAC revocation, least-privilege DB grants, backup/restore and Production monitoring
 active_task: TASK-003+TASK-014
 active_branch: feat/conventional-commits
-last_checkpoint: '2026-11-29: TASK-003/TASK-014 repository implementation added; CI and Production host verification pending'
+last_checkpoint: '2026-11-29: TASK-003/TASK-014 CI passed on 7045e57f; Production host verification remains pending'
 last_verified_commit: 8a69f78fb2a1bafe44fb8203a3a5e82656a0d5eb
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
@@ -18,9 +18,8 @@ open_blockers:
 - GitHub Actions Release/release notes ещё не реализованы; текущая линия v0.2beta, целевая версия v0.3.0
 - Автоматический Production CD заблокирован до TASK-014, TASK-018 и отдельного подтверждения владельца
 next_actions:
-- Проверить итоговый GitHub Actions run для TASK-003/TASK-014 изменений
 - На Production после свежего проверенного backup применить migration 0005; сначала проверить наличие существующего cron/systemd расписания
-- Настроить off-host backup copy, выполнить изолированный restore rehearsal и запустить production-health-report.sh
+- Настроить off-host backup copy, выполнить restore rehearsal именно из Production backup и запустить production-health-report.sh
 - Собрать игровую обратную связь и зафиксировать проблемы
 - Завершить authorization/audit test matrix для TASK-003
 - Реализовать TASK-005 / этап 3: полный lifecycle приключений, заявок и очереди
@@ -43,7 +42,7 @@ recent_changes:
 - Foundry background sync включена с интервалом 5 минут
 - GET /livez и GET /readyz вернули HTTP 200 ok
 - Conventional Commits policy обязательна; Release automation и CD не включены
-- TASK-003/TASK-014: role revoke/unmap, runtime DB privilege hardening migration 0005, backup restore rehearsal, host health report and systemd timer templates added; CI/host verification pending
+- TASK-003/TASK-014: role revoke/unmap, runtime DB privilege hardening migration 0005, backup restore rehearsal, host health report and systemd timer templates added; CI green on 7045e57f, Production host verification pending
 - TASK-002 закрыта; TASK-003 и TASK-004 остаются in_progress
 - TASK-020 добавлена как некритичное профилактическое улучшение после единичного EOF; production hotfix не требуется
 - Требования v0.3.0: docs/development/v0.3-requirements.md
