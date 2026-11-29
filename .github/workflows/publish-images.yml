@@ -67,6 +67,7 @@ jobs:
           mkdir -p deployment-bundle/docs/database/migrations deployment-bundle/docker/init deployment-bundle/scripts deployment-bundle/docs/operations deployment-bundle/deploy/systemd
           cp compose.yaml compose.production.yaml .env.prod.example deployment-bundle/
           cp docs/database/schema.sql deployment-bundle/docs/database/
+          cp tests/database/operations_tests.sql deployment-bundle/docs/database/operations_tests.sql
           cp docs/database/migrations/*.sql deployment-bundle/docs/database/migrations/
           cp docker/init/20-bootstrap.sql deployment-bundle/docker/init/
           cp scripts/backup-postgres.sh scripts/verify-backup-restore.sh scripts/production-health-report.sh deployment-bundle/scripts/
