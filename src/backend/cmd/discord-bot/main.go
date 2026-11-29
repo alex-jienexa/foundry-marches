@@ -44,6 +44,7 @@ const (
 	ConnectActorPath      = "/api/internal/discord/characters/connect"
 	UndoConnectPath       = "/api/internal/discord/characters/connect/undo"
 	CharacterReviewPath   = "/api/internal/discord/characters/connect/review"
+	CharacterLifecyclePath = "/api/internal/discord/characters/lifecycle"
 	FoundrySyncPath       = "/api/internal/discord/foundry-sync"
 	IntegrationStatusPath = "/api/internal/discord/integration-status"
 	HelpStatusPath        = "/api/internal/discord/help-status"
@@ -330,6 +331,8 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 		{Name: "characters", Description: "Показать список персонажей приложения"},
 		{Name: "character-unlink", Description: "Отвязать Foundry Actor; можно явно переназначить владельца", Options: []*discordgo.ApplicationCommandOption{{Name: "name", Description: "Имя или часть имени персонажа", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "owner", Description: "Новый владелец (необязательно; иначе текущий сохраняется)", Type: discordgo.ApplicationCommandOptionUser, Required: false}}},
 		{Name: "character-link", Description: "Связать Foundry Actor с персонажем и назначить владельца", Options: []*discordgo.ApplicationCommandOption{{Name: "owner", Description: "Владелец персонажа (обязательно)", Type: discordgo.ApplicationCommandOptionUser, Required: true}}},
+		{Name: "character-npc", Description: "Перевести персонажа в NPC", Options: []*discordgo.ApplicationCommandOption{{Name: "actor_uuid", Description: "UUID связанного Foundry Actor", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "wiki_page_id", Description: "UUID страницы NPC в Wiki (необязательно)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "reason", Description: "Причина перевода (необязательно)", Type: discordgo.ApplicationCommandOptionString, Required: false}}},
+		{Name: "character-restore", Description: "Вернуть NPC игроку", Options: []*discordgo.ApplicationCommandOption{{Name: "actor_uuid", Description: "UUID связанного Foundry Actor", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "owner", Description: "Новый владелец", Type: discordgo.ApplicationCommandOptionUser, Required: true}, {Name: "reason", Description: "Причина назначения (необязательно)", Type: discordgo.ApplicationCommandOptionString, Required: false}}},
 		{Name: "character-create", Description: "Создать черновик персонажа для себя или игрока", Options: []*discordgo.ApplicationCommandOption{{Name: "name", Description: "Имя персонажа", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "owner", Description: "Владелец персонажа (для мастера)", Type: discordgo.ApplicationCommandOptionUser, Required: false}}},
 		{Name: "character-draft", Description: "Создать черновик персонажа из выбранного Foundry Actor"},
 		{Name: "character", Description: "Найти персонажа по имени (GM видит всех)", Options: []*discordgo.ApplicationCommandOption{{Name: "name", Description: "Имя или часть имени персонажа", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
@@ -470,6 +473,36 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	case "character-link":
 		o := commandOptions(i.ApplicationCommandData().Options)
 		b.startSelection(s, i, id, u, "link", o["owner"])
+	case "character-npc":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		var result map[string]string
+		payload := struct {
+			identity
+			ActorUUID     string `json:"actor_uuid"`
+			TargetStatus  string `json:"target_status"`
+			NPCWikiPageID string `json:"npc_wiki_page_id,omitempty"`
+			Reason        string `json:"reason,omitempty"`
+		}{id, o["actor_uuid"], "npc", o["wiki_page_id"], o["reason"]}
+		if err := b.post(CharacterLifecyclePath, payload, &result); err != nil {
+			b.edit(s, i, "Не удалось перевести персонажа в NPC: "+err.Error(), nil)
+			return
+		}
+		b.edit(s, i, "Персонаж переведён в NPC. Прежний владелец сохранён в истории передач; Foundry Actor не изменялся.", nil)
+	case "character-restore":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		var result map[string]string
+		payload := struct {
+			identity
+			ActorUUID         string `json:"actor_uuid"`
+			TargetStatus      string `json:"target_status"`
+			NewOwnerDiscordID string `json:"new_owner_discord_id"`
+			Reason            string `json:"reason,omitempty"`
+		}{id, o["actor_uuid"], "active", o["owner"], o["reason"]}
+		if err := b.post(CharacterLifecyclePath, payload, &result); err != nil {
+			b.edit(s, i, "Не удалось вернуть NPC игроку: "+err.Error(), nil)
+			return
+		}
+		b.edit(s, i, fmt.Sprintf("NPC снова стал активным персонажем игрока <@%s>. Передача владельца сохранена в истории.", o["owner"]), nil)
 	case "character-unlink":
 		o := commandOptions(i.ApplicationCommandData().Options)
 		b.startCharacterLookup(s, i, id, u, o["name"], "unlink:"+o["owner"])
