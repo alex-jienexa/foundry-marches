@@ -37,9 +37,9 @@ fi
 
 cat "$partial_file" | "${compose[@]}" exec -T postgres pg_restore --list >/dev/null
 mv "$partial_file" "$backup_file"
-sha256sum "$backup_file" > "$checksum_file"
+(cd "$BACKUP_DIR" && sha256sum "$(basename "$backup_file")" > "$(basename "$checksum_file")")
 chmod 600 "$backup_file" "$checksum_file"
-sha256sum --check "$checksum_file"
+(cd "$BACKUP_DIR" && sha256sum --check "$(basename "$checksum_file")")
 trap - EXIT
 
 find "$BACKUP_DIR" -maxdepth 1 -type f -name 'foundry_marches_*.dump' -mtime "+$RETENTION_DAYS" -print -delete |
