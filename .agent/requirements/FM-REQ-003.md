@@ -47,4 +47,4 @@ XP/level progression write и синхронизация уровня обрат
 
 ## Implementation update — 2026-11-29
 
-Production world sync обнаруживает 18 Actors каждые 5 минут. Read-only Relay adapter, PF2e decoder, snapshot persistence, Item decoding и explicit Actor linking существуют. Полный approval/rejection, owner confirmation, slot limits, NPC lifecycle и durable sync job retry/recovery остаются открытыми. Requirement остаётся proposed до полного acceptance.
+Production world sync обнаруживает 18 Actors каждые 5 минут. Read-only Relay adapter, PF2e decoder, snapshot persistence, Item decoding и explicit Actor linking существуют. В `feat/v0.3` добавлен GM approve/reject flow с persistent review decision, audit и server-side permission; требуется CI/PostgreSQL/Discord dev verification. Owner claim фиксируется через явный выбор Actor, slot limits уже enforced PostgreSQL trigger/advisory lock и покрыты concurrency checks. NPC lifecycle и полная durable sync retry/recovery matrix остаются открытыми. Requirement остаётся proposed до полного acceptance.
