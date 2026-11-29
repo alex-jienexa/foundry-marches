@@ -221,9 +221,10 @@ WHERE world_id = $1 AND actor_uuid = $2 AND character_id = $3
 	if _, err = tx.ExecContext(r.Context(), `
 INSERT INTO audit_log (actor_user_id, actor_kind, action, entity_type, entity_id, old_value, new_value)
 VALUES ($1, 'user', $2, 'character', $3,
-        jsonb_build_object('status', $4, 'owner_user_id', $5::text),
-        jsonb_build_object('status', $6, 'owner_user_id', $7::text, 'actor_uuid', $8::text))
+        jsonb_build_object('status', $4::text, 'owner_user_id', $5::text),
+        jsonb_build_object('status', $6::text, 'owner_user_id', $7::text, 'actor_uuid', $8::text))
 `, operatorID, action, characterID, currentStatus, nullableStringValueFromNull(currentOwnerID), req.TargetStatus, ownerValue, req.ActorUUID); err != nil {
+		log.Printf("Discord character lifecycle audit insert failed: %v", err)
 		writeError(w, http.StatusInternalServerError, "could not write character lifecycle audit")
 		return
 	}

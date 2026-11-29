@@ -142,8 +142,9 @@ WHERE id = $1
 INSERT INTO audit_log (actor_user_id, actor_kind, action, entity_type, entity_id, old_value, new_value)
 VALUES ($1, 'user', $2, 'character', $3,
         jsonb_build_object('status', 'pending_approval', 'actor_uuid', $4::text),
-        jsonb_build_object('status', $5, 'link_action_id', $6::text))
+        jsonb_build_object('status', $5::text, 'link_action_id', $6::text))
 `, reviewerID, "character."+req.Decision, characterID, actorUUID, nextStatus, req.ActionID); err != nil {
+		log.Printf("Discord character review audit insert failed: %v", err)
 		writeError(w, http.StatusInternalServerError, "could not write character review audit record")
 		return
 	}
