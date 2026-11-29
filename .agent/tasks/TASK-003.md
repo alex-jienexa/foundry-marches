@@ -77,3 +77,5 @@ labels:
 
 
 - 2026-11-29 — Повторно подтверждено Production состояние: API, PostgreSQL и Discord bot работают; bot-to-API service token используется отдельно от Foundry Relay credentials; health/readiness и integration-status отвечают успешно. Это закрывает deployment/bootstrap acceptance, но не полный RBAC/security audit, backup/restore drill, clean-install/migration и operational monitoring.
+
+- 2026-11-29 — Добавлены прямые RBAC revoke/unmap операции для ролей player/gm с серверной проверкой settings.manage и audit_log; slash-команды /role-revoke и /role-unmap. Добавлена migration 0005 для удаления широких DML grants у foundry_api, CI-проверки миграций и ограничений DB privileges. Полный authorization test matrix, audit coverage, runtime deployment/migration и operational checks остаются открытыми.
