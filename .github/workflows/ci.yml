@@ -78,6 +78,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0004_foundry_sync_runs.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0005_runtime_privilege_hardening.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0006_character_review.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0007_character_npc_owner_history.sql
       - name: Verify migrations are safe to re-run
         run: |
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0002_discord_bot_auth.sql
@@ -85,6 +86,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0004_foundry_sync_runs.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0005_runtime_privilege_hardening.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0006_character_review.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0007_character_npc_owner_history.sql
       - name: Verify runtime database role and append-only audit boundary
         run: psql -X -v ON_ERROR_STOP=1 -f tests/database/operations_tests.sql
       - name: Rehearse custom-format backup restore in isolated PostgreSQL 18
