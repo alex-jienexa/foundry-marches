@@ -25,7 +25,7 @@ related_tasks:
 ## Acceptance criteria
 
 - [x] Production API health/readiness endpoints возвращают HTTP 200; CI workflow содержит database/backend checks (успешный run проверяется отдельно).
-- [ ] Discord identity, registration, RBAC, owner bootstrap and revocation работают с проверками доступа на сервере.
+- [ ] Discord identity, registration, RBAC, owner bootstrap and revocation работают с полным набором authorization tests. Реализованы /role-revoke и /role-unmap; comprehensive route matrix ещё не закрыта.
 - [x] Bot-to-API service token отделён от Foundry Relay credentials.
 - [ ] Privileged operations имеют полный audit coverage.
 - [ ] Backup/restore проверен восстановлением в отдельную пустую test DB.
@@ -35,6 +35,10 @@ related_tasks:
 ## Verification
 
 CI и runtime проверки; отдельный backup/restore drill без воздействия на Production data.
+
+## Implementation update — 2026-11-29 (continued)
+
+Добавлены прямой отзыв ролей player/gm и удаление Discord role mapping через отдельные slash-команды. Обе операции требуют settings.manage и пишут audit events. Migration 0005 удаляет legacy broad DML grants с runtime DB role; CI проверяет запрет UPDATE/DELETE audit_log и разрешённые column-level writes. Requirement остаётся proposed до полного authorization/audit coverage и фактического Production operations acceptance.
 
 ## Notes
 
