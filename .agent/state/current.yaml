@@ -14,7 +14,7 @@ open_blockers:
 - Полная RBAC authorization matrix и audit coverage для привилегированных маршрутов ещё не закрыты
 - Новый GM review/NPC lifecycle flows и migrations 0006–0007 требуют Go/DB/Discord integration tests и проверки в dev guild
 - NPC lifecycle реализован в коде feat/v0.3, но требует CI/DB/Discord dev verification
-- Durable sync retry/recovery для отдельных Actor failures требует полного acceptance/test matrix; текущий periodic full sync и Relay request retries не заменяют эту проверку
+- End-to-end outage/partial-failure acceptance matrix для sync ещё нужно проверить в dev; runner уже хранит статусы/interrupted runs, повторяет временные Relay ошибки и идемпотентно обновляет snapshots
 - TASK-005 adventures and TASK-006 economy remain unimplemented
 - WebDAV ETag/If-Match and Campaign Codex exports remain in TASK-007; typed SSE hook routing remains in TASK-021
 - GM Item add/remove exception is not implemented; do not enable Relay write credentials before security review and owner approval
