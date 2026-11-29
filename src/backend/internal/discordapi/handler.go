@@ -38,7 +38,7 @@ const (
 	ConnectActorsPath   = "/api/internal/discord/characters/connect/actors"
 	ConnectActorPath    = "/api/internal/discord/characters/connect"
 	UndoConnectPath     = "/api/internal/discord/characters/connect/undo"
-	CharacterReviewPath = "/api/internal/discord/characters/connect/review"
+	CharacterReviewPath   = "/api/internal/discord/characters/connect/review"
 	CharacterLifecyclePath = "/api/internal/discord/characters/lifecycle"
 	HelpStatusPath      = "/api/internal/discord/help-status"
 	FoundrySyncPath     = "/api/internal/discord/foundry-sync"
