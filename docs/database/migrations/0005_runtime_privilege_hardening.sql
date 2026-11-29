@@ -11,8 +11,8 @@ REVOKE UPDATE, DELETE, TRUNCATE
   ON TABLE audit_log
   FROM foundry_api;
 
--- The sync service mirrors only Foundry-owned columns. App-owned ownership/status
--- columns remain separately granted by migrations 0002/0003.
+-- The sync service mirrors only Foundry-owned columns. Owner/status/link metadata
+-- is also granted narrowly so character-link and approval flows continue.
 GRANT INSERT (id, name, portrait_url, ancestry, heritage, background, class, level, xp,
   hp_current, hp_max, attributes, skills) ON characters TO foundry_api;
 GRANT UPDATE (owner_user_id, status, updated_at, name, portrait_url, ancestry, heritage,
