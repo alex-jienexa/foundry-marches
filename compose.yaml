@@ -22,6 +22,7 @@ services:
       - ./docs/database/migrations/0003_discord_character_self_connect.sql:/docker-entrypoint-initdb.d/31-0003-discord-character-self-connect.sql:ro
       - ./docs/database/migrations/0004_foundry_sync_runs.sql:/docker-entrypoint-initdb.d/32-0004-foundry-sync-runs.sql:ro
       - ./docs/database/migrations/0005_runtime_privilege_hardening.sql:/docker-entrypoint-initdb.d/33-0005-runtime-privilege-hardening.sql:ro
+      - ./docs/database/migrations/0006_character_review.sql:/docker-entrypoint-initdb.d/34-0006-character-review.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U foundry_admin -d foundry_marches"]
       interval: 5s
