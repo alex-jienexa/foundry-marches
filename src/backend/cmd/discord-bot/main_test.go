@@ -813,3 +813,24 @@ func TestCharacterSkillLinesUseProficiencyNamesAndIncludeUntrained(t *testing.T)
 		t.Errorf("untrained skills should follow trained skills: %q", joined)
 	}
 }
+
+
+func TestConnectReviewComponentsHideUndoAfterRejection(t *testing.T) {
+	rejected := connectReviewComponents("action-1", "reject")
+	if len(rejected) != 0 {
+		t.Fatalf("rejected review components = %d, want no buttons", len(rejected))
+	}
+
+	approved := connectReviewComponents("action-2", "approve")
+	if len(approved) != 1 {
+		t.Fatalf("approved review components = %d, want one undo row", len(approved))
+	}
+	row, ok := approved[0].(discordgo.ActionsRow)
+	if !ok || len(row.Components) != 1 {
+		t.Fatalf("approved review components = %#v, want one ActionsRow with one button", approved)
+	}
+	button, ok := row.Components[0].(discordgo.Button)
+	if !ok || button.CustomID != "fm-connect-undo:action-2" || button.Label != "Отменить привязку" {
+		t.Fatalf("approved undo button = %#v", row.Components[0])
+	}
+}
