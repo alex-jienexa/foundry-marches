@@ -132,7 +132,7 @@ The player self-claim intentionally does not verify Foundry login identity. It i
 
 ### Existing GM maintenance commands
 
-The GM-only `/character-draft`, `/character-create`, `/character-link` and `/character-unlink` commands remain available for administrative maintenance and legacy application characters. The regular player flow should use `/character-connect`; manual GM linking still requires explicit owner selection and never silently transfers an existing owner.
+The GM-only `/character-draft`, `/character-create`, `/character-link` and `/character-unlink` commands remain available for administrative maintenance and legacy application characters. The GM-only `/character-npc` and `/character-restore` commands manage the application-side NPC lifecycle without writing to Foundry. The regular player flow should use `/character-connect`; manual GM linking still requires explicit owner selection and never silently transfers an existing owner.
 
 After a successful connection, Foundry sync refreshes the linked character and inventory projection. Sync does not create application characters on its own and does not write to Foundry.
 
@@ -167,6 +167,13 @@ Access is enforced by the backend, not only by Discord command visibility:
 
 Character ownership is assigned when a player claims an unlinked Actor through /character-connect, or explicitly by a GM through /character-link. The backend does not infer ownership from Foundry Actor names, Discord nicknames or other indirect signals. A self-claim is not proof of Foundry account identity and can be reversed by a GM from the audit chat.
 
+## NPC lifecycle
+
+- \`/character-npc actor_uuid:<uuid> [wiki_page_id:<uuid>]\` changes an active or unavailable linked application character to \`npc\`. The player owner is cleared, the previous owner is preserved in \`former_owner_user_id\` and the append-only \`character_transfers\` history, and the optional Wiki page is associated with the NPC. The Foundry Actor and its permissions/data are not modified.
+- \`/character-restore actor_uuid:<uuid> owner:@player\` restores an unowned NPC to an active character. The target must be a registered active player with \`characters.create\`; the normal two-slot limit applies. The former owner is preserved and the transfer is recorded.
+- PostgreSQL blocks conversion/restoration while the character has open adventure signups or active expedition membership. The API requires \`characters.retire\` and writes status history/audit in the same transaction.
+- These commands change only application ownership/status and Foundry link confirmation metadata. They do not call any Foundry write endpoint.
+
 The /integration-status command performs an on-demand check of PostgreSQL, the Relay HTTP service and the Foundry connection. When DISCORD_ADMIN_CHANNEL_ID is configured, the bot also runs the same check periodically (60 seconds by default) and posts a message only when one or more component states change. Relay reachability is tested separately from a real authenticated Foundry Actor search through Relay.
 
 The admin channel receives:
@@ -200,6 +207,8 @@ Then test:
 | `/my-characters` | Show the caller's roster and active-slot usage | `characters.create` or `foundry.manage` |
 | `/character-link owner:@player` | GM-only manual Actor/application-character link and owner assignment | `foundry.manage` |
 | `/character-unlink name:<имя> [owner:@player]` | Select an Actor, then confirm the unlink. Optionally explicitly reassign the application character owner. Without owner, the current owner is preserved. Transfer history is retained. | `foundry.manage` |
+| `/character-npc actor_uuid:<uuid> [wiki_page_id:<uuid>]` | Convert an active/unavailable linked character to an NPC, clear player ownership and retain transfer history; optional Wiki page association | `characters.retire` |
+| `/character-restore actor_uuid:<uuid> owner:@player` | Restore an unowned NPC to an active player character; requires a registered player with a free slot and records the transfer | `characters.retire` |
 | `/foundry-sync` | Refresh all Actor snapshots immediately | `foundry.manage` |
 | `/character` | Search and display character data; GM sees all, players see only their own linked and owner-confirmed drafts, pending approvals and active characters | `characters.create` for own characters; `foundry.manage` for global access |
 | `/my-character` | Open a character card from the caller's linked characters | `characters.create` or `foundry.manage` |
