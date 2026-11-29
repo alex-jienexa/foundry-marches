@@ -729,15 +729,6 @@ WHERE world_id = $1 AND actor_uuid = $2 AND character_id IS NULL
 		return
 	}
 
-	if _, err = tx.ExecContext(r.Context(), `
-INSERT INTO character_status_history (character_id, from_status, to_status, changed_by, reason)
-VALUES ($1, NULL, 'pending_approval', $2, 'Player submitted a Foundry character for GM approval')
-`, characterID, userID); err != nil {
-		log.Printf("Discord self-connect status history insert failed: %v", err)
-		writeError(w, 500, "could not write character status history")
-		return
-	}
-
 	var actionID string
 	err = tx.QueryRowContext(r.Context(), `
 INSERT INTO character_link_actions (world_id, actor_uuid, character_id, owner_user_id, linked_by_user_id)
@@ -852,13 +843,6 @@ SELECT set_config('app.user_id', $1, true),
 	}
 	if _, err = tx.ExecContext(r.Context(), "UPDATE foundry_actors SET character_id = NULL, owner_confirmed_at = NULL, updated_at = now() WHERE world_id = $1 AND actor_uuid = $2 AND character_id = $3", worldID, actorUUID, characterID); err != nil {
 		writeError(w, 500, "could not detach Foundry Actor")
-		return
-	}
-	if _, err = tx.ExecContext(r.Context(), `
-INSERT INTO character_status_history (character_id, from_status, to_status, changed_by, reason)
-VALUES ($1, $2, 'draft', $3, 'GM reversed self-service Foundry connection')
-`, characterID, currentStatus, masterID); err != nil {
-		writeError(w, 500, "could not write undo status history")
 		return
 	}
 	if _, err = tx.ExecContext(r.Context(), "UPDATE character_link_actions SET state = 'undone', undone_at = now(), undone_by_user_id = $2 WHERE id = $1 AND state = 'linked'", req.ActionID, masterID); err != nil {
