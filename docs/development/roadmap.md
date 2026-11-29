@@ -32,7 +32,7 @@
 | 10. Торговое предприятие | Не начат | Сохранённый scope | Склад, персонал, события и GM-approved automation |
 | 11. Расширенное | Не начат | Сохранённый scope | Статистика, графы связей, travel calculations и отчёты |
 
-Этап 0 / TASK-002 закрыт 2026-11-29 после подтверждения scopes, SSE, Headless watchdog и Relay limits. Отдельная операционная веха первого Production deployment достигнута 2026-11-25; см. [контрольные точки](milestones.md) и [отчёт о вехе](milestone-production-deployment.md). Она не закрывает этапы 0–2 целиком.
+Этап 0 / TASK-002 закрыт 2026-11-29 после подтверждения scopes, SSE, Headless watchdog и Relay limits. Отдельная операционная веха первого Production deployment достигнута 2026-11-25; см. [контрольные точки](milestones.md) и [отчёт о вехе](milestone-production-deployment.md). Она не закрывает этапы 1–2 целиком; этап 0 закрыт отдельно по TASK-002.
 
 ## Новые вертикальные задачи
 
@@ -55,16 +55,18 @@ v0.3 включает полную реализацию этапа 3 «Прик�
 
 ## Ближайший план разработки
 
-1. **TASK-014 — стабилизация Production:** обратная связь игроков, проверка backup schedule, тестовое восстановление в отдельную БД, мониторинг RAM/OOM/disk/logs. Не менять существующие проекты/сервисы.
-2. **TASK-015 — Foundry Item search:** read-only поиск по Actor/Compendium Items через Relay, фильтры, пагинация, traits/rarity/price, корректное различение Actor Items и Compendium references.
-3. **TASK-016 — NPC Discord webhooks:** GM-only отправка сообщений от имени NPC, динамические имя/аватар, allow-list каналов, защита credentials, audit и тестовый канал.
-4. **TASK-017 — первый релиз:** GitHub Actions Release, Conventional Commit grouping, SemVer validation, prerelease tag `v0.2.0-beta`. Релизная линия — `v0.2.0`.
-5. **TASK-018 — сервер и безопасное обновление:** проверка нового сервера, immutable image SHA, health/readiness, backup, rollback. Автоматический Production CD остаётся выключенным до прохождения gate и отдельного подтверждения владельца.
-6. **TASK-019 — GM Item add/remove:** после поиска и проверки Foundry adapter реализовать узкую запись Item по ADR-0003. Не расширять её до записи других Actor полей.
+1. **TASK-014 — стабилизация Production:** обратная связь игроков, проверка backup schedule, тестовое восстановление в отдельную БД, мониторинг RAM/OOM/disk/logs.
+2. **TASK-005 — приключения / этап 3:** полный lifecycle приключений, публикация, заявки, лимиты мест, очередь и Discord-сценарии.
+3. **TASK-006 — награды и экономика / этап 4:** app-owned валюты и ledger, награды, магазины, бюджет сокровищ и безопасная выдача.
+4. **TASK-015 — Foundry Item search:** read-only поиск по Actor/Compendium Items через Relay, фильтры, пагинация и outage handling.
+5. **TASK-016 — NPC Discord webhooks:** GM-only отправка сообщений от имени NPC, динамические имя/аватар, allow-list каналов, защита credentials и audit.
+6. **TASK-017 — GitHub Actions Release:** Conventional Commit grouping, SemVer validation и автоматическая генерация release notes; без Production CD.
 7. **TASK-020 — idle HTTP connections:** профилактически согласовать Bot Transport IdleConnTimeout с API IdleTimeout; не считать единичный EOF блокирующим.
 8. **TASK-021 — Foundry Chat → Discord:** раздельная обработка hook types, доставка обычных сообщений и результатов бросков только для чтения.
+9. **TASK-018 — сервер и безопасное обновление:** проверка нового сервера, immutable image SHA, health/readiness, backup, rollback. Автоматический Production CD остаётся выключенным до прохождения gate и отдельного подтверждения владельца.
+10. **TASK-019 — GM Item add/remove:** после поиска и проверки Foundry adapter реализовать узкую запись Item по ADR-0003. Не расширять её до записи других Actor полей; отдельное одобрение и security review обязательны.
 
-Параллельно продолжать полные этапы 0–11 по исходному scope. Вертикальные задачи 015/016/019 не означают закрытия TASK-004 или этапа 2.
+Параллельно продолжать полные этапы 1–11 по исходному scope. Вертикальные задачи 015/016/017/020/021/019 не означают закрытия TASK-004 или этапа 2.
 
 ## Release policy
 
