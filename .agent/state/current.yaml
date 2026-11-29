@@ -12,8 +12,8 @@ open_blockers:
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
 - Restore из реального Production backup и запуск production-health-report.sh на сервере ещё не выполнены
 - Полная RBAC authorization matrix и audit coverage для привилегированных маршрутов ещё не закрыты
-- Новый GM review flow персонажей и migration 0006 требуют Go/DB/Discord integration tests и проверки в dev guild
-- NPC lifecycle в приложении ещё не реализован
+- Новый GM review/NPC lifecycle flows и migrations 0006–0007 требуют Go/DB/Discord integration tests и проверки в dev guild
+- NPC lifecycle реализован в коде feat/v0.3, но требует CI/DB/Discord dev verification
 - Durable sync retry/recovery для отдельных Actor failures требует полного acceptance/test matrix; текущий periodic full sync и Relay request retries не заменяют эту проверку
 - TASK-005 adventures and TASK-006 economy remain unimplemented
 - WebDAV ETag/If-Match and Campaign Codex exports remain in TASK-007; typed SSE hook routing remains in TASK-021
@@ -26,7 +26,7 @@ next_actions:
 - On Production, inspect existing cron/systemd backup schedule; enable supplied timer only if no equivalent schedule exists
 - Configure and verify off-host backup replication; restore a real Production archive in an isolated environment; run production-health-report.sh and inspect RAM/OOM/disk
 - Complete TASK-003 RBAC route matrix and privileged audit verification
-- Complete TASK-004 NPC lifecycle and durable sync retry/recovery acceptance
+- Complete TASK-004 durable sync retry/recovery acceptance and run full NPC lifecycle acceptance tests
 - Collect player feedback and record defects
 - Implement TASK-005 full adventure lifecycle, applications and waitlist
 - Implement TASK-006 app-owned rewards, ledger, shops and treasure budgets
@@ -43,8 +43,8 @@ recent_changes:
 - GitHub Release workflow now generates Russian notes from Conventional Commits and validates Russian descriptions for user-facing feat/fix/perf/revert commits
 - Added tests for the release notes generator and CI Python validation
 - Backup script now explicitly targets Compose project foundry-marches-prod by default
-- TASK-004 player self-connect now creates pending_approval; GM review endpoint/button supports approve/reject with transaction, history, audit and durable idempotency
-- Added migration 0006_character_review.sql and narrow column-level UPDATE privileges for character_link_actions
+- TASK-004 player self-connect now creates pending_approval; GM review endpoint/button supports approve/reject; /character-npc and /character-restore manage NPC ownership with history/audit and DB guards
+- Added migrations 0006_character_review.sql and 0007_character_npc_owner_history.sql; narrow column-level UPDATE privileges and former-owner preservation
 - TASK-003, TASK-004 and TASK-014 remain in_progress; no changes from this branch have been deployed to Production
 risks:
 - Production server has about 1.9 GiB RAM and 19 GiB root disk; monitor OOM and available disk
