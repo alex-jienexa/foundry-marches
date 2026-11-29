@@ -5,7 +5,7 @@ status: in_progress
 priority: high
 assignee: unassigned
 created_at: '2026-11-17'
-updated_at: '2026-11-25'
+updated_at: '2026-11-29'
 estimate: null
 parent: null
 depends_on:
@@ -74,3 +74,6 @@ labels:
 
 - 2026-11-18 — Go API, PostgreSQL, Discord Gateway bot, internal service token, registration and baseline RBAC implemented.
 - 2026-11-25 — Production API/Bot/PostgreSQL deployed in isolated Compose project; /livez and /readyz HTTP 200; Relay/Foundry reachable. Backup/restore and full audit acceptance remain open.
+
+
+- 2026-11-29 — Повторно подтверждено Production состояние: API, PostgreSQL и Discord bot работают; bot-to-API service token используется отдельно от Foundry Relay credentials; health/readiness и integration-status отвечают успешно. Это закрывает deployment/bootstrap acceptance, но не полный RBAC/security audit, backup/restore drill, clean-install/migration и operational monitoring.
