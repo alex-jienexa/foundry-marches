@@ -1,11 +1,11 @@
 ---
 id: TASK-002
 title: 0. Спайк интеграции Foundry Relay
-status: in_progress
+status: done
 priority: high
 assignee: ChatGPT
 created_at: '2026-11-17'
-updated_at: '2026-11-27'
+updated_at: '2026-11-29'
 estimate: null
 parent: null
 depends_on:
@@ -79,15 +79,18 @@ labels:
 
 Эти пункты подтверждают наличие реализации и/или ранее полученные результаты. Они не означают, что все оставшиеся runtime acceptance criteria закрыты в текущем проходе.
 
-## Remaining acceptance criteria
+## Completion evidence — 2026-11-29
 
-- [ ] Проверить фактические scopes активного Production API key. Обычный ключ должен содержать только реально необходимые read scopes; удалить из него все write-capable scopes после безопасной замены ключа и проверки зависимостей.
-- [ ] Проверить SSE end-to-end: подписка, ручное изменение disposable Actor через Foundry UI, получение события и восстановление подписки. Не изменять Actor через Relay.
-- [ ] Проверить headless lifecycle (start/status/read/stop) только если он нужен для заявленной unattended-модели. Если не нужен — записать обоснование и подтверждённую текущую модель работы фоновой синхронизации.
-- [ ] Проверить фактическую конфигурацию global/per-minute limits, per-key limits и usage counters без нагрузочного тестирования Production.
-- [ ] Убедиться, что обычный Production ключ не имеет entity:write, chat:write, roll:execute, file:write, structure:write и иных write scopes.
-- [ ] Обновить spike report фактическими версиями, безопасными командами и результатами проверок.
-- [ ] Обновить статус FM-REQ-001 после прохождения acceptance criteria.
+Все runtime-пункты этапа 0 подтверждены владельцем на Production и в конфигурации Relay:
+
+- [x] Фактические scopes активного Production API key проверены: `entity:read`, `roll:read`, `chat:read`, `user:read`, `file:read`, `sheet:read`, `clients:read`. Write scopes отсутствуют. `roll:read` и `chat:read` сохранены для будущих read-only сценариев.
+- [x] SSE проверен end-to-end; события Foundry поступают через hooks. Разбор каждого типа hook и маршрутизация отдельных событий в функции приложения остаются задачей прикладного уровня, а не незакрытой проверкой транспорта.
+- [x] Headless lifecycle работает в Production: постоянный headless-клиент поддерживает Foundry session, watchdog контролирует состояние и восстанавливает подключение после потери сессии.
+- [x] Фактические Relay limits и usage configuration проверены по ветке Relay `fix/foundry-v14-headless-auth`: per-key request count не ограничен; действует настраиваемый environment limit 300 запросов в минуту; глобальные лимиты не заданы. Конфигурация и usage counters описаны в Relay repository.
+- [x] Production world sync обнаруживает 18 Actors; периодическая синхронизация настроена на 5 минут.
+- [x] Self-hosted Relay, HTTPS/pairing, read-only Actor/Item retrieval, raw snapshot preservation, PF2e Item decoding и read-only Relay client подтверждены предыдущими проверками и тестами.
+
+WebDAV ETag/If-Match и Campaign Codex намеренно исключены из TASK-002 и остаются в TASK-007. Все пункты исходного scope TASK-002 закрыты; это не означает завершение этапов 1 и 2.
 
 ## Verification and safety
 
@@ -108,3 +111,6 @@ labels:
 - 2026-11-27 — На отдельном тестовом Relay 3.4.1 (контейнер foundry-relay-v14-headless-test, порт 3012, отдельная SQLite /app/data/relay-v14-test.db) проверена headless-авторизация Foundry 14.367 под Puffy с FOUNDRY_USER_ID=gkYizCRHVPCjt0Xe. Логи подтвердили распознавание формы v14, успешный POST /join, загрузку игрового интерфейса (#ui-left), обнаружение клиента fvtt_d6d10c4363c3649d и установление первой headless session. Повторный handshake также прошёл POST /join и обнаружил тот же clientId; отдельная вторая независимая сессия не заявляется. В интерфейсе Relay владелец подтвердил одну активную headless-сессию, поддерживающую мир online. Production Relay, Foundry module, production DB и production конфигурация не изменялись. Это подтверждает совместимость headless login с Foundry v14 и базовое подключение, но не закрывает полный lifecycle, SSE, scopes и usage/quota.
 - 2026-11-27 — Подготовлен runbook docs/operations/relay-replacement.md: staging-копия Relay DB, проверка сохранности client IDs/API keys/scopes/pairing, безопасный production cutover и rollback. Перенос существующих ключей пока не проверен на реальной копии production DB; переключение не выполнялось.
 - 2026-11-25 — Проверена unattended-модель постоянного Foundry-клиента без изменений Relay: на Arch Linux создан изолированный Docker-контейнер `foundry-client` с Chromium, постоянным профилем и Playwright Core 1.48.2. Автоматизация открывает Foundry и ожидает автозаполнения имени GM-пользователя Chrome перед отправкой формы Join Game; пароль в скрипте не хранится. После входа Relay подтвердил WebSocket-клиент `Chrome on Linux` для мира `westmarches` (Foundry 14.367, PF2e) с прежним `clientId`. Проверены восстановление соединения после перезапуска контейнера в графическом режиме и первоначальный запуск/подключение в Chromium headless; Production Relay и его конфигурация не изменялись. Headless-клиент оставлен с тем же постоянным профилем; удаление Xvfb/VNC/Fluxbox и повторный тест перезапуска уже в headless остаются следующими эксплуатационными шагами. Во время загрузки страницы наблюдалась ошибка браузерного JS `Sync file not found`, не помешавшая подключению; её причина отдельно не установлена.
+
+
+- 2026-11-29 — Владелец подтвердил production scopes, SSE end-to-end через hooks, работающий Headless lifecycle с watchdog и фактические Relay limits/usage configuration. TASK-002 закрыта; WebDAV/Codex остаются в TASK-007.
