@@ -697,6 +697,50 @@ SELECT set_config('app.user_id', $1, true),
 		return
 	}
 
+	var characterID string
+	reuseDraft := false
+
+	// Find a reusable rejected draft without locking it. Row locks are acquired
+	// in the same order as GM undo/review: Character first, then Foundry Actor.
+	err = tx.QueryRowContext(r.Context(), `
+SELECT c.id::text
+FROM character_link_actions cla
+JOIN characters c ON c.id = cla.character_id
+WHERE cla.world_id = $1
+  AND cla.actor_uuid = $2
+  AND cla.owner_user_id = $3
+  AND cla.state = 'linked'
+  AND cla.review_decision = 'rejected'
+  AND c.owner_user_id = $3
+  AND c.status = 'draft'
+ORDER BY cla.created_at DESC
+LIMIT 1
+`, h.worldID, req.ActorUUID, userID).Scan(&characterID)
+
+	if err == nil {
+		err = tx.QueryRowContext(r.Context(), `
+SELECT id::text
+FROM characters
+WHERE id = $1 AND owner_user_id = $2 AND status = 'draft'
+FOR UPDATE
+`, characterID, userID).Scan(&characterID)
+		if errors.Is(err, sql.ErrNoRows) {
+			writeError(w, 409, "the rejected character draft changed; retry the connection")
+			return
+		}
+		if err != nil {
+			log.Printf("Discord self-connect draft lock failed: %v", err)
+			writeError(w, 500, "could not lock reusable character draft")
+			return
+		}
+		reuseDraft = true
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		log.Printf("Discord self-connect draft lookup failed: %v", err)
+		writeError(w, 500, "could not find reusable character draft")
+		return
+	}
+
+	// Lock the Actor only after any reusable Character row has been locked.
 	var snapshot []byte
 	err = tx.QueryRowContext(r.Context(), `
 SELECT snapshot FROM foundry_actors
@@ -720,38 +764,12 @@ FOR UPDATE
 		writeError(w, 422, "Foundry Actor snapshot is not a valid character")
 		return
 	}
-	var characterID string
-	reuseDraft := false
-
-	// Reuse the latest rejected draft belonging to this user and Actor.
-	err = tx.QueryRowContext(r.Context(), `
-SELECT c.id::text
-FROM character_link_actions cla
-JOIN characters c ON c.id = cla.character_id
-WHERE cla.world_id = $1
-  AND cla.actor_uuid = $2
-  AND cla.owner_user_id = $3
-  AND cla.state = 'linked'
-  AND cla.review_decision = 'rejected'
-  AND c.owner_user_id = $3
-  AND c.status = 'draft'
-ORDER BY cla.created_at DESC
-LIMIT 1
-FOR UPDATE OF c
-`, h.worldID, req.ActorUUID, userID).Scan(&characterID)
-
-	if err == nil {
-		reuseDraft = true
-	} else if errors.Is(err, sql.ErrNoRows) {
+	if !reuseDraft {
 		err = tx.QueryRowContext(r.Context(), "SELECT gen_random_uuid()::text").Scan(&characterID)
 		if err != nil {
 			writeError(w, 500, "could not allocate character ID")
 			return
 		}
-	} else {
-		log.Printf("Discord self-connect draft lookup failed: %v", err)
-		writeError(w, 500, "could not find reusable character draft")
-		return
 	}
 
 	record, err := characters.MapFoundryActor(characters.FoundrySyncInput{
@@ -797,6 +815,13 @@ WHERE id = $1
 			nullableIntValue(c.Level), nullableIntValue(c.XP),
 			nullableIntValue(c.HPCurrent), nullableIntValue(c.HPMax),
 			string(c.Attributes), string(c.Skills), userID)
+		if err == nil {
+			var affected int64
+			affected, err = result.RowsAffected()
+			if err == nil && affected != 1 {
+				err = errors.New("reusable character draft was not updated")
+			}
+		}
 	} else {
 		_, err = tx.ExecContext(r.Context(), `
 INSERT INTO characters (
