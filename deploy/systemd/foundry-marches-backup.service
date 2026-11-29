@@ -1,0 +1,13 @@
+[Unit]
+Description=Create and validate FoundryMarches PostgreSQL backup
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/foundry-marches
+Environment=ENV_FILE=.env.prod
+Environment=BACKUP_DIR=/var/backups/foundry-marches
+Environment=RETENTION_DAYS=30
+ExecStart=/bin/bash /opt/foundry-marches/scripts/backup-postgres.sh
+UMask=0077

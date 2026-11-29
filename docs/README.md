@@ -1,6 +1,6 @@
 # FoundryMarches — документация
 
-Статус: **спецификация и проверенная SQL-модель; код приложения ещё не создан**. Импорт не является реализацией этапов 0–11.
+Статус: **Go backend, Discord bot, Foundry Relay integration и отдельное Production-окружение реализованы частично и работают в подтверждённом deployment**. Полные этапы 0–11 остаются roadmap; см. [актуальный статус](development/roadmap.md), [контрольные точки](development/milestones.md) и [веху Production deployment](development/milestone-production-deployment.md).
 
 ## По роли и задаче
 
@@ -27,7 +27,8 @@
 | API: что определено, а что нет | [api/README.md](api/README.md) |
 | Оригиналы, хэши и карта переноса | [reference/README.md](reference/README.md) |
 | Анализ PAD и внесённые изменения | [repository-analysis.md](repository-analysis.md) |
-| Реальные результаты проверок | [verification.md](verification.md) |
+| Эксплуатация Production, backup/restore и мониторинг | [operations/production.md](operations/production.md) |
+| Реальные результаты проверок | [verification.md](verification.md), [Production smoke checks 2026-11-25](verification/production-2026-11-25.md) |
 
 ## Диаграммы (проектное решение, не запущенная система)
 
@@ -41,4 +42,4 @@ python3 scripts/validate_artifacts.py
 python3 scripts/generate_database_docs.py --check
 ```
 
-Для реального выполнения DDL и SQL-тестов нужен PostgreSQL 15 или 16 с `btree_gist`; [команды](../tests/database/README.md). Команд сборки Go/SolidJS, Docker Compose, мигратора и бота пока нет — это будущая реализация.
+Для реального выполнения DDL и SQL-тестов нужен PostgreSQL 15 или 16 с `btree_gist`; [команды](../tests/database/README.md). Go backend, Discord bot, Docker Compose и CI уже реализованы частично; operational scripts и ручные SQL migrations описаны в operations и database docs. Полный миграционный runner и browser frontend не входят в текущий подтверждённый scope.

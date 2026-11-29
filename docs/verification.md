@@ -108,3 +108,77 @@ PASS: DBML-парсер принял 115 таблиц, 1030 колонок и 23
 - **Pending** — реализация или проверка ещё впереди.
 
 Исторические результаты PostgreSQL 15/16 и переносимых артефактов выше сохраняются без изменений.
+
+
+---
+
+# Production integration verification — 2026-11-29
+
+Этот раздел фиксирует результаты, подтверждённые владельцем после предыдущего deployment report. Секреты и значения ключей не сохраняются.
+
+## TASK-002 / Relay verification
+
+- Production API key scopes: `entity:read`, `roll:read`, `chat:read`, `user:read`, `file:read`, `sheet:read`, `clients:read`. Write scopes отсутствуют. `roll:read` и `chat:read` оставлены для будущих read-only сценариев.
+- SSE end-to-end проверен: Foundry events поступают через hooks. Различение и отдельная обработка каждого hook type — прикладная работа, включённая в TASK-021.
+- Headless session полноценно работает в Production; watchdog поддерживает lifecycle и восстанавливает подключение.
+- Relay limits: per-key request count не ограничен; environment-configured rate limit — 300 requests/min; global limits отсутствуют. Конфигурация и usage counters зафиксированы в Relay repository, branch `fix/foundry-v14-headless-auth`.
+- Production integration-status: PostgreSQL, Relay и Foundry доступны; обнаружено 18 Actors. Периодическая sync настроена на 5 минут.
+- TASK-002 закрыта. WebDAV ETag/If-Match и Campaign Codex не входят в её scope и остаются в TASK-007.
+
+## TASK-003 / Application foundation
+
+Production API, Discord bot и PostgreSQL работают; Bot → API service authentication отделена от Foundry Relay credentials. Health/readiness и integration-status проверены. Полный RBAC/audit coverage, backup/restore drill, clean install/migrations и operational monitoring остаются открытыми.
+
+## TASK-004 / Characters and Foundry
+
+Read-only Relay adapter, PF2e decoder, Actor/Item snapshot persistence, periodic sync и explicit Actor linking through Discord flow реализованы. Production sync обнаруживает 18 Actors. Character approval/rejection, owner confirmation, slot limits, NPC lifecycle и durable sync retry/recovery остаются открытыми.
+
+## EOF observation
+
+Один EOF на POST integration-status наблюдался около 14:00 local time; за следующие 25 минут не повторился и не нарушил работу приложения. Рекомендуется профилактическое изменение Bot HTTP Transport в TASK-020: client IdleConnTimeout ниже API IdleTimeout, проверка общего request timeout и regression tests. Первопричина не доказана; production hotfix не требуется.
+
+
+---
+
+# TASK-003 + TASK-014 repository implementation — 2026-11-29
+
+**Status: implemented, verification pending.** Changes are committed to `feat/conventional-commits`; no Production deployment, host scheduler changes or database mutation were performed.
+
+## Application and database hardening
+
+- Discord bot now exposes `/role-revoke` (remove a direct `player`/`gm` application role) and `/role-unmap` (remove a Discord role mapping). Both backend routes require `settings.manage`, reject `owner`/`admin` role targets, execute in a DB transaction and append an audit event.
+- Fresh-install bootstrap no longer grants broad INSERT/UPDATE/DELETE on `characters`, `foundry_actors` and `inventory_items`.
+- Forward-only migration `0005_runtime_privilege_hardening.sql` removes those legacy table-level grants from existing installations and enforces append-only access to `audit_log`, while re-granting only the specific Foundry snapshot, inventory reconciliation and Actor-link columns required by sync.
+- CI now applies migrations 0002–0005 in order, re-applies them to check idempotency, and checks runtime role attributes, audit immutability and column-level write grants.
+
+## Operations tooling
+
+- Backup script verifies archive readability and SHA-256, applies restrictive filesystem permissions and retention.
+- Isolated restore rehearsal starts a temporary PostgreSQL 18 container with no published ports, persistent volumes or network access; it restores and validates required tables, then removes only that temporary container. A disk-space guard prevents starting the rehearsal when free space is below the configured safety floor.
+- Production health report checks disk, available memory, Compose container state/restarts/resources, API liveness/readiness and recent kernel OOM evidence.
+- Daily systemd service/timer templates are included in the deployment bundle. They are not installed or enabled automatically.
+- Production runbook documents scheduler selection, off-host copy requirement, isolated restore and health report.
+
+## Not yet verified
+
+- Latest GitHub Actions run must complete successfully; a queued run is not a pass.
+- Migration 0005 must be applied to existing Production only after a fresh verified backup and a reviewed deployment.
+- Existing cron/systemd schedule must be inspected before enabling the provided timer; off-host replication must be configured.
+- The restore rehearsal and health report must be executed on the Production host after confirming available disk capacity.
+- Full route-by-route authorization and audit coverage remains open. TASK-003 and TASK-014 are still `in_progress`.
+
+
+## CI verification — 2026-11-29 (commit 7045e57f)
+
+<https://github.com/alex-jienexa/foundry-marches/actions/runs/46260605652>
+
+All jobs passed:
+- Documentation/PAD integrity, original source coverage, DB docs generation and Mermaid/DBML checks.
+- Go formatting, `go test ./...` and `go vet ./...`.
+- Compose development, Production and release image configuration.
+- PostgreSQL schema and concurrency checks on versions 15, 16 and 18.
+- Incremental migrations 0002–0005, idempotent re-application and least-privilege database role assertions.
+- Shell syntax and ShellCheck for all operational scripts.
+- Custom-format backup creation from an ephemeral CI DB, SHA-256 verification, restore into isolated PostgreSQL 18 and required-table validation.
+
+This CI result does not represent a Production deployment or Production-data restore. The Production host schedule, off-host backup replication, actual Production archive restore and host resource report remain pending.

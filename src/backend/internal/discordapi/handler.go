@@ -29,6 +29,8 @@ const (
 	UnlinkPath          = "/api/internal/discord/unlink"
 	GrantRolePath       = "/api/internal/discord/roles/grant"
 	MapRolePath         = "/api/internal/discord/roles/map"
+	RevokeRolePath      = "/api/internal/discord/roles/revoke"
+	UnmapRolePath       = "/api/internal/discord/roles/unmap"
 	DraftCharacterPath  = "/api/internal/discord/characters/draft"
 	CharacterSearchPath = "/api/internal/discord/characters/search"
 	CharacterDetailPath = "/api/internal/discord/characters/detail"
@@ -99,6 +101,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.grantRole(w, r)
 	case MapRolePath:
 		h.mapRole(w, r)
+	case RevokeRolePath:
+		h.revokeRole(w, r)
+	case UnmapRolePath:
+		h.unmapRole(w, r)
 	case DraftCharacterPath:
 		h.createCharacterDraft(w, r)
 	case CharacterSearchPath:
@@ -1421,7 +1427,7 @@ func (h *Handler) grantRole(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if req.RoleKey != "player" && req.RoleKey != "gm" {
+	if !assignableRole(req.RoleKey) {
 		writeError(w, http.StatusBadRequest, "only player and gm roles can be granted through Discord")
 		return
 	}
@@ -1511,6 +1517,119 @@ VALUES ($1, 'user', 'rbac.discord_role.mapped', 'discord_role', $2, jsonb_build_
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "mapped", "role": req.RoleKey})
+}
+
+func (h *Handler) revokeRole(w http.ResponseWriter, r *http.Request) {
+	var req roleRequest
+	if !decodeRequest(w, r, &req) {
+		return
+	}
+	actorID, ok := h.authorize(w, r.Context(), req.identityRequest, "settings.manage")
+	if !ok {
+		return
+	}
+	if !assignableRole(req.RoleKey) || strings.TrimSpace(req.TargetDiscordUserID) == "" {
+		writeError(w, http.StatusBadRequest, "a registered Discord user and a player/gm role are required")
+		return
+	}
+	tx, err := h.db.BeginTx(r.Context(), nil)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "could not start role revocation")
+		return
+	}
+	defer func() { _ = tx.Rollback() }()
+	var targetID string
+	err = tx.QueryRowContext(r.Context(), "SELECT user_id::text FROM discord_accounts WHERE discord_id = $1 AND in_guild = true FOR UPDATE", req.TargetDiscordUserID).Scan(&targetID)
+	if errors.Is(err, sql.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "target Discord account is not registered")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "could not find target account")
+		return
+	}
+	result, err := tx.ExecContext(r.Context(), `
+DELETE FROM user_roles ur
+USING roles r
+WHERE ur.role_id = r.id AND ur.user_id = $1 AND r.key = $2
+`, targetID, req.RoleKey)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "could not revoke role")
+		return
+	}
+	removed, err := result.RowsAffected()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "could not verify role revocation")
+		return
+	}
+	if _, err = tx.ExecContext(r.Context(), `
+INSERT INTO audit_log (actor_user_id, actor_kind, action, entity_type, entity_id, new_value)
+VALUES ($1, 'user', 'rbac.role.revoked', 'user', $2,
+        jsonb_build_object('role', $3::text, 'removed', $4::boolean))
+`, actorID, targetID, req.RoleKey, removed > 0); err != nil {
+		writeError(w, http.StatusInternalServerError, "could not write role revocation audit record")
+		return
+	}
+	if err = tx.Commit(); err != nil {
+		writeError(w, http.StatusInternalServerError, "could not commit role revocation")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"status": "revoked", "role": req.RoleKey, "removed": removed > 0})
+}
+
+func (h *Handler) unmapRole(w http.ResponseWriter, r *http.Request) {
+	var req roleRequest
+	if !decodeRequest(w, r, &req) {
+		return
+	}
+	actorID, ok := h.authorize(w, r.Context(), req.identityRequest, "settings.manage")
+	if !ok {
+		return
+	}
+	if !assignableRole(req.RoleKey) || strings.TrimSpace(req.DiscordRoleID) == "" {
+		writeError(w, http.StatusBadRequest, "a Discord role ID and a player/gm role are required")
+		return
+	}
+	tx, err := h.db.BeginTx(r.Context(), nil)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "could not start Discord role unmapping")
+		return
+	}
+	defer func() { _ = tx.Rollback() }()
+	result, err := tx.ExecContext(r.Context(), `
+DELETE FROM discord_role_map drm
+USING roles r
+WHERE drm.role_id = r.id
+  AND drm.guild_id = $1
+  AND drm.discord_role_id = $2
+  AND r.key = $3
+`, h.guildID, req.DiscordRoleID, req.RoleKey)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "could not remove Discord role mapping")
+		return
+	}
+	removed, err := result.RowsAffected()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "could not verify Discord role unmapping")
+		return
+	}
+	if _, err = tx.ExecContext(r.Context(), `
+INSERT INTO audit_log (actor_user_id, actor_kind, action, entity_type, entity_id, new_value)
+VALUES ($1, 'user', 'rbac.discord_role.unmapped', 'discord_role', $2,
+        jsonb_build_object('role', $3::text, 'removed', $4::boolean))
+`, actorID, req.DiscordRoleID, req.RoleKey, removed > 0); err != nil {
+		writeError(w, http.StatusInternalServerError, "could not write Discord role unmapping audit record")
+		return
+	}
+	if err = tx.Commit(); err != nil {
+		writeError(w, http.StatusInternalServerError, "could not commit Discord role unmapping")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"status": "unmapped", "role": req.RoleKey, "removed": removed > 0})
+}
+
+func assignableRole(role string) bool {
+	return role == "player" || role == "gm"
 }
 
 func (h *Handler) authorize(w http.ResponseWriter, ctx context.Context, req identityRequest, permission string) (string, bool) {

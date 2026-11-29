@@ -18,9 +18,11 @@ ALTER ROLE foundry_api LOGIN PASSWORD :'app_password';
 GRANT CONNECT ON DATABASE foundry_marches TO foundry_api;
 GRANT USAGE ON SCHEMA public TO foundry_api;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO foundry_api;
-GRANT INSERT, UPDATE, DELETE
+-- Keep the runtime role read-mostly. Later migrations grant only the exact
+-- write operations/columns required by the Discord character-link workflow.
+REVOKE INSERT, UPDATE, DELETE
   ON TABLE characters, foundry_actors, inventory_items
-  TO foundry_api;
+  FROM foundry_api;
 
 INSERT INTO foundry_worlds (
   id, name, relay_url, relay_client_id, key_secret_ref, is_primary, status

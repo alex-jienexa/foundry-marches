@@ -116,3 +116,21 @@ func TestDecodeRequestAcceptsEmbeddedIdentityFields(t *testing.T) {
 		t.Fatalf("decoded request = %+v, identity fields were not preserved", decoded)
 	}
 }
+
+func TestAssignableRole(t *testing.T) {
+	for _, test := range []struct {
+		role string
+		want bool
+	}{
+		{role: "player", want: true},
+		{role: "gm", want: true},
+		{role: "owner", want: false},
+		{role: "admin", want: false},
+		{role: "", want: false},
+		{role: "GM", want: false},
+	} {
+		if got := assignableRole(test.role); got != test.want {
+			t.Errorf("assignableRole(%q) = %v, want %v", test.role, got, test.want)
+		}
+	}
+}

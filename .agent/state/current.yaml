@@ -1,42 +1,58 @@
 schema_version: '1.0'
-project_status: in_progress
+project_status: active
 health: at_risk
-updated_at: '2026-11-18'
-current_focus: Discord bot-only identity/RBAC and confirmed Foundry Actor linking; next verification, approval and ownership flow
-active_task: TASK-004
-active_branch: feat/task-004-character-linking
-last_checkpoint: '2026-11-18: Discord Gateway bot, internal bot API, hybrid RBAC, migration, transactional role/audit writes and confirmed Actor linking committed; runtime verification pending'
-last_verified_commit: 618bf862dd070e3688709cc319cf55b042e96df0
+updated_at: '2026-11-29T17:30:00+03:00'
+current_focus: joint TASK-003 + TASK-014 hardening — RBAC revocation, least-privilege DB grants, backup/restore and Production monitoring
+active_task: TASK-003+TASK-014
+active_branch: feat/conventional-commits
+last_checkpoint: '2026-11-29: TASK-003/TASK-014 CI passed on 7045e57f; Production host verification remains pending'
+last_verified_commit: 8a69f78fb2a1bafe44fb8203a3a5e82656a0d5eb
 open_blockers:
-- Отсутствует исходное ТЗ v1.0 и два дополнения; не реконструировать требования по догадкам
-- Новые Discord Go packages/бот/API ещё не прошли локальный gofmt, go test, go vet и Docker build
-- Migration 0002_discord_bot_auth.sql ещё не применена к существующей БД
-- Bot token, Application ID, Guild ID и service token ещё не настроены в production .env
-- Наличие application character Андрея нужно проверить через /characters до link test
-- Не получены Campaign Codex JSON exports и образцы Obsidian; WebDAV ETag/If-Match не проверен
-- Не проверены Relay SSE, headless GM session и usage/quota
-- GitHub Actions workflow существует, но удалённый run для текущей ветки ещё не подтверждён
+- Игровая обратная связь после Production запуска ещё не собрана
+- Регулярное резервное копирование и тестовое восстановление Production ещё не подтверждены; systemd timer template added but not enabled
+- Нужно запустить production-health-report.sh на сервере и наблюдать RAM/OOM, диск и логи небольшого Production сервера
+- WebDAV ETag/If-Match и Campaign Codex exports остаются в TASK-007; прикладная маршрутизация отдельных SSE hook types остаётся в TASK-021
+- Полный acceptance этапов 1 и 2 не закрыт: Production backup/restore execution, full RBAC/audit authorization matrix, approval/ownership lifecycle, slot limits, NPC lifecycle и durable sync job/retry требуют продолжения
+- Read-only Foundry Item search и NPC Discord webhook flow ещё не реализованы
+- GM Item add/remove exception описан, но не реализован; Relay write credential не следует включать до отдельной security review
+- GitHub Actions Release/release notes ещё не реализованы; текущая линия v0.2beta, целевая версия v0.3.0
+- Автоматический Production CD заблокирован до TASK-014, TASK-018 и отдельного подтверждения владельца
 next_actions:
-- Запустить gofmt, go test ./..., go vet ./... и Docker build для API и bot
-- Проверить Compose config, применить migration 0002 к существующей БД без удаления volume
-- Создать Discord application/bot, настроить IDs/secrets и запустить discord-bot service по docs/integrations/discord-bot.md
-- Проверить /register, owner bootstrap, role grant/map и Actor link flow на Андрее
-- Затем реализовать approval/review, ownership confirmation, limits/NPC и устойчивый sync lifecycle
-- Продолжить незавершённые проверки этапа 0 и этапа 1 без изменения production/Foundry данных без отдельного разрешения
-- CI: после открытия PR владельцем проверить фактический GitHub Actions run; CD пока не проектировать в коде до отдельного одобрения
+- На Production после свежего проверенного backup применить migration 0005; сначала проверить наличие существующего cron/systemd расписания
+- Настроить off-host backup copy, выполнить restore rehearsal именно из Production backup и запустить production-health-report.sh
+- Собрать игровую обратную связь и зафиксировать проблемы
+- Завершить authorization/audit test matrix для TASK-003
+- Реализовать TASK-005 / этап 3: полный lifecycle приключений, заявок и очереди
+- Реализовать TASK-006 / этап 4: app-owned rewards, currency ledger, shops и treasure budgets
+- Выполнить TASK-015: read-only поиск Actor/Compendium Items через Relay
+- Выполнить TASK-016: GM-only NPC Discord webhooks с allow-list каналов, аудитом и защищёнными credentials
+- Продолжить TASK-004: approval/ownership, slot limits, NPC lifecycle, sync retry/recovery
+- Реализовать TASK-017: GitHub Actions Release, SemVer validation и Conventional Commit release notes
+- Реализовать TASK-020: профилактическое управление idle HTTP connections Bot → API
+- Реализовать TASK-021: read-only Foundry Chat и dice result delivery в Discord с раздельными hook handlers
+- После stabilization пройти TASK-018: сервер, immutable image deployment, health checks и rollback; CD не включать до owner approval
+- После read-only Item search спроектировать/реализовать TASK-019: единственный разрешённый GM add/remove Item flow
+- Продолжить полные этапы 0-11, сохраняя acceptance criteria с учётом ADR-0003
 recent_changes:
-- Успешно синхронизирован мир Foundry после синхронизации мира вслед за обновлением PF2e: обнаружено и сохранено 11 Actor snapshots
-- Все 11 записей имеют внутренний world_id UUID 00000000-0000-4000-8000-000000000001 и character_id NULL; snapshot_only ожидаем до явной привязки
-- Foundry REST Relay 3.4.1 deployed, Pairing подтверждён; интеграция read-only
-- Docker Compose PostgreSQL 18 Alpine и API запущены; GET /healthz вернул HTTP 200
-- Backend содержит Relay adapter, PF2e DTO/decoder/calculator, sync service, persistence repository, PostgreSQL integration tests, FoundryRepository.LinkActor и Discord-only internal auth/RBAC/link API (новые компоненты ещё не проверены запуском)
-- Добавлен отдельный Discord Gateway bot с регистрацией, role grant/map, списком Actor/characters и confirmation button
-- Добавлена migration 0002_discord_bot_auth.sql, Dockerfile.bot, Compose service discord-bot и инструкция docs/integrations/discord-bot.md
-- CI workflow содержит documentation, PostgreSQL 15/16 database и backend jobs; фактический удалённый run для этой ветки не наблюдался
-- Документация runtime, roadmap, milestones, open questions, tasks и PAD обновлена в этой ветке
+- Production deployed в /opt/foundry-marches как изолированный Compose project foundry-marches-prod
+- Production использует отдельные API/Bot/PostgreSQL containers, отдельную БД/volume/network; API опубликован только на 127.0.0.1:8081
+- Production images опубликованы в GHCR с SHA tag sha-8a69f78
+- Discord bot подключён к production guild; владелец подтвердил работоспособность
+- /integration-status подтвердил PostgreSQL, Foundry Relay и Foundry; найдено 18 Actor
+- Foundry background sync включена с интервалом 5 минут
+- GET /livez и GET /readyz вернули HTTP 200 ok
+- Conventional Commits policy обязательна; Release automation и CD не включены
+- TASK-003/TASK-014: role revoke/unmap, runtime DB privilege hardening migration 0005, backup restore rehearsal, host health report and systemd timer templates added; CI green on 7045e57f, Production host verification pending
+- TASK-002 закрыта; TASK-003 и TASK-004 остаются in_progress
+- TASK-020 добавлена как некритичное профилактическое улучшение после единичного EOF; production hotfix не требуется
+- Требования v0.3.0: docs/development/v0.3-requirements.md
+- ADR-0003 принят: Foundry — источник истины; Relay read-only, кроме узкого GM Item add/remove
+- TASK-014–TASK-021 добавлены; roadmap, milestones, task index и требования обновлены
 risks:
-- Этапы 0, 1 и 2 частично выполнены, но ни один не закрыт целиком
-- Foundry sync token и Discord bot service token должны оставаться разными секретами; новые Discord components ещё не прошли runtime verification
-- Синхронизация синхронная; job queue/retry и production observability не завершены
-- Нельзя выполнять destructive DB operations или удалять postgres_data volume
-- Нельзя изменять Foundry Actor; XP write остаётся вне текущей read-only модели
+- Production сервер ограничен примерно 1.9 GiB RAM и 19 GiB root disk; контролировать OOM и свободное место
+- Backup/restore/health scripts and systemd unit templates are in deployment bundle; CI isolated restore rehearsal passed, but no Production timer enabled, no off-host replication confirmed, and no restore from a Production archive completed
+- Не трогать существующие jienexyz services/volumes, Caddy, Redis, catalog-container и rosochkinsad.ru
+- Секреты Production не копировать в Git, чат или документацию
+- Не выполнять destructive DB operations и не удалять PostgreSQL volumes
+- Relay read credentials должны оставаться read-only; write credential не выдавать общему приложению/игрокам
+- Foundry write разрешён только для GM Item add/remove по ADR-0003 и TASK-019; все остальные Actor writes запрещены

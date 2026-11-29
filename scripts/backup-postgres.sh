@@ -18,6 +18,7 @@ fi
 
 umask 077
 mkdir -p "$BACKUP_DIR"
+chmod 700 "$BACKUP_DIR"
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 backup_file="$BACKUP_DIR/foundry_marches_$stamp.dump"
 partial_file="$backup_file.partial"
@@ -34,9 +35,11 @@ if [[ ! -s "$partial_file" ]]; then
   exit 1
 fi
 
-cat "$partial_file" | "${compose[@]}" exec -T postgres pg_restore --list >/dev/null
+"${compose[@]}" exec -T postgres pg_restore --list < "$partial_file" >/dev/null
 mv "$partial_file" "$backup_file"
-sha256sum "$backup_file" > "$checksum_file"
+(cd "$BACKUP_DIR" && sha256sum "$(basename "$backup_file")" > "$(basename "$checksum_file")")
+chmod 600 "$backup_file" "$checksum_file"
+(cd "$BACKUP_DIR" && sha256sum --check "$(basename "$checksum_file")")
 trap - EXIT
 
 find "$BACKUP_DIR" -maxdepth 1 -type f -name 'foundry_marches_*.dump' -mtime "+$RETENTION_DAYS" -print -delete |

@@ -70,10 +70,27 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f tests/database/schema_tests.sql
       - name: Run 9 concurrency checks
         run: bash tests/database/schema_race_tests.sh
-      - name: Install Foundry sync run-history migration
+      - name: Apply incremental migrations on a fresh baseline
         run: |
           psql -X -v ON_ERROR_STOP=1 -c "CREATE ROLE foundry_api NOLOGIN"
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0002_discord_bot_auth.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0003_discord_character_self_connect.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0004_foundry_sync_runs.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0005_runtime_privilege_hardening.sql
+      - name: Verify migrations are safe to re-run
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0002_discord_bot_auth.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0003_discord_character_self_connect.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0004_foundry_sync_runs.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0005_runtime_privilege_hardening.sql
+      - name: Verify runtime database role and append-only audit boundary
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/database/operations_tests.sql
+      - name: Rehearse custom-format backup restore in isolated PostgreSQL 18
+        if: matrix.postgres == '18'
+        run: |
+          pg_dump -Fc -h localhost -U postgres -d foundry_marches_test > /tmp/foundry-marches-ci.dump
+          (cd /tmp && sha256sum foundry-marches-ci.dump > foundry-marches-ci.dump.sha256)
+          bash scripts/verify-backup-restore.sh /tmp/foundry-marches-ci.dump
       - uses: actions/setup-go@v5
         with:
           go-version: '1.23.x'
@@ -114,6 +131,20 @@ jobs:
       - name: Run Go vet
         working-directory: src/backend
         run: go vet ./...
+
+  operations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate operational shell scripts
+        run: |
+          bash -n scripts/backup-postgres.sh
+          bash -n scripts/verify-backup-restore.sh
+          bash -n scripts/production-health-report.sh
+      - name: Install ShellCheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - name: Lint operational shell scripts
+        run: shellcheck -S warning scripts/backup-postgres.sh scripts/verify-backup-restore.sh scripts/production-health-report.sh
 
   compose:
     runs-on: ubuntu-latest
