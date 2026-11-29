@@ -134,3 +134,16 @@ func TestAssignableRole(t *testing.T) {
 		}
 	}
 }
+
+func TestDecodeCharacterReviewRequest(t *testing.T) {
+	req := httptest.NewRequest(http.MethodPost, CharacterReviewPath, strings.NewReader(`{"guild_id":"guild-1","discord_user_id":"gm-1","discord_role_ids":["gm-role"],"action_id":"action-1","decision":"approve"}`))
+	rec := httptest.NewRecorder()
+	var decoded characterReviewRequest
+	if !decodeRequest(rec, req, &decoded) {
+		t.Fatalf("decodeRequest rejected character review payload: %s", rec.Body.String())
+	}
+	if decoded.GuildID != "guild-1" || decoded.DiscordUserID != "gm-1" ||
+		decoded.ActionID != "action-1" || decoded.Decision != "approve" {
+		t.Fatalf("decoded review request = %+v", decoded)
+	}
+}
