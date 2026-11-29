@@ -40,7 +40,7 @@ Copy `TASK_TEMPLATE.md` for new work. Use `created_at`, `updated_at`, `depends_o
 | 9. Фракции | [TASK-011](TASK-011.md) | backlog | TASK-010 |
 | 10. Торговое предприятие | [TASK-012](TASK-012.md) | backlog | TASK-011 |
 | 11. Расширенное | [TASK-013](TASK-013.md) | backlog | TASK-012 |
-| Production stabilization | [TASK-014](TASK-014-production-stabilization.md) | ready | TASK-003 |
+| Production stabilization | [TASK-014](TASK-014-production-stabilization.md) | in_progress | TASK-003 |
 | Foundry Item search (read-only) | [TASK-015](TASK-015-foundry-item-search.md) | ready | TASK-002, TASK-004 |
 | NPC Discord webhooks | [TASK-016](TASK-016-npc-discord-webhooks.md) | ready | TASK-003 |
 | GitHub Actions Release | [TASK-017](TASK-017-release-automation.md) | backlog | TASK-003 |
