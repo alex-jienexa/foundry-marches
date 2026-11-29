@@ -1,18 +1,18 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-11-29T18:45:00+03:00'
+updated_at: '2026-11-30T00:00:00+03:00'
 current_focus: TASK-014 Production recovery proof and TASK-003/004 character/RBAC hardening
 active_task: TASK-003+TASK-004+TASK-014
 active_branch: feat/v0.3
-last_checkpoint: '2026-11-29: русскоязычные commit/release правила, release generator, backup Compose target fix and GM character review flow added; branch tests and Production host acceptance remain pending'
-last_verified_commit: e5c3747bb596714d62c7f344b0d5fc9c76ca1734
+last_checkpoint: '2026-11-30: исправлены GM undo, lock order Character → Actor и stale Discord undo button; PostgreSQL 15/16/18 CI и Go проверки пройдены, ручная DEV-приёмка ожидает владельца'
+last_verified_commit: dfb8bf1e706aa15cbf52821ef73402d1d0610d74
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
 - Restore из реального Production backup и запуск production-health-report.sh на сервере ещё не выполнены
 - Полная RBAC authorization matrix и audit coverage для привилегированных маршрутов ещё не закрыты
-- Новый GM review/NPC lifecycle flows и migrations 0006–0007 требуют Go/DB/Discord integration tests и проверки в dev guild
+- GM review/NPC lifecycle и character-connect/undo прошли CI; ручная DEV Discord/Foundry приёмка ещё не выполнена
 - NPC lifecycle реализован в коде feat/v0.3, но требует CI/DB/Discord dev verification
 - End-to-end outage/partial-failure acceptance matrix для sync ещё нужно проверить в dev; runner уже хранит статусы/interrupted runs, повторяет временные Relay ошибки и идемпотентно обновляет snapshots
 - TASK-005 adventures and TASK-006 economy remain unimplemented
@@ -20,8 +20,8 @@ open_blockers:
 - GM Item add/remove exception is not implemented; do not enable Relay write credentials before security review and owner approval
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
-- Pull feat/v0.3 locally and run gofmt, go test ./..., go vet ./..., Python release-generator tests, database migrations 0002–0006 and operations_tests.sql on disposable PostgreSQL
-- Exercise player character-connect, GM approve/reject, idempotent repeated decisions, unauthorized player rejection and GM undo in dev Discord guild
+- Выполнить ручную DEV-приёмку character-connect: approve/reject, повторное подключение, undo, старая Discord-карточка и запреты по заявкам/экспедициям
+- Проверить migration 0009 на существующей DEV БД после резервной копии; Production не менять до отдельного одобрения релиза
 - Review migration 0006 upgrade path on existing disposable database; do not apply it to Production before the v0.2.2 deployment is approved
 - On Production, inspect existing cron/systemd backup schedule; enable supplied timer only if no equivalent schedule exists
 - Configure and verify off-host backup replication; restore a real Production archive in an isolated environment; run production-health-report.sh and inspect RAM/OOM/disk
@@ -35,6 +35,10 @@ next_actions:
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - Implement TASK-019 GM-only Foundry Item add/remove only after separate security review
 recent_changes:
+- Исправлен GM undo: миграция 0009 даёт узкое transaction-local исключение active → draft; ошибки open signups/expedition различаются, прочие SQL ошибки не маскируются
+- UnlinkActor переведён на lock order Character → Actor; добавлены PostgreSQL race tests повторного подключения и idempotent GM review без deadlock/дублирования текущей заявки
+- Исправлен stale Discord undo button: уже отклонённые и уже отменённые карточки очищают компоненты; добавлены unit tests
+- CI на commit dfb8bf1 прошёл: Go format/tests/vet, документация, Compose, migrations и PostgreSQL 15/16/18
 - Production v0.2.1 deployed with API and Discord bot image sha-e5c3747; API and PostgreSQL healthy, bot running
 - Production PostgreSQL backup foundry_marches_20261129T133530Z.dump was checksum-verified and recognized by pg_restore --list
 - Production migrations 0002–0005 were applied; runtime privileges verified
@@ -49,8 +53,8 @@ recent_changes:
 risks:
 - Production server has about 1.9 GiB RAM and 19 GiB root disk; monitor OOM and available disk
 - Production backup schedule, off-host copy, restore from a Production archive and on-host health report remain unverified
-- Branch Go/DB/Discord integration tests and CI have not yet been confirmed after latest edits
-- Migration 0006 must be applied before deploying code that reads/writes review_decision; do not deploy code before its migration
+- Ручная DEV Discord/Foundry приёмка character-connect/undo не выполнена; CI не заменяет проверку реального Discord UI
+- Migrations 0006 и 0009 должны быть применены до развёртывания кода, который использует review_decision и специальный GM undo context; Production deployment не одобрено
 - Do not touch existing jienexyz services/volumes, Caddy, Redis, catalog-container or rosochkinsad.ru
 - Never copy Production secrets into Git, chat or documentation
 - Do not run destructive DB operations or remove PostgreSQL volumes

@@ -122,3 +122,16 @@ Pending human/host verification:
 - Добавлена migration `0006_character_review.sql`; UPDATE права `foundry_api` на `character_link_actions` ограничены lifecycle/review колонками. Compose init и CI sequence обновлены.
 - Документация Discord/operations и task records обновлены. Последние изменения ветки ещё не подтверждены CI или локальным Go/PostgreSQL/Discord dev run. Не развёртывать в Production.
 - Production TASK-014 ещё требует проверки расписания, включения timer только при необходимости, off-host copy, restore из реального Production backup и health report.
+
+
+## GM character-connect undo и конкурентность — 2026-11-30
+
+Ветка `feat/v0.3`, проверенный кодовый commit `dfb8bf1e706aa15cbf52821ef73402d1d0610d74` (CI run [46317521025](https://github.com/alex-jienexa/foundry-marches/actions/runs/46317521025), success).
+
+- Migration `0009_character_connect_undo_transition.sql` разрешает `character: active → draft` только если транзакция установила `app.character_link_undo=on` и точный audit reason GM undo. Общий `state_transitions` baseline не расширялся и остаётся неизменным.
+- `undoCharacterConnect` устанавливает transaction-local undo context. PostgreSQL ошибки open signups и active expedition возвращают отдельные HTTP 409; прочие ошибки логируются с SQLSTATE и возвращают HTTP 500 вместо ложного сообщения об активной заявке/экспедиции.
+- `UnlinkActor` теперь блокирует Character, затем Foundry Actor и перепроверяет связь после получения второй блокировки.
+- Старые Discord-карточки с undo после rejection получают `already_rejected`; бот удаляет устаревшие компоненты. Кнопки также удаляются для `already_undone`. Добавлены unit tests.
+- `tests/database/character_connect_race_tests.sh` выполняет реальные параллельные psql-сессии после миграций 0002–0009: проверяет ограниченный переход, конкуренцию reconnect с idempotent GM review, повторное подключение и отсутствие повторной активной заявки/связи/deadlock. CI прогоняет это на PostgreSQL 15, 16 и 18.
+- CI success: backend gofmt/go test/go vet, docs integrity/generated projections, Compose, SQL baseline checks, migrations/re-run, database race tests, persistence/sync integration tests; backup restore rehearsal на PG18 также прошёл.
+- Ручная DEV guild / Foundry приёмка ещё не выполнена. Не развёртывать в Production до ручной DEV проверки и отдельного решения владельца. Порядок ручной приёмки описан в `docs/verification.md`.

@@ -20,3 +20,16 @@ bash tests/database/schema_race_tests.sh
 Успех: `passed 166 / 166`, `all race checks passed`, у всех команд код 0. Исходный race-скрипт использует `ON_ERROR_STOP=0` для ожидаемых отказов и не везде немедленно прерывается при ошибке fixture; CI обязан запускать его только после успешных DDL и функциональных тестов. Это не исчерпывающая верификация всех возможных гонок.
 
 [Матрица CI](../../.github/workflows/ci.yml) повторяет прогон на PG15 и PG16. [Результаты выполненной локальной проверки](../../docs/verification.md).
+
+
+## GM character-connect и undo: конкурентные PostgreSQL проверки
+
+После применения baseline и последовательных миграций 0002–0009 на отдельной тестовой БД с именем, оканчивающимся на `_test`, запустите:
+
+```bash
+bash tests/database/character_connect_race_tests.sh
+```
+
+Скрипт использует параллельные PostgreSQL-сессии. Он проверяет, что обычный переход `active → draft` запрещён, а GM undo разрешён только с обоими transaction-local параметрами; что reconnect не конфликтует с idempotent GM review; что две одновременные попытки не создают второй character row, второй текущий action или вторую Actor link; и что счётчик PostgreSQL deadlocks не увеличивается. Старые отклонённые записи `character_link_actions` сохраняются как история; проверяется уникальность текущего action с `review_decision IS NULL`, а не удаление истории.
+
+CI выполняет baseline checks и этот сценарий на PostgreSQL 15, 16 и 18. Скрипт проверяет DB lock choreography, но не заменяет ручную проверку Discord UI и полного HTTP flow в DEV guild.
