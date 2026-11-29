@@ -65,6 +65,5 @@ GRANT INSERT (character_id, foundry_item_id, name, quantity, state)
   ON inventory_items TO foundry_api;
 GRANT UPDATE (name, quantity, state) ON inventory_items TO foundry_api;
 GRANT DELETE ON inventory_items TO foundry_api;
-GRANT UPDATE (character_id, linked_at, owner_confirmed_at, updated_at) ON foundry_actors TO foundry_api;
 GRANT INSERT ON character_transfers TO foundry_api;
 GRANT INSERT ON character_status_history TO foundry_api;
