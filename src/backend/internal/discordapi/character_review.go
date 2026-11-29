@@ -132,13 +132,6 @@ SELECT set_config('app.user_id', $1, true),
 		return
 	}
 	if _, err = tx.ExecContext(r.Context(), `
-INSERT INTO character_status_history (character_id, from_status, to_status, changed_by, reason)
-VALUES ($1, 'pending_approval', $2, $3, $4)
-`, characterID, nextStatus, reviewerID, reason); err != nil {
-		writeError(w, http.StatusInternalServerError, "could not write character status history")
-		return
-	}
-	if _, err = tx.ExecContext(r.Context(), `
 INSERT INTO audit_log (actor_user_id, actor_kind, action, entity_type, entity_id, old_value, new_value)
 VALUES ($1, 'user', $2, 'character', $3,
         jsonb_build_object('status', 'pending_approval', 'actor_uuid', $4::text),
