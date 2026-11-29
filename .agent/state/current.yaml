@@ -47,7 +47,7 @@ recent_changes:
 - TASK-020 добавлена как некритичное профилактическое улучшение после единичного EOF; production hotfix не требуется
 - Требования v0.3.0: docs/development/v0.3-requirements.md
 - ADR-0003 принят: Foundry — источник истины; Relay read-only, кроме узкого GM Item add/remove
-- TASK-014–TASK-019 добавлены; roadmap, milestones, task index и требования обновлены
+- TASK-014–TASK-021 добавлены; roadmap, milestones, task index и требования обновлены
 risks:
 - Production сервер ограничен примерно 1.9 GiB RAM и 19 GiB root disk; контролировать OOM и свободное место
 - Backup/restore/health scripts and systemd unit templates are in deployment bundle; CI isolated restore rehearsal passed, but no Production timer enabled, no off-host replication confirmed, and no restore from a Production archive completed
