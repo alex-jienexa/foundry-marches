@@ -43,7 +43,7 @@
 - Фоновая Foundry sync включена с интервалом 5 минут.
 - `GET /livez` и `GET /readyz` вернули HTTP 200 `ok`.
 - Владелец подтвердил работоспособность бота; пользовательская обратная связь ещё ожидается.
-- Backup script включён в deployment bundle, но успешный backup/restore drill ещё не подтверждён.
+- Backup script, isolated restore rehearsal, host health report and systemd timer templates added to deployment bundle; no host schedule enabled and no successful restore drill claimed yet.
 
 ### Изоляция и безопасность
 
@@ -53,9 +53,11 @@
 
 ## Актуальные задачи
 
+**Совместный активный фокус: TASK-003 + TASK-014.** Они выполняются как единый operational hardening workstream, сохраняя раздельные acceptance criteria.
+
 Индекс: [tasks](../tasks/README.md); дорожная карта: [roadmap](../../docs/development/roadmap.md).
 
-1. **TASK-014 — Production stabilization:** feedback, backup schedule, isolated restore drill, RAM/OOM/disk/log monitoring.
+1. **TASK-003 + TASK-014 — foundation and Production operations:** review CI result; deploy migration 0005 only after backup; verify current backup schedule; copy backup off-host; run isolated restore rehearsal if disk allows; execute health report; complete RBAC/audit route matrix.
 2. **TASK-005 — Adventures / stage 3:** full adventure lifecycle, applications, capacity and waitlist.
 3. **TASK-006 — Rewards & economy / stage 4:** app-owned ledger, rewards, shops, treasure budgets and safe fulfillment.
 4. **TASK-015 — Foundry Item search:** read-only Actor/Compendium search.
@@ -92,3 +94,19 @@ Continue full product stages 3–11; vertical tasks do not replace stage accepta
 ## EOF observation — 2026-11-29
 
 Bot → API integration-status вернул EOF один раз около 14:00 local time; за следующие 25 минут ошибка не повторилась и приложение продолжало работать. Не считать блокирующим production bug и не выполнять hotfix/restart. Возможное совпадение Bot health interval 60s и API IdleTimeout 60s остаётся гипотезой. Профилактика вынесена в TASK-020 для v0.3.
+
+## TASK-003 + TASK-014 implementation — 2026-11-29
+
+Repository-only changes in feat/conventional-commits:
+- Added audited /role-revoke and /role-unmap Discord commands; server-side settings.manage check and role allow-list permit only player/gm.
+- Added migration 0005_runtime_privilege_hardening.sql to remove legacy broad DML grants from foundry_api while retaining narrow column-level character/Foundry link writes and append-only audit access. Fresh Compose bootstrap also no longer grants broad DML.
+- Added SQL privilege-boundary assertions and CI migration/re-run checks.
+- Hardened backup artifact permissions/checksum; added isolated disposable PostgreSQL restore rehearsal, disk-space guard, host resource/container/API/OOM report and systemd backup service/timer templates.
+- Deployment bundle now includes the new migration, scripts and unit files; production runbook documents installation and verification.
+
+Pending human/host verification:
+- GitHub Actions CI is running for latest branch commits; do not assume pass until final run is green.
+- Apply migration 0005 to existing Production DB only after a fresh verified backup and approved deployment.
+- Confirm whether cron/systemd backup schedule already exists before enabling the supplied timer; configure off-host copy.
+- Run backup/restore rehearsal and health report on server after checking available disk space.
+- Complete full authorization and audit test matrix; TASK-003 and TASK-014 remain in_progress.
