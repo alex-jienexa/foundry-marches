@@ -234,11 +234,11 @@ The following repository changes are present on `feat/v0.3`. They are implementa
 
 ## Code-review finding — lock order
 
-The current self-connect path locks the `foundry_actors` row first (`FOR UPDATE`) and then may lock a reusable `characters` row (`FOR UPDATE OF c`). The GM undo path locks the `characters` row first and then the `foundry_actors` row. This is an inconsistent lock order and can produce a PostgreSQL deadlock when reconnect and undo overlap for the same Actor/character. Standardize both paths on one order (Character, then Actor) and add a concurrency regression test before treating the flow as release-ready.
+The self-connect path now discovers a reusable rejected draft without locking it, then locks the reusable `characters` row and only afterwards locks `foundry_actors`. GM undo and review likewise lock Character before Actor. The review handler uses separate `FOR UPDATE` statements rather than a multi-table lock whose acquisition order could depend on the query plan. A source-level regression test asserts this ordering in all three handlers. A live concurrent PostgreSQL stress test remains part of DEV acceptance.
 
 ## Rejected-action boundary
 
-A rejected action remains recorded with `state = 'linked'` and `review_decision = 'rejected'` so it can be found for draft reuse, even though its Actor is detached. The current GM undo handler expects the Actor still to be linked to the action's character, so undoing an already rejected action returns a conflict. The audit UI/interaction should avoid offering undo after rejection, or the handler must explicitly treat that action as already detached.
+A rejected action remains recorded with `state = 'linked'` and `review_decision = 'rejected'` so it can be found for draft reuse, even though its Actor is detached. The Discord bot removes the undo button when a request is rejected. For older/stale messages, the undo endpoint returns `already_rejected` without modifying the draft or a later link; the bot then removes the stale controls and explains that no further undo is needed.
 
 ## Verification still required
 
@@ -250,3 +250,16 @@ A rejected action remains recorded with `state = 'linked'` and `review_decision 
 - Verify migration `0008` is applied to the existing DEV database. Do not infer this from the migration file or CI.
 - Before any Production rollout, plan and approve migrations `0006`–`0008` in order after a fresh verified backup. No Production migration or deployment is authorized by this record.
 
+
+
+## Follow-up fix — lock order and rejected-action controls
+
+**Implementation committed to `feat/v0.3`; CI and runtime acceptance are tracked separately.**
+
+- `connectActor` now performs the reusable-draft lookup without a row lock, locks the candidate `characters` row, then locks `foundry_actors`. The reuse UPDATE checks that exactly one row was updated.
+- `reviewCharacterConnect` now locks the Character row and then the Actor row in separate statements.
+- `undoCharacterConnect` retains Character-then-Actor order and recognizes a rejected action before trying to lock the detached Actor. It returns `already_rejected` without changing state.
+- The Discord audit card removes the undo button after rejection. A stale undo button is handled safely and removed when clicked.
+- Go tests assert the lock ordering in connect, review and undo handlers, test rejected-action classification, and test that the Discord review card exposes undo only after approval.
+
+The source-level tests guard SQL statement ordering but do not replace a real concurrent PostgreSQL stress test. Run the full GitHub Actions workflow for the final commit, then exercise simultaneous reconnect/review/undo against DEV before release.
