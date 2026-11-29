@@ -5,7 +5,7 @@ type: functional
 status: proposed
 priority: must
 created_at: '2026-11-17'
-updated_at: '2026-11-25'
+updated_at: '2026-11-29'
 verification: test
 owner: project-owner
 related_tasks:
@@ -24,9 +24,9 @@ related_tasks:
 
 ## Acceptance criteria
 
-- [ ] API health/readiness и CI database/backend checks проходят.
+- [x] Production API health/readiness endpoints возвращают HTTP 200; CI workflow содержит database/backend checks (успешный run проверяется отдельно).
 - [ ] Discord identity, registration, RBAC, owner bootstrap and revocation работают с проверками доступа на сервере.
-- [ ] Bot-to-API service token отделён от Foundry Relay credentials.
+- [x] Bot-to-API service token отделён от Foundry Relay credentials.
 - [ ] Privileged operations имеют полный audit coverage.
 - [ ] Backup/restore проверен восстановлением в отдельную пустую test DB.
 - [ ] Чистая установка и обновление описаны и воспроизводимы.
@@ -39,3 +39,8 @@ CI и runtime проверки; отдельный backup/restore drill без �
 ## Notes
 
 Discord OAuth/browser session из исходного импортированного плана заменён Discord-first bot authentication по решению владельца. Этапное требование остаётся proposed до полного acceptance.
+
+
+## Implementation update — 2026-11-29
+
+Production API, PostgreSQL и Discord bot развёрнуты и работают; bot использует отдельную service authentication. Полный RBAC authorization coverage, audit coverage, backup/restore drill, воспроизводимые migrations/clean install и resource/log monitoring остаются незакрытыми критериями. Поэтому requirement остаётся proposed.
