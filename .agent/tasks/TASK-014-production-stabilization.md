@@ -1,11 +1,11 @@
 ---
 id: TASK-014
 title: Stabilize Production and prove backup recovery
-status: ready
+status: in_progress
 priority: critical
 assignee: project-owner
 created_at: '2026-11-25'
-updated_at: '2026-11-25'
+updated_at: '2026-11-29'
 estimate: null
 parent: null
 depends_on:
@@ -59,3 +59,5 @@ Production запущен в отдельном Compose project `foundry-marches
 ## Progress log
 
 - 2026-11-25 — Создана по результатам Production deployment.
+
+- 2026-11-29 — Добавлены checksum verification и права 0600/0700 в backup script; создан изолированный restore rehearsal через временный PostgreSQL 18 container без volume/port/network; создан Production health report с disk/memory/container/API/OOM checks; добавлены systemd service/timer templates и инструкции. Фактическое включение расписания, копирование off-host, запуск health report и успешный restore drill остаются pending до проверки на сервере.
