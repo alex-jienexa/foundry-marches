@@ -71,6 +71,51 @@ FOR UPDATE
 		return
 	}
 
+	expectedDecision := "approved"
+	if req.Decision == "reject" {
+		expectedDecision = "rejected"
+	}
+
+	if reviewDecision.Valid {
+		if reviewDecision.String != expectedDecision {
+			writeError(w, http.StatusConflict, "character link action was already reviewed with a different decision")
+			return
+		}
+
+		var currentStatus string
+		var currentOwnerID sql.NullString
+		err = tx.QueryRowContext(r.Context(), `
+SELECT status, owner_user_id::text
+FROM characters
+WHERE id = $1
+FOR UPDATE
+`, characterID).Scan(&currentStatus, &currentOwnerID)
+
+		if errors.Is(err, sql.ErrNoRows) {
+			writeError(w, http.StatusConflict, "character no longer exists")
+			return
+		}
+		if err != nil {
+			log.Printf("Discord character review idempotency lookup failed: %v", err)
+			writeError(w, http.StatusInternalServerError, "could not read character review state")
+			return
+		}
+		if !currentOwnerID.Valid || currentOwnerID.String != actionOwnerID {
+			writeError(w, http.StatusConflict, "character ownership changed; review is unsafe")
+			return
+		}
+
+		if err := tx.Commit(); err != nil {
+			writeError(w, http.StatusInternalServerError, "could not finish idempotent character review")
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]string{
+			"status":           "already_reviewed",
+			"character_status": currentStatus,
+		})
+		return
+	}
+
 	var currentStatus string
 	var currentOwnerID sql.NullString
 	err = tx.QueryRowContext(r.Context(), `
@@ -97,22 +142,6 @@ FOR UPDATE OF c, fa
 		return
 	}
 
-	if reviewDecision.Valid {
-		expectedDecision := "approved"
-		if req.Decision == "reject" {
-			expectedDecision = "rejected"
-		}
-		if reviewDecision.String != expectedDecision {
-			writeError(w, http.StatusConflict, "character link action was already reviewed with a different decision")
-			return
-		}
-		if err := tx.Commit(); err != nil {
-			writeError(w, http.StatusInternalServerError, "could not finish idempotent character review")
-			return
-		}
-		writeJSON(w, http.StatusOK, map[string]string{"status": "already_reviewed", "character_status": currentStatus})
-		return
-	}
 	if currentStatus != "pending_approval" {
 		writeError(w, http.StatusConflict, "character is not waiting for approval")
 		return
@@ -137,6 +166,26 @@ WHERE id = $1
 		log.Printf("Discord character review update failed: %v", err)
 		writeError(w, http.StatusInternalServerError, "could not update character status")
 		return
+	}
+	if req.Decision == "reject" {
+		result, detachErr := tx.ExecContext(r.Context(), `
+UPDATE foundry_actors
+SET character_id = NULL,
+    owner_confirmed_at = NULL
+WHERE world_id = $1
+  AND actor_uuid = $2
+  AND character_id = $3
+`, worldID, actorUUID, characterID)
+		if detachErr != nil {
+			log.Printf("Discord rejected character Foundry detach failed: %v", detachErr)
+			writeError(w, http.StatusInternalServerError, "could not release rejected Foundry actor")
+			return
+		}
+
+		if affected, rowsErr := result.RowsAffected(); rowsErr != nil || affected != 1 {
+			writeError(w, http.StatusConflict, "Foundry actor link changed while rejecting character")
+			return
+		}
 	}
 	if _, err = tx.ExecContext(r.Context(), `
 INSERT INTO audit_log (actor_user_id, actor_kind, action, entity_type, entity_id, old_value, new_value)
