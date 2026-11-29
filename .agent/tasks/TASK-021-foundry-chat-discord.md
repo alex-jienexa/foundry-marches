@@ -14,7 +14,7 @@ depends_on:
 requirement_ids: []
 files_owned:
 - src/backend/
-- src/bot/
+- src/backend/
 - tests/
 - docs/
 labels:
