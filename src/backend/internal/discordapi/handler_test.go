@@ -234,7 +234,15 @@ func TestCharacterConnectionLockOrder(t *testing.T) {
 		t.Fatalf("connectActor must lock reusable Character before Foundry Actor (character=%d actor=%d)", characterLock, actorLock)
 	}
 
-	undo := functionBody("undoCharacterConnect", "nullableStringValue")
+	undoStart := strings.Index(text, "func (h *Handler) undoCharacterConnect")
+	if undoStart < 0 {
+		t.Fatal("undoCharacterConnect function not found")
+	}
+	undoEnd := strings.Index(text[undoStart+1:], "func nullableStringValue")
+	if undoEnd < 0 {
+		t.Fatal("nullableStringValue function not found after undoCharacterConnect")
+	}
+	undo := text[undoStart : undoStart+1+undoEnd]
 	characterLock = strings.Index(undo, "SELECT owner_user_id::text, name, status FROM characters WHERE id = $1 FOR UPDATE")
 	actorLock = strings.Index(undo, "SELECT character_id::text FROM foundry_actors")
 	if characterLock < 0 || actorLock < 0 || characterLock > actorLock {
