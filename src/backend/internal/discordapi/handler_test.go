@@ -190,7 +190,6 @@ func TestDecodeCharacterLifecycleRequest(t *testing.T) {
 	}
 }
 
-
 func TestLinkActionWasRejected(t *testing.T) {
 	for _, test := range []struct {
 		name     string

@@ -814,7 +814,6 @@ func TestCharacterSkillLinesUseProficiencyNamesAndIncludeUntrained(t *testing.T)
 	}
 }
 
-
 func TestConnectReviewComponentsHideUndoAfterRejection(t *testing.T) {
 	rejected := connectReviewComponents("action-1", "reject")
 	if len(rejected) != 0 {
