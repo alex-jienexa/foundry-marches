@@ -164,6 +164,11 @@ docker compose --env-file .env.prod -p foundry-marches-prod \
   psql -X -v ON_ERROR_STOP=1 -U foundry_admin -d foundry_marches \
   < docs/database/migrations/0006_character_review.sql
 
+docker compose --env-file .env.prod -p foundry-marches-prod \
+  -f compose.yaml -f compose.production.yaml exec -T postgres \
+  psql -X -v ON_ERROR_STOP=1 -U foundry_admin -d foundry_marches \
+  < docs/database/migrations/0007_character_npc_owner_history.sql
+
 # Read-only verification of foundry_api grants and append-only audit boundary:
 docker compose --env-file .env.prod -p foundry-marches-prod \
   -f compose.yaml -f compose.production.yaml exec -T postgres \
