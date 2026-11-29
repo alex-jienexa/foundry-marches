@@ -43,6 +43,7 @@ const (
 	ConnectActorsPath     = "/api/internal/discord/characters/connect/actors"
 	ConnectActorPath      = "/api/internal/discord/characters/connect"
 	UndoConnectPath       = "/api/internal/discord/characters/connect/undo"
+	CharacterReviewPath   = "/api/internal/discord/characters/connect/review"
 	FoundrySyncPath       = "/api/internal/discord/foundry-sync"
 	IntegrationStatusPath = "/api/internal/discord/integration-status"
 	HelpStatusPath        = "/api/internal/discord/help-status"
@@ -689,7 +690,7 @@ func (b *bot) startMyCharacterLookup(s *discordgo.Session, i *discordgo.Interact
 
 func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	data := i.MessageComponentData()
-	if strings.HasPrefix(data.CustomID, "fm-link:") || strings.HasPrefix(data.CustomID, "fm-unlink-confirm:") || strings.HasPrefix(data.CustomID, "fm-connect-undo:") {
+	if strings.HasPrefix(data.CustomID, "fm-link:") || strings.HasPrefix(data.CustomID, "fm-unlink-confirm:") || strings.HasPrefix(data.CustomID, "fm-connect-undo:") || strings.HasPrefix(data.CustomID, "fm-character-review:") {
 		b.handleButton(s, i)
 		return
 	}
@@ -808,7 +809,7 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 				return
 			}
 			auditSent := b.sendConnectAudit(s, u, chosen.Name, result)
-			message := fmt.Sprintf("✅ **Персонаж привязан!**\n\n**%s** теперь связан с твоим аккаунтом и сразу занимает один из двух активных слотов.\n\nПосмотреть всех своих персонажей и свободные слоты: `/my-characters`. Карточка персонажа: `/my-character`.", result.Character.Name)
+			message := fmt.Sprintf("✅ **Заявка на персонажа отправлена мастеру.**\n\n**%s** связан с твоим аккаунтом и занимает слот до решения мастера. После одобрения персонаж станет активным. Статус можно проверить командой `/my-characters`.", result.Character.Name)
 			if !auditSent {
 				message += "\n\n⚠️ Не удалось отправить уведомление в мастер-чат. Сообщи мастеру об этой привязке."
 			}
@@ -1144,6 +1145,10 @@ func (b *bot) handleButton(s *discordgo.Session, i *discordgo.InteractionCreate)
 		b.handleConnectUndoButton(s, i)
 		return
 	}
+	if strings.HasPrefix(data.CustomID, "fm-character-review:") {
+		b.handleCharacterReviewButton(s, i)
+		return
+	}
 	if strings.HasPrefix(data.CustomID, "fm-unlink-confirm:") {
 		b.handleUnlinkButton(s, i)
 		return
@@ -1182,6 +1187,82 @@ func (b *bot) handleButton(s *discordgo.Session, i *discordgo.InteractionCreate)
 	}
 }
 
+func (b *bot) handleCharacterReviewButton(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	parts := strings.Split(i.MessageComponentData().CustomID, ":")
+	if len(parts) != 3 || (parts[1] != "approve" && parts[1] != "reject") {
+		b.reply(s, i, "Неизвестное действие проверки персонажа.", nil)
+		return
+	}
+	u := interactionUser(i)
+	if u == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return
+	}
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseDeferredChannelMessageWithSource,
+		Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral},
+	}); err != nil {
+		return
+	}
+	var result struct {
+		Status          string `json:"status"`
+		CharacterStatus string `json:"character_status"`
+	}
+	payload := struct {
+		identity
+		ActionID string `json:"action_id"`
+		Decision string `json:"decision"`
+	}{b.identity(i, u), parts[2], parts[1]}
+	if err := b.post(CharacterReviewPath, payload, &result); err != nil {
+		b.edit(s, i, "Не удалось обработать заявку: "+err.Error(), nil)
+		return
+	}
+	if i.Message != nil {
+		components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.Button{CustomID: "fm-connect-undo:" + parts[2], Label: "Отменить привязку", Style: discordgo.DangerButton},
+		}}}
+		edit := &discordgo.MessageEdit{ID: i.Message.ID, Channel: i.ChannelID, Components: &components}
+		if len(i.Message.Embeds) > 0 && i.Message.Embeds[0] != nil {
+			embed := *i.Message.Embeds[0]
+			fields := make([]*discordgo.MessageEmbedField, len(embed.Fields))
+			for n, field := range embed.Fields {
+				if field == nil {
+					continue
+				}
+				copyField := *field
+				if copyField.Name == "Статус" {
+					if parts[1] == "approve" {
+						copyField.Value = "Одобрено · активен"
+					} else {
+						copyField.Value = "Отклонено · черновик"
+					}
+				}
+				fields[n] = &copyField
+			}
+			embed.Fields = fields
+			if parts[1] == "approve" {
+				embed.Description = "Мастер одобрил заявку игрока. Персонаж активирован."
+			} else {
+				embed.Description = "Мастер отклонил заявку. Персонаж сохранён как черновик, слот освобождён."
+			}
+			embeds := []*discordgo.MessageEmbed{&embed}
+			edit.Embeds = &embeds
+		}
+		if _, editErr := s.ChannelMessageEditComplex(edit); editErr != nil {
+			log.Printf("Discord character review message update failed: %v", editErr)
+		}
+	}
+	verb := "одобрена"
+	if parts[1] == "reject" {
+		verb = "отклонена"
+	}
+	if result.Status == "already_reviewed" {
+		b.edit(s, i, "Заявка уже обработана. Текущий статус персонажа: "+characterStatusLabel(result.CharacterStatus)+".", nil)
+		return
+	}
+	b.edit(s, i, "Заявка "+verb+". Статус персонажа: "+characterStatusLabel(result.CharacterStatus)+".", nil)
+}
+
 func unlinkConfirmationComponents(key string) []discordgo.MessageComponent {
 	return []discordgo.MessageComponent{
 		discordgo.ActionsRow{Components: []discordgo.MessageComponent{
@@ -1196,18 +1277,20 @@ func (b *bot) sendConnectAudit(s *discordgo.Session, player *discordgo.User, act
 		return false
 	}
 	embed := &discordgo.MessageEmbed{
-		Title:       "Новая привязка персонажа",
-		Description: fmt.Sprintf("Игрок <@%s> самостоятельно привязал персонажа из Foundry. Если мастер против этой привязки, её можно отменить кнопкой ниже.", player.ID),
+		Title:       "Новая заявка на персонажа",
+		Description: fmt.Sprintf("Игрок <@%s> выбрал персонажа из Foundry. Проверь заявку и одобри или отклони её. Отмена привязки доступна отдельно.", player.ID),
 		Color:       0xFEE75C,
 		Fields: []*discordgo.MessageEmbedField{
 			{Name: "Персонаж", Value: result.Character.Name, Inline: true},
 			{Name: "Foundry Actor", Value: actorName, Inline: true},
-			{Name: "Статус", Value: "Активен · занимает слот", Inline: true},
+			{Name: "Статус", Value: "Ожидает одобрения · слот зарезервирован", Inline: true},
 		},
 		Footer:    &discordgo.MessageEmbedFooter{Text: "Действие сохраняется в журнале; отмена не удаляет историю"},
 		Timestamp: time.Now().UTC().Format(time.RFC3339),
 	}
 	components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{CustomID: "fm-character-review:approve:" + result.ActionID, Label: "Одобрить", Style: discordgo.SuccessButton},
+		discordgo.Button{CustomID: "fm-character-review:reject:" + result.ActionID, Label: "Отклонить", Style: discordgo.SecondaryButton},
 		discordgo.Button{CustomID: "fm-connect-undo:" + result.ActionID, Label: "Отменить привязку", Style: discordgo.DangerButton},
 	}}}
 	if _, err := s.ChannelMessageSendComplex(b.adminChannelID, &discordgo.MessageSend{Embeds: []*discordgo.MessageEmbed{embed}, Components: components}); err != nil {
