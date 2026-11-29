@@ -1,28 +1,32 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-11-25T18:00:00+03:00'
-current_focus: enforce Foundry as authoritative read-only source; stabilize Production; implement item search and NPC Discord webhooks
+updated_at: '2026-11-29T17:00:00+03:00'
+current_focus: v0.3 delivery — adventures, rewards/economy, Foundry-to-Discord read-only features and release automation
 active_task: null
 active_branch: feat/conventional-commits
-last_checkpoint: '2026-11-25: Production deployed and smoke-checked; ADR-0003 establishes Foundry authority and read-only Relay with GM-only Item add/remove as the sole write exception'
-last_verified_commit: 8a69f78fb2a1bafe44fb8203a3a5e82656a0d5eb
+last_checkpoint: '2026-11-29: TASK-002 / stage 0 verified and closed; Production scopes, SSE hooks, Headless watchdog and Relay limits confirmed; v0.3 requirements documented'
+last_verified_commit: 9c08d96b92744bb5f418def927eb3f96b9988745
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Регулярное резервное копирование и тестовое восстановление Production ещё не подтверждены
 - Нужно наблюдать RAM/OOM, диск и логи небольшого Production сервера
-- WebDAV ETag/If-Match, Campaign Codex exports, Relay SSE/headless session и usage/quota остаются незавершёнными частями этапа 0
-- Полный acceptance этапов 1 и 2 не закрыт; approval/ownership lifecycle, slot limits, NPC lifecycle и sync job/retry требуют продолжения
+- WebDAV ETag/If-Match и Campaign Codex exports остаются в TASK-007; прикладная маршрутизация отдельных SSE hook types остаётся в TASK-021
+- Полный acceptance этапов 1 и 2 не закрыт: backup/restore, полный RBAC/audit, approval/ownership lifecycle, slot limits, NPC lifecycle и durable sync job/retry требуют продолжения
 - Read-only Foundry Item search и NPC Discord webhook flow ещё не реализованы
 - GM Item add/remove exception описан, но не реализован; Relay write credential не следует включать до отдельной security review
-- GitHub Actions Release/release notes ещё не реализованы; первый релиз запланирован как v0.2.0-beta
+- GitHub Actions Release/release notes ещё не реализованы; текущая линия v0.2beta, целевая версия v0.3.0
 - Автоматический Production CD заблокирован до TASK-014, TASK-018 и отдельного подтверждения владельца
 next_actions:
 - Выполнить TASK-014: собрать обратную связь, проверить backup/restore в отдельной test DB и наблюдать RAM/OOM/disk/logs
+- Реализовать TASK-005 / этап 3: полный lifecycle приключений, заявок и очереди
+- Реализовать TASK-006 / этап 4: app-owned rewards, currency ledger, shops и treasure budgets
 - Выполнить TASK-015: read-only поиск Actor/Compendium Items через Relay
 - Выполнить TASK-016: GM-only NPC Discord webhooks с allow-list каналов, аудитом и защищёнными credentials
 - Продолжить TASK-004: approval/ownership, slot limits, NPC lifecycle, sync retry/recovery
-- Подготовить TASK-017: GitHub Actions Release, Conventional Commit release notes и prerelease v0.2.0-beta
+- Реализовать TASK-017: GitHub Actions Release, SemVer validation и Conventional Commit release notes
+- Реализовать TASK-020: профилактическое управление idle HTTP connections Bot → API
+- Реализовать TASK-021: read-only Foundry Chat и dice result delivery в Discord с раздельными hook handlers
 - После stabilization пройти TASK-018: сервер, immutable image deployment, health checks и rollback; CD не включать до owner approval
 - После read-only Item search спроектировать/реализовать TASK-019: единственный разрешённый GM add/remove Item flow
 - Продолжить полные этапы 0-11, сохраняя acceptance criteria с учётом ADR-0003
@@ -35,6 +39,9 @@ recent_changes:
 - Foundry background sync включена с интервалом 5 минут
 - GET /livez и GET /readyz вернули HTTP 200 ok
 - Conventional Commits policy обязательна; Release automation и CD не включены
+- TASK-002 закрыта; TASK-003 и TASK-004 остаются in_progress
+- TASK-020 добавлена как некритичное профилактическое улучшение после единичного EOF; production hotfix не требуется
+- Требования v0.3.0: docs/development/v0.3-requirements.md
 - ADR-0003 принят: Foundry — источник истины; Relay read-only, кроме узкого GM Item add/remove
 - TASK-014–TASK-019 добавлены; roadmap, milestones, task index и требования обновлены
 risks:
