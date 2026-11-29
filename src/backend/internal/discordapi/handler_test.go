@@ -154,7 +154,7 @@ func TestServiceTokenMiddlewareProtectsEveryInternalRoute(t *testing.T) {
 		PreviewPath, LinkPath, UnlinkPath, GrantRolePath, MapRolePath,
 		RevokeRolePath, UnmapRolePath, DraftCharacterPath, CharacterSearchPath,
 		CharacterDetailPath, MyCharactersPath, ConnectActorsPath, ConnectActorPath,
-		UndoConnectPath, CharacterReviewPath, HelpStatusPath, FoundrySyncPath,
+		UndoConnectPath, CharacterReviewPath, CharacterLifecyclePath, HelpStatusPath, FoundrySyncPath,
 	}
 	const token = "a-very-long-test-service-token-value-123456"
 	for _, path := range paths {
