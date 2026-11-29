@@ -182,3 +182,33 @@ All jobs passed:
 - Custom-format backup creation from an ephemeral CI DB, SHA-256 verification, restore into isolated PostgreSQL 18 and required-table validation.
 
 This CI result does not represent a Production deployment or Production-data restore. The Production host schedule, off-host backup replication, actual Production archive restore and host resource report remain pending.
+
+---
+
+# TASK-003 / TASK-004 implementation update — 2026-11-29
+
+The following repository changes are present on `feat/v0.3`. They are implementation notes, not a claim that the latest branch has passed CI or local integration tests.
+
+## Character self-connect review
+
+- Player self-connect now leaves the application character in `pending_approval`; the status no longer becomes active in the initial transaction.
+- The master audit-channel notification offers approve, reject and undo actions.
+- The review endpoint requires `characters.approve`, locks the persistent link action and linked Character/Actor rows, verifies the current owner and link still match the original claim, and updates only application-owned character status.
+- Approval changes `pending_approval` to `active`. Rejection returns the character to an owned `draft`, freeing the active slot while preserving the Actor link for GM follow-up.
+- Status history and append-only audit entries are written in the same transaction.
+- Migration `0006_character_review.sql` stores the review decision, timestamp and reviewer. It removes broad UPDATE from `foundry_api` on `character_link_actions` and grants only lifecycle/review columns.
+- Repeating the same decision is idempotent; attempting the opposite decision after review is rejected.
+- The GM undo flow remains available after approval or rejection and still refuses unsafe ownership/link changes.
+
+## Backup script targeting
+
+- `scripts/backup-postgres.sh` now explicitly targets Compose project `foundry-marches-prod` by default, overridable with `COMPOSE_PROJECT_NAME`. This prevents a host systemd invocation from silently targeting a Compose project named after the directory.
+- The script change is repository-only. The production timer has not been enabled or executed by this change.
+
+## Verification still required
+
+- Run the branch CI after these commits; Go formatting/tests/vet, PostgreSQL migration/idempotency/privilege checks, ShellCheck and Compose validation must pass.
+- Exercise approve/reject/undo in a disposable PostgreSQL-backed dev environment and test unauthorized players against each button.
+- Verify the v0.2.2 upgrade path applies migration 0006 to an existing database without recreating PostgreSQL or its volume.
+- On the Production host, inspect existing cron/systemd schedules before enabling the supplied timer; verify a fresh backup and isolated restore from an actual Production archive; run the host health report and configure off-host replication.
+- Do not mark TASK-003, TASK-004 or TASK-014 complete until their full acceptance criteria are evidenced.
