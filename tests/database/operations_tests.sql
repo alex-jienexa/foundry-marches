@@ -31,6 +31,14 @@ BEGIN
      OR has_table_privilege('foundry_api', 'public.inventory_items', 'DELETE') THEN
     RAISE EXCEPTION 'Foundry snapshot tables must not be deletable by foundry_api';
   END IF;
+  IF has_column_privilege('foundry_api', 'public.characters', 'owner_user_id', 'UPDATE') = false
+     OR has_column_privilege('foundry_api', 'public.characters', 'name', 'UPDATE') THEN
+    RAISE EXCEPTION 'foundry_api character updates must be restricted to approved columns';
+  END IF;
+  IF has_column_privilege('foundry_api', 'public.foundry_actors', 'character_id', 'UPDATE') = false
+     OR has_column_privilege('foundry_api', 'public.foundry_actors', 'snapshot', 'UPDATE') THEN
+    RAISE EXCEPTION 'foundry_api Foundry Actor updates must be restricted to link metadata';
+  END IF;
   IF has_schema_privilege('foundry_api', 'public', 'CREATE') THEN
     RAISE EXCEPTION 'foundry_api must not have CREATE on public schema';
   END IF;
