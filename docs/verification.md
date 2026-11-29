@@ -108,3 +108,31 @@ PASS: DBML-парсер принял 115 таблиц, 1030 колонок и 23
 - **Pending** — реализация или проверка ещё впереди.
 
 Исторические результаты PostgreSQL 15/16 и переносимых артефактов выше сохраняются без изменений.
+
+
+---
+
+# Production integration verification — 2026-11-29
+
+Этот раздел фиксирует результаты, подтверждённые владельцем после предыдущего deployment report. Секреты и значения ключей не сохраняются.
+
+## TASK-002 / Relay verification
+
+- Production API key scopes: `entity:read`, `roll:read`, `chat:read`, `user:read`, `file:read`, `sheet:read`, `clients:read`. Write scopes отсутствуют. `roll:read` и `chat:read` оставлены для будущих read-only сценариев.
+- SSE end-to-end проверен: Foundry events поступают через hooks. Различение и отдельная обработка каждого hook type — прикладная работа, включённая в TASK-021.
+- Headless session полноценно работает в Production; watchdog поддерживает lifecycle и восстанавливает подключение.
+- Relay limits: per-key request count не ограничен; environment-configured rate limit — 300 requests/min; global limits отсутствуют. Конфигурация и usage counters зафиксированы в Relay repository, branch `fix/foundry-v14-headless-auth`.
+- Production integration-status: PostgreSQL, Relay и Foundry доступны; обнаружено 18 Actors. Периодическая sync настроена на 5 минут.
+- TASK-002 закрыта. WebDAV ETag/If-Match и Campaign Codex не входят в её scope и остаются в TASK-007.
+
+## TASK-003 / Application foundation
+
+Production API, Discord bot и PostgreSQL работают; Bot → API service authentication отделена от Foundry Relay credentials. Health/readiness и integration-status проверены. Полный RBAC/audit coverage, backup/restore drill, clean install/migrations и operational monitoring остаются открытыми.
+
+## TASK-004 / Characters and Foundry
+
+Read-only Relay adapter, PF2e decoder, Actor/Item snapshot persistence, periodic sync и explicit Actor linking through Discord flow реализованы. Production sync обнаруживает 18 Actors. Character approval/rejection, owner confirmation, slot limits, NPC lifecycle и durable sync retry/recovery остаются открытыми.
+
+## EOF observation
+
+Один EOF на POST integration-status наблюдался около 14:00 local time; за следующие 25 минут не повторился и не нарушил работу приложения. Рекомендуется профилактическое изменение Bot HTTP Transport в TASK-020: client IdleConnTimeout ниже API IdleTimeout, проверка общего request timeout и regression tests. Первопричина не доказана; production hotfix не требуется.
