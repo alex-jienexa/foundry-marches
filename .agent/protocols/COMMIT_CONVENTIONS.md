@@ -1,90 +1,86 @@
-# Правила сообщений коммитов
+# Commit message convention
 
-FoundryMarches использует **Conventional Commits 1.0.0**. Формат обязателен для всех коммитов проекта: разработчиков, владельца и автоматизации.
+FoundryMarches uses **Conventional Commits 1.0.0**. This is a mandatory project-wide rule for every agent and human-authored commit. Commit messages must be structured so release notes and semantic versioning can be generated reliably in a future release workflow.
 
-## Язык
-
-- Описание после двоеточия — только на русском языке.
-- Текст тела коммита и пояснения в подвале — на русском языке.
-- Англоязычными остаются только служебные элементы формата: тип Conventional Commit, необязательный scope, идентификаторы, имена API/пакетов и обязательный маркер `BREAKING CHANGE:`.
-- Не переводить имена функций, таблиц, переменных, команд, протоколов и стандартные идентификаторы, если перевод ухудшает точность.
-- Не переписывать исторические сообщения коммитов.
-
-## Обязательный формат
+## Required format
 
 ```text
-<type>(<scope>): <краткое описание на русском>
+<type>(<scope>): <imperative description>
 
-[необязательное тело на русском]
+[optional body]
 
-[необязательные подвал(ы)]
+[optional footer(s)]
 ```
 
-- `type` обязателен и пишется строчными латинскими буквами.
-- `scope` рекомендуется: `api`, `discord`, `sync`, `database`, `foundry`, `frontend`, `docs`, `ci`, `deps`, `pad`.
-- Описание должно быть кратким, в повелительной форме и без точки в конце.
-- Не объединять несвязанные изменения в один коммит.
+- `type` is required and lowercase.
+- `scope` is recommended; use a concise area such as `api`, `discord`, `sync`, `database`, `foundry`, `frontend`, `docs`, `ci`, or `deps`. Omit it only when no useful scope exists.
+- Separate type and scope from the description with a colon and one space.
+- Write the description in English, concise, imperative, and without a trailing period.
+- Use the body to explain motivation and relevant implementation details, not to repeat the subject.
+- Separate body and footers with a blank line.
+- Do not combine unrelated changes into one commit. Prefer one logical change per commit.
 
-## Типы и влияние на релиз
+## Types
 
-| Тип | Значение | Раздел заметок релиза |
+| Type | Meaning | Release-note treatment |
 |---|---|---|
-| `feat` | Новая пользовательская возможность или API | Возможности |
-| `fix` | Исправление неправильного поведения | Исправления |
-| `perf` | Улучшение производительности | Производительность |
-| `refactor` | Внутренняя перестройка без изменения поведения | Обычно не публикуется |
-| `docs` | Только документация | Обычно не публикуется |
-| `test` | Тесты | Обычно не публикуется |
-| `build` | Сборка и зависимости | Обычно не публикуется |
-| `ci` | CI и автоматизация | Обычно не публикуется |
-| `chore` | Техническое обслуживание | Обычно не публикуется |
-| `style` | Только форматирование | Обычно не публикуется |
-| `revert` | Отмена предыдущего коммита | Отмены |
+| `feat` | Adds user-visible or API functionality | Features |
+| `fix` | Fixes incorrect behavior | Bug fixes |
+| `perf` | Improves performance | Performance |
+| `refactor` | Internal restructuring without behavior change | Normally omitted |
+| `docs` | Documentation-only change | Normally omitted |
+| `test` | Adds or changes tests | Normally omitted |
+| `build` | Build system or dependency/build tooling | Normally omitted |
+| `ci` | CI workflow or automation configuration | Normally omitted |
+| `chore` | Maintenance that does not fit another type | Normally omitted |
+| `style` | Formatting or style-only changes without behavior change | Normally omitted |
+| `revert` | Reverts a previous commit | Reverts |
 
-Тип выбирается по реальному эффекту, а не по затронутым файлам. Исправление поведения остаётся `fix`, даже если меняет много файлов.
+Choose the type based on the change's actual impact, not the files touched. A user-visible bug fix remains `fix` even if it changes many files. A new user-facing capability is `feat`.
 
-## Несовместимые изменения
+## Breaking changes
 
-Для несовместимого изменения ставить `!` сразу после типа/scope и добавлять обязательный подвал с пояснением на русском:
-
-```text
-feat(api)!: заменить endpoint регистрации персонажа
-
-BREAKING CHANGE: клиенты должны использовать POST /api/v2/characters.
-```
-
-Использовать маркер только если существующие клиенты или данные требуют миграции либо становятся несовместимыми.
-
-## Примеры
+Mark a breaking change with `!` immediately after the type/scope and explain it in a `BREAKING CHANGE:` footer.
 
 ```text
-feat(discord): добавить команду сообщений от NPC
-fix(sync): обработать Actor без предыстории
-perf(database): сократить число запросов при поиске персонажей
-refactor(api): отделить разбор ответа Relay
-docs(api): описать внутренние endpoints интеграции
-test(sync): проверить частичные ошибки загрузки Actor
-build(deps): обновить pgx до v5
-ci(actions): кэшировать зависимости Go
-chore(repo): удалить устаревшие тестовые данные
-revert: отменить добавление сообщений от NPC
+feat(api)!: replace character registration endpoint
+
+BREAKING CHANGE: clients must use POST /api/v2/characters.
 ```
 
-## Правила для агентов и участников
+The footer is required even when `!` is present. Use breaking-change markers only when existing consumers or stored data require migration or otherwise become incompatible.
 
-1. Перед коммитом определить тип и scope, затем сформулировать русское описание.
-2. Если задача содержит независимые изменения, разделять их на логические коммиты.
-3. Не использовать общие сообщения вроде `update`, `fixes`, `changes` или `WIP`.
-4. Не маркировать внутреннее обслуживание как `feat` ради попадания в заметки релиза.
-5. Не придумывать возможности и breaking changes, которых нет в diff.
-6. Не создавать коммит, если пользователь не просил коммитить; при подготовке коммита предложить корректное сообщение.
-7. Не переписывать историю ради перевода старых сообщений.
+## Examples
 
-## Совместимость с генерацией релизов
+```text
+feat(discord): add NPC message impersonation
+fix(sync): handle actors without a background
+perf(database): reduce character lookup queries
+refactor(api): isolate relay response decoding
+docs(api): document integration endpoints
+test(sync): cover partial actor fetch failures
+build(deps): update pgx to v5
+ci(actions): cache Go build dependencies
+chore(repo): remove obsolete development fixture
+revert: feat(discord): add NPC message impersonation
+```
 
-- `fix` и `perf` обычно повышают PATCH.
-- `feat` обычно повышает MINOR.
-- Подвал `BREAKING CHANGE:` повышает MAJOR.
-- Остальные типы сами по себе не меняют версию.
-- Генератор заметок публикует русские заголовки и описания коммитов, группирует пользовательские изменения и исключает обычные `docs`, `chore`, `test` и `ci`.
-- GitHub Release не запускает Production CD. Развёртывание требует отдельного gate и явного одобрения владельца.
+## Agent and contributor behavior
+
+1. Before committing, classify the change and write a Conventional Commit message. Do not use generic messages such as `update`, `fixes`, `changes`, or `WIP`.
+2. If a task produces multiple independent changes, split them into logically coherent commits with their own accurate types and scopes.
+3. Do not mislabel internal maintenance as `feat` just to make it appear in release notes.
+4. Never invent a feature or breaking change that the diff does not support. The message must describe the actual committed diff.
+5. If the correct type or breaking status is unclear, inspect the behavior and requirements; ask the task owner when impact cannot be established.
+6. When asked to create a commit, use this convention by default. When asked to prepare a commit but not actually commit, provide the proposed Conventional Commit subject.
+7. Existing historical commits are not to be rewritten merely to normalize their messages.
+
+## Release automation compatibility
+
+Future release automation may generate notes from these commit types and scopes and derive SemVer increments:
+- `fix` and `perf` normally indicate PATCH.
+- `feat` normally indicates MINOR.
+- Any valid `BREAKING CHANGE:` footer indicates MAJOR.
+- Other types do not independently trigger a version increment.
+
+This document establishes the commit convention only. It does **not** enable release automation, change CI/CD workflows, publish a release, or deploy Production. Release-note grouping and version calculation must be implemented and tested as a separate, explicitly approved CI/CD task.
