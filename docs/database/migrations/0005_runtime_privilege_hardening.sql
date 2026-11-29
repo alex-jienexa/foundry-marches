@@ -11,5 +11,21 @@ REVOKE UPDATE, DELETE, TRUNCATE
   ON TABLE audit_log
   FROM foundry_api;
 
+-- The sync service mirrors only Foundry-owned columns. App-owned ownership/status
+-- columns remain separately granted by migrations 0002/0003.
+GRANT INSERT (id, name, portrait_url, ancestry, heritage, background, class, level, xp,
+  hp_current, hp_max, attributes, skills) ON characters TO foundry_api;
+GRANT UPDATE (name, portrait_url, ancestry, heritage, background, class, level, xp,
+  hp_current, hp_max, attributes, skills) ON characters TO foundry_api;
+
+GRANT INSERT (world_id, actor_uuid, snapshot, snapshot_hash, last_synced_at)
+  ON foundry_actors TO foundry_api;
+GRANT UPDATE (snapshot, snapshot_hash, last_synced_at) ON foundry_actors TO foundry_api;
+
+GRANT INSERT (character_id, foundry_item_id, name, quantity, state)
+  ON inventory_items TO foundry_api;
+GRANT UPDATE (name, quantity, state) ON inventory_items TO foundry_api;
+GRANT DELETE ON inventory_items TO foundry_api;
+
 GRANT INSERT ON audit_log TO foundry_api;
 GRANT USAGE, SELECT ON SEQUENCE audit_log_id_seq TO foundry_api;
