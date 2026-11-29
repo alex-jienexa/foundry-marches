@@ -769,7 +769,8 @@ FOR UPDATE OF c
 	c := record.Character
 
 	if reuseDraft {
-		_, err = tx.ExecContext(r.Context(), `
+		var result sql.Result
+		result, err = tx.ExecContext(r.Context(), `
 UPDATE characters
 SET name = $2,
     portrait_url = $3,
