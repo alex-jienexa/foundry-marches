@@ -484,7 +484,8 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			Reason        string `json:"reason,omitempty"`
 		}{id, o["actor_uuid"], "npc", o["wiki_page_id"], o["reason"]}
 		if err := b.post(CharacterLifecyclePath, payload, &result); err != nil {
-			b.edit(s, i, "Не удалось перевести персонажа в NPC: "+err.Error(), nil)
+			log.Printf("Discord character NPC conversion failed: %v", err)
+			b.edit(s, i, "Не удалось перевести персонажа в NPC. Проверь UUID Actor, права мастера и отсутствие активных заявок или экспедиций.", nil)
 			return
 		}
 		b.edit(s, i, "Персонаж переведён в NPC. Прежний владелец сохранён в истории передач; Foundry Actor не изменялся.", nil)
@@ -499,7 +500,8 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			Reason            string `json:"reason,omitempty"`
 		}{id, o["actor_uuid"], "active", o["owner"], o["reason"]}
 		if err := b.post(CharacterLifecyclePath, payload, &result); err != nil {
-			b.edit(s, i, "Не удалось вернуть NPC игроку: "+err.Error(), nil)
+			log.Printf("Discord character NPC restoration failed: %v", err)
+			b.edit(s, i, "Не удалось вернуть NPC игроку. Проверь, что владелец зарегистрирован, имеет свободный слот, а у персонажа нет активных заявок или экспедиций.", nil)
 			return
 		}
 		b.edit(s, i, fmt.Sprintf("NPC снова стал активным персонажем игрока <@%s>. Передача владельца сохранена в истории.", o["owner"]), nil)
@@ -1247,7 +1249,8 @@ func (b *bot) handleCharacterReviewButton(s *discordgo.Session, i *discordgo.Int
 		Decision string `json:"decision"`
 	}{b.identity(i, u), parts[2], parts[1]}
 	if err := b.post(CharacterReviewPath, payload, &result); err != nil {
-		b.edit(s, i, "Не удалось обработать заявку: "+err.Error(), nil)
+		log.Printf("Discord character review failed: %v", err)
+		b.edit(s, i, "Не удалось обработать заявку. Проверь, что она ещё ожидает решения и у тебя есть право одобрять персонажей.", nil)
 		return
 	}
 	if i.Message != nil {
