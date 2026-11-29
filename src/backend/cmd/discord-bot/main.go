@@ -1254,9 +1254,7 @@ func (b *bot) handleCharacterReviewButton(s *discordgo.Session, i *discordgo.Int
 		return
 	}
 	if i.Message != nil {
-		components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
-			discordgo.Button{CustomID: "fm-connect-undo:" + parts[2], Label: "Отменить привязку", Style: discordgo.DangerButton},
-		}}}
+		components := connectReviewComponents(parts[2], parts[1])
 		edit := &discordgo.MessageEdit{ID: i.Message.ID, Channel: i.ChannelID, Components: &components}
 		if len(i.Message.Embeds) > 0 && i.Message.Embeds[0] != nil {
 			embed := *i.Message.Embeds[0]
@@ -1336,6 +1334,16 @@ func (b *bot) sendConnectAudit(s *discordgo.Session, player *discordgo.User, act
 	return true
 }
 
+func connectReviewComponents(actionID, decision string) []discordgo.MessageComponent {
+	if decision != "approve" {
+		// Rejection already detaches the Actor; an undo control would be misleading.
+		return []discordgo.MessageComponent{}
+	}
+	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{CustomID: "fm-connect-undo:" + actionID, Label: "Отменить привязку", Style: discordgo.DangerButton},
+	}}}
+}
+
 func (b *bot) handleConnectUndoButton(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	u := interactionUser(i)
 	if u == nil {
@@ -1364,6 +1372,17 @@ func (b *bot) handleConnectUndoButton(s *discordgo.Session, i *discordgo.Interac
 	}
 	if result.Status == "already_undone" {
 		b.edit(s, i, "Эта привязка уже была отменена ранее.", nil)
+		return
+	}
+	if result.Status == "already_rejected" {
+		if i.Message != nil {
+			components := []discordgo.MessageComponent{}
+			_, editErr := s.ChannelMessageEditComplex(&discordgo.MessageEdit{ID: i.Message.ID, Channel: i.ChannelID, Components: &components})
+			if editErr != nil {
+				log.Printf("Discord rejected self-connect message update failed: %v", editErr)
+			}
+		}
+		b.edit(s, i, "Заявка уже отклонена. Actor отвязан, дополнительная отмена не требуется.", nil)
 		return
 	}
 	if i.Message != nil {
