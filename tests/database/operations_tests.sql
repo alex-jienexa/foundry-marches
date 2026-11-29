@@ -38,6 +38,13 @@ BEGIN
      OR has_table_privilege('foundry_api', 'public.characters', 'DELETE') THEN
     RAISE EXCEPTION 'application character and Foundry snapshot rows must not be deletable by foundry_api';
   END IF;
+  IF has_table_privilege('foundry_api', 'public.characters', 'INSERT')
+     OR has_table_privilege('foundry_api', 'public.characters', 'UPDATE')
+     OR has_table_privilege('foundry_api', 'public.foundry_actors', 'INSERT')
+     OR has_table_privilege('foundry_api', 'public.foundry_actors', 'UPDATE')
+     OR has_table_privilege('foundry_api', 'public.inventory_items', 'UPDATE') THEN
+    RAISE EXCEPTION 'foundry_api must use column-level grants instead of broad table-level DML';
+  END IF;
   IF NOT has_column_privilege('foundry_api', 'public.characters', 'owner_user_id', 'UPDATE')
      OR NOT has_column_privilege('foundry_api', 'public.characters', 'name', 'UPDATE')
      OR has_column_privilege('foundry_api', 'public.characters', 'gm_notes', 'UPDATE') THEN
