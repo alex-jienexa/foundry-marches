@@ -244,7 +244,7 @@ Then test:
 
 The proposed two-way public text bridge is specified in [TASK-021](../../.agent/tasks/TASK-021-foundry-chat-discord.md) and [ADR-0004](../../.agent/decisions/ADR-0004-foundry-discord-chat-bridge.md). It will use a dedicated DISCORD_CHAT_CHANNEL_ID, separate from the master audit channel. The /chat slash command will be accepted only in that channel and will create a public text message as the configured Headless Foundry user Puffy, with the Discord author's name included in the message body.
 
-This is a proposal only: do not configure a chat channel, enable Relay chat-write scope or deploy a chat bridge yet. First confirm the actual Relay ChatMessage create endpoint/payload and the Foundry event visibility fields. Inbound delivery must fail closed for whisper, blind, GM-only and unknown visibility states. Dice-roll forwarding, dice execution and Foundry Item/spell/action cards are deferred to separate reviews.
+This is a proposal only: do not configure a chat channel, enable Relay chat-send scope or deploy a chat bridge yet. First confirm the actual Relay ChatMessage create endpoint/payload and the Foundry event visibility fields. Inbound delivery must fail closed for whisper, blind, GM-only and unknown visibility states. Dice-roll forwarding, dice execution and Foundry Item/spell/action cards are deferred to separate reviews.
 
 
 
@@ -257,10 +257,10 @@ The bridge uses one dedicated public Discord text channel. There is no slash com
 1. Create a dedicated public campaign chat channel and copy its ID with Developer Mode. Do not reuse DISCORD_ADMIN_CHANNEL_ID; that channel is reserved for master audit/actions.
 2. In Discord Developer Portal → Bot → Privileged Gateway Intents, enable **Message Content Intent**. The bot requests Guild Messages and Message Content intents only when DISCORD_CHAT_CHANNEL_ID is configured.
 3. Give the bot View Channel access to the chat channel. Ordinary bot messages, webhook messages, system events, other channels and attachment-only messages are ignored.
-4. In the Relay dashboard, create a separate scoped API key with **chat:write only**, bound to the single configured Foundry clientId. Do not add entity:write, roll:execute or other write scopes. Keep this key separate from FOUNDRY_RELAY_API_KEY.
+4. In the Relay dashboard, create a separate scoped API key with **chat:send only**, bound to the single configured Foundry clientId. Do not add entity:write, roll:execute or other write scopes. Keep this key separate from FOUNDRY_RELAY_API_KEY.
 5. Set the same channel ID in API and bot configuration:
    - DISCORD_CHAT_CHANNEL_ID=the-dedicated-discord-channel-id
-   - FOUNDRY_RELAY_CHAT_API_KEY=the-client-bound-chat-write-key (API only)
+   - FOUNDRY_RELAY_CHAT_API_KEY=the-client-bound-chat-send-key (API only)
 6. Apply migration 0010 to an existing DEV database before enabling the environment variables:
    ```sh
    docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 \
