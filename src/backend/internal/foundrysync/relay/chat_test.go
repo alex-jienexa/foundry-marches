@@ -24,7 +24,7 @@ func TestChatClientSendsOnlyPublicOOCMessage(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
 			t.Fatal(err)
 		}
-		if payload["content"] != "<strong>[Player]</strong>: Hello" {
+		if payload["content"] != "<strong>[Player]:</strong> Hello" {
 			t.Errorf("content = %#v", payload["content"])
 		}
 		if payload["chatType"] != float64(0) {
@@ -50,7 +50,7 @@ func TestChatClientSendsOnlyPublicOOCMessage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := client.SendPublicMessage(context.Background(), "<strong>[Player]</strong>: Hello")
+	got, err := client.SendPublicMessage(context.Background(), "<strong>[Player]:</strong> Hello")
 	if err != nil {
 		t.Fatal(err)
 	}
