@@ -321,3 +321,27 @@ WHERE actor_uuid = 'Actor.TEST_UUID'
 
 **Вывод:** ручная DEV-приёмка основных переходов approve/reject/reconnect/undo пройдена. Она подтверждает наблюдаемое поведение Discord UI и `/characters` для данного сценария, но не заменяет отдельные PostgreSQL race tests и не доказывает все возможные конкурентные последовательности. Production не затрагивался.
 
+
+
+
+---
+
+# TASK-021 — DEV acceptance plan: automatic Foundry Chat ↔ Discord bridge
+
+**Status: NOT RUN.** The implementation is in `feat/v0.3`; do not enable in Production. Preconditions: Relay `feat/chat-send-scope` reviewed/merged/deployed; migration 0010 applied to DEV; a client-bound `chat:send` key configured for API; a client- and non-GM-user-bound `chat:subscribe` key configured for bot; `DISCORD_CHAT_CHANNEL_ID` set identically for API/bot; Discord Message Content Intent enabled. The read user must be a regular non-GM Foundry user distinct from Puffy.
+
+1. In the configured Discord channel, send a plain text message. Verify it appears in Foundry as a public OOC message authored by Puffy, with **[Discord display name]:** prefix.
+2. Reply to a Discord message. Verify the reply text is forwarded too.
+3. Send a message in another Discord channel. Verify it is not sent to Foundry.
+4. Verify bot messages, webhook messages, system events and attachment-only messages are ignored.
+5. Send an ordinary public text message in Foundry. Verify it appears once in the configured Discord channel as **[Foundry author]**: message.
+6. Send a whisper to a different player and a GM-only message. Verify neither appears in Discord and the non-GM scoped Relay subscription does not deliver them to the bot.
+7. Send a whisper addressed to the non-GM observer user. Verify the bot rejects it because the whisper list is non-empty.
+8. Send public, private and blind dice rolls. Verify no roll is forwarded.
+9. Post an ability/spell Item link or rich Item card. Verify it is not forwarded by the text bridge.
+10. Send a Discord-originated message and verify the corresponding Puffy-authored Foundry event does not echo back to Discord.
+11. Restart/reconnect the Relay event stream. Verify previously seen Foundry message IDs are not duplicated in the running bot process.
+12. Cause an ambiguous Discord → Foundry request timeout. Verify the delivery ledger records `unknown`/pending and the same Discord message ID is not automatically retried.
+13. Inspect `discord_chat_bridge_messages`: it must contain IDs/status only, never message body text.
+
+Acceptance is complete only after both directions, privacy filtering, Puffy authorship, duplicate behavior and failure handling pass in DEV. The Relay key must be verified to have only `chat:subscribe` and client/user scoping; do not use an unscoped or GM-scoped key for the public Discord stream.
