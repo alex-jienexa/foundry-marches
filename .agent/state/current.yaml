@@ -33,7 +33,7 @@ next_actions:
 - Implement TASK-005 full adventure lifecycle, applications and waitlist
 - Implement TASK-006 app-owned rewards, ledger, shops and treasure budgets
 - Complete TASK-015 read-only Actor/Compendium Item search and TASK-016 secure GM NPC webhooks
-- TASK-021: run Go CI and review both directions; merge/deploy Relay feat/chat-send-scope; apply migration 0010 in DEV; create client-bound chat:send key and client+non-GM-user scoped events:subscribe key; set DISCORD_CHAT_CHANNEL_ID and Puffy user ID; enable Discord Message Content Intent
+- TASK-021: run Go CI and review both directions; merge/deploy Relay feat/chat-send-scope; apply migration 0010 in DEV; create client-bound chat:send key and client+non-GM-user scoped chat:subscribe key; set DISCORD_CHAT_CHANNEL_ID and Puffy user ID; enable Discord Message Content Intent
 - Complete TASK-017 release automation and TASK-020 Bot→API connection lifecycle
 - TASK-021: run Go CI and DEV acceptance for both directions, including Puffy as Foundry author, non-GM source permission filtering, whisper/blind/GM-only suppression, duplicate/reconnect behavior and no echo
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
