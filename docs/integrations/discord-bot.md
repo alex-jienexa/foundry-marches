@@ -284,7 +284,7 @@ The backend independently checks the configured guild and channel. It stores Dis
 
 1. Create or choose a dedicated ordinary **non-GM Foundry user** for chat visibility. It must not be Puffy and must not have GM privileges. The Relay applies Foundry permission filtering according to the scoped user.
 2. In Relay, create a second scoped API key bound to the same single clientId and to that non-GM user's Foundry ID via `scopedUserId`. Grant only `chat:read` and `events:subscribe`. Do not use a GM-scoped or unscoped key for the public Discord stream.
-3. Set `FOUNDRY_RELAY_CHAT_READ_API_KEY` to this key and `FOUNDRY_RELAY_HEADLESS_USER_ID` to Puffy's Foundry User ID. These values are used by the Discord bot; the read key is never sent to Discord users.
+3. Set `FOUNDRY_RELAY_CHAT_READ_API_KEY` to this key, `FOUNDRY_RELAY_CHAT_READ_USER_ID` to the same non-GM Foundry User ID, and `FOUNDRY_RELAY_HEADLESS_USER_ID` to Puffy's Foundry User ID. The bot also passes the non-GM `userId` explicitly on `/chat/subscribe`; the key itself must remain user-scoped so omitting the parameter cannot elevate it to GM access. The read key is never sent to Discord users.
 4. The bot subscribes to Relay GET `/chat/subscribe`. Relay's non-GM user filtering is the primary privacy boundary. The bot additionally requires an ordinary base text event, `isRoll=false`, an explicitly present empty `whisper` array, and rejects `blind=true`, unknown event types, and Puffy-authored messages.
 5. The bot sends Foundry messages to the configured Discord channel with mentions disabled. It strips HTML and rejects Foundry UUID/Compendium item references and rich Item cards until a separate rendering policy exists.
 
