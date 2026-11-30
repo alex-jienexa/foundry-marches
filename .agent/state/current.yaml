@@ -1,12 +1,12 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-11-30T00:00:00+03:00'
+updated_at: '2026-11-30T23:50:00+03:00'
 current_focus: TASK-014 Production recovery proof and TASK-003/004 character/RBAC hardening
 active_task: TASK-003+TASK-004+TASK-014
 active_branch: feat/v0.3
-last_checkpoint: '2026-11-30: TASK-021 оба направления текстового моста реализованы в feat/v0.3; CI/DEV acceptance pending; Relay chat:send scope и player-scoped event key обязательны для безопасного включения'
-last_verified_commit: dfb8bf1e706aa15cbf52821ef73402d1d0610d74
+last_checkpoint: '2026-11-30: TASK-021 оба направления реализованы; Relay scoped image опубликован с успешным CI; основной app CI остановился на gofmt, форматирование исправлено; новый CI и ручная DEV privacy/author acceptance pending'
+last_verified_commit: e8f95baf059e4add0a2aa7e29ec0f7706ad20c43
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
@@ -18,8 +18,8 @@ open_blockers:
 - TASK-005 adventures and TASK-006 economy remain unimplemented
 - WebDAV ETag/If-Match and Campaign Codex exports remain in TASK-007; typed SSE hook routing remains in TASK-021
 - GM Item add/remove exception is not implemented; do not enable general Relay write credentials before security review and owner approval
-- TASK-021 both chat directions are committed in feat/v0.3 but not yet CI/DEV verified; Discord → Foundry requires Relay chat:send branch merged/deployed and migration 0010 applied in DEV
-- Foundry → Discord requires a separate Relay key scoped to one client and a regular non-GM Foundry user via scopedUserId plus explicit userId query; DEV must verify whispers/blind/GM-only are filtered at source
+- TASK-021 both directions are implemented; Relay scoped image is published, but main-app Go CI must pass after gofmt fixes and manual DEV privacy/author acceptance remains pending
+- Foundry → Discord requires a separate Relay key scoped to one client and a regular non-GM Foundry user via scopedUserId plus explicit userId query; manual DEV must still verify whispers/blind/GM-only are filtered at source
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
 - Продолжить DEV acceptance запретов character-connect при активных signup/expedition и полного sync outage/recovery matrix
@@ -33,12 +33,14 @@ next_actions:
 - Implement TASK-005 full adventure lifecycle, applications and waitlist
 - Implement TASK-006 app-owned rewards, ledger, shops and treasure budgets
 - Complete TASK-015 read-only Actor/Compendium Item search and TASK-016 secure GM NPC webhooks
-- TASK-021: run Go CI and review both directions; merge/deploy Relay feat/chat-send-scope; apply migration 0010 in DEV; create client-bound chat:send key and client+non-GM-user scoped chat:subscribe key; set DISCORD_CHAT_CHANNEL_ID and Puffy user ID; enable Discord Message Content Intent
+- TASK-021: rerun Project checks after gofmt-only fixes; verify migration 0010 in DEV; configure client-bound chat:send key and client+non-GM-user scoped chat:subscribe key; set DISCORD_CHAT_CHANNEL_ID and Puffy user ID; enable Discord Message Content Intent
 - Complete TASK-017 release automation and TASK-020 Bot→API connection lifecycle
-- TASK-021: run Go CI and DEV acceptance for both directions, including Puffy as Foundry author, non-GM source permission filtering, whisper/blind/GM-only suppression, duplicate/reconnect behavior and no echo
+- TASK-021: complete manual DEV acceptance for both directions, including Puffy as Foundry author, non-GM source permission filtering, whisper/blind/GM-only suppression, duplicate/reconnect behavior, ambiguous timeout and no echo
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - Implement TASK-019 GM-only Foundry Item add/remove only after separate security review
 recent_changes:
+- Relay branch deploy/v14-headless-scoped published immutable image sha-4e14995e183ea64c4e008469d7384a415dd2ece2; workflow 46495391283 passed Go tests and Docker publish; includes chat:send, chat:subscribe, client/user scoped SSE and serialized Chrome startup
+- TASK-021 verification report added; ADR-0004 accepted for narrow public text-only bridge; main app CI formatting issues fixed in chat_bridge.go, chat_stream_test.go and main.go, full CI rerun pending
 - TASK-021 Foundry → Discord SSE consumer added: separate non-GM scoped read key, type/isRoll/whisper/blind filters, Puffy echo suppression, HTML text conversion, Item-link/card rejection, bounded dedupe and reconnect loop; tests added, not yet run
 - TASK-021 Discord → Foundry automatic channel forwarding implemented in feat/v0.3: MessageCreate allow-list, backend validation, HTML escaping, scoped Relay ChatClient, message-ID delivery ledger and tests added; not yet run
 - Compose/.env.example/docs updated for DISCORD_CHAT_CHANNEL_ID and separate FOUNDRY_RELAY_CHAT_API_KEY; migration 0010 added for existing DEV DB
@@ -70,7 +72,7 @@ risks:
 - Do not touch existing jienexyz services/volumes, Caddy, Redis, catalog-container or rosochkinsad.ru
 - Never copy Production secrets into Git, chat or documentation
 - Do not run destructive DB operations or remove PostgreSQL volumes
-- Relay read credentials remain read-only; do not issue write scope to the general application or players; chat bridge must use dedicated client-bound chat:send key after Relay branch deployment
+- Relay read credentials remain read-only; do not issue write scope to the general application or players; bridge uses a dedicated client-bound chat:send key and separate client+non-GM-user scoped chat:subscribe key; never use broad chat:write
 - Foundry writes remain limited to the GM Item add/remove exception in ADR-0003/TASK-019; all other Actor writes are forbidden
 language:
   primary: Russian
