@@ -13,7 +13,7 @@
 
 ## Подтверждённая конфигурация Relay
 
-- Production API key scopes: `entity:read`, `roll:read`, `chat:read`, `user:read`, `file:read`, `sheet:read`, `clients:read`; write scopes отсутствуют. For TASK-021, Relay branch `feat/chat-send-scope` adds a new non-destructive `chat:send` scope; it is not merged/deployed.
+- Production API key scopes: `entity:read`, `roll:read`, `chat:read`, `user:read`, `file:read`, `sheet:read`, `clients:read`; write scopes отсутствуют. For TASK-021, Relay branch `feat/chat-send-scope` adds non-destructive `chat:send`, chat-only `chat:subscribe`, and scoped SSE privacy enforcement; it is not merged/deployed.
 - SSE end-to-end работает через hooks; прикладная обработка каждого hook type должна быть раздельной.
 - Headless session полноценно работает в Production и поддерживается watchdog.
 - Per-key request count не ограничен; environment-configured rate limit — 300 requests/min; global limits отсутствуют. Конфигурация/usage counters записаны в Relay repository branch `fix/foundry-v14-headless-auth`.
