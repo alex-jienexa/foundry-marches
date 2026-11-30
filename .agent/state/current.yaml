@@ -5,21 +5,21 @@ updated_at: '2026-11-30T00:00:00+03:00'
 current_focus: TASK-014 Production recovery proof and TASK-003/004 character/RBAC hardening
 active_task: TASK-003+TASK-004+TASK-014
 active_branch: feat/v0.3
-last_checkpoint: '2026-11-30: character-connect DEV acceptance пройдена; TASK-021 Discord → Foundry channel bridge реализован в коде feat/v0.3, но CI/DEV acceptance pending; Relay chat:send scope подготовлен в отдельной ветке'
+last_checkpoint: '2026-11-30: TASK-021 оба направления текстового моста реализованы в feat/v0.3; CI/DEV acceptance pending; Relay chat:send scope и player-scoped event key обязательны для безопасного включения'
 last_verified_commit: dfb8bf1e706aa15cbf52821ef73402d1d0610d74
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
 - Restore из реального Production backup и запуск production-health-report.sh на сервере ещё не выполнены
 - Полная RBAC authorization matrix и audit coverage для привилегированных маршрутов ещё не закрыты
-- GM review/NPC lifecycle и character-connect/undo прошли CI; ручная DEV Discord/Foundry приёмка ещё не выполнена
+- Ручная DEV-приёмка character-connect approve/reject/reconnect/undo пройдена; ручная приёмка обоих направлений chat bridge ещё не выполнена
 - NPC lifecycle реализован в коде feat/v0.3, но требует CI/DB/Discord dev verification
 - End-to-end outage/partial-failure acceptance matrix для sync ещё нужно проверить в dev; runner уже хранит статусы/interrupted runs, повторяет временные Relay ошибки и идемпотентно обновляет snapshots
 - TASK-005 adventures and TASK-006 economy remain unimplemented
 - WebDAV ETag/If-Match and Campaign Codex exports remain in TASK-007; typed SSE hook routing remains in TASK-021
 - GM Item add/remove exception is not implemented; do not enable general Relay write credentials before security review and owner approval
-- TASK-021 Discord → Foundry code is committed in feat/v0.3 but not yet CI/DEV verified; requires Relay chat:send scope branch to be merged/deployed first
-- Foundry → Discord chat forwarding remains disabled until Foundry v14 payloads prove public-vs-whisper/blind/GM-only visibility fail-closed
+- TASK-021 both chat directions are committed in feat/v0.3 but not yet CI/DEV verified; Discord → Foundry requires Relay chat:send branch merged/deployed and migration 0010 applied in DEV
+- Foundry → Discord requires a separate Relay key scoped to one client and a regular non-GM Foundry user via scopedUserId; DEV must verify whispers/blind/GM-only are filtered at source
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
 - Продолжить DEV acceptance запретов character-connect при активных signup/expedition и полного sync outage/recovery matrix
@@ -33,16 +33,17 @@ next_actions:
 - Implement TASK-005 full adventure lifecycle, applications and waitlist
 - Implement TASK-006 app-owned rewards, ledger, shops and treasure budgets
 - Complete TASK-015 read-only Actor/Compendium Item search and TASK-016 secure GM NPC webhooks
-- TASK-021: review/test Discord MessageCreate → backend → Relay POST /chat code; wait for Relay feat/chat-send-scope merge/deployment; then apply migration 0010 in DEV, create client-bound chat:send key, set DISCORD_CHAT_CHANNEL_ID and enable Discord Message Content Intent
+- TASK-021: run Go CI and review both directions; merge/deploy Relay feat/chat-send-scope; apply migration 0010 in DEV; create client-bound chat:send key and client+non-GM-user scoped chat:read/events:subscribe key; set DISCORD_CHAT_CHANNEL_ID and Puffy user ID; enable Discord Message Content Intent
 - Complete TASK-017 release automation and TASK-020 Bot→API connection lifecycle
-- TASK-021: run Go CI and DEV acceptance for Discord → Foundry; separately capture Foundry public/whisper/blind/GM-only payload fixtures before implementing Foundry → Discord
+- TASK-021: run Go CI and DEV acceptance for both directions, including Puffy as Foundry author, non-GM source permission filtering, whisper/blind/GM-only suppression, duplicate/reconnect behavior and no echo
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - Implement TASK-019 GM-only Foundry Item add/remove only after separate security review
 recent_changes:
+- TASK-021 Foundry → Discord SSE consumer added: separate non-GM scoped read key, type/isRoll/whisper/blind filters, Puffy echo suppression, HTML text conversion, Item-link/card rejection, bounded dedupe and reconnect loop; tests added, not yet run
 - TASK-021 Discord → Foundry automatic channel forwarding implemented in feat/v0.3: MessageCreate allow-list, backend validation, HTML escaping, scoped Relay ChatClient, message-ID delivery ledger and tests added; not yet run
 - Compose/.env.example/docs updated for DISCORD_CHAT_CHANNEL_ID and separate FOUNDRY_RELAY_CHAT_API_KEY; migration 0010 added for existing DEV DB
 - Relay repo branch feat/chat-send-scope adds non-destructive chat:send (POST only); existing chat:write also permits DELETE/flush and must not be used by bridge
-- Foundry → Discord direction remains blocked pending actual privacy payload fixtures; no roll or Item card forwarding
+- Foundry → Discord code now relies on Relay scopedUserId permission filtering plus fail-closed message checks; no roll or Item card forwarding; DEV verification pending
 - Ручная DEV-приёмка character-connect пройдена: reject, повторный claim того же Actor без дубликата, approve и GM undo; Discord card и /characters сверены
 - Discord audit card после review теперь получает динамический заголовок «Заявка одобрена» / «Заявка отклонена» (косметическая правка без отдельного ручного acceptance)
 - TASK-021 уточнён до двустороннего публичного текстового моста Foundry Chat ↔ Discord; создан proposed ADR-0004 с privacy fail-closed и отдельным Relay chat-create gate
