@@ -49,7 +49,7 @@ labels:
 
 ## Направление Foundry → Discord
 
-- Использовать Relay GET /chat/subscribe (events:subscribe) и/или проверенный SSE transport TASK-002; не опрашивать Relay на каждое сообщение.
+- Использовать Relay GET /chat/subscribe (chat:subscribe) и/или проверенный SSE transport TASK-002; не опрашивать Relay на каждое сообщение.
 - Relay chat events содержат author, speaker, content, type, whisper, flags и isRoll. События читаются с правами обычного Foundry user, поэтому Relay не должен отдавать сообщения, которые этот пользователь не видит. Дополнительный fail-closed фильтр требует type=base, isRoll=false, непустое/присутствующее поле whisper с пустым массивом; если blind присутствует и true — событие отклоняется.
 - В DEV проверить на реальном Foundry v14, что non-GM scoped user не получает whisper к другим пользователям, blind rolls и GM-only сообщения; отдельно проверить, что собственные whisper observer-user отклоняются фильтром.
 - Whisper, blind, GM-only, self-only, rolls и неизвестные типы не пересылать в общий Discord-канал. Для дополнительной гарантии все не-roll сообщения с непустым whisper array также отбрасываются. Roll forwarding остаётся вне v1.
@@ -74,7 +74,7 @@ labels:
 ## Этапы реализации
 
 1. **Discord → Foundry:** gateway listener, one-channel allow-list, backend validation, isolated Relay chat sender, at-most-once reservation and text sanitization реализованы; требуется CI и DEV verification, включая проверку автора Puffy.
-2. **Foundry → Discord:** player-scoped SSE consumer (scopedUserId + explicit userId), events:subscribe-only key, allowlisted public text event policy, HTML-to-text conversion, Item-link/card suppression, author echo suppression and bounded in-memory deduplication реализованы; требуется DEV privacy acceptance.
+2. **Foundry → Discord:** player-scoped SSE consumer (scopedUserId + explicit userId), chat:subscribe-only key, allowlisted public text event policy, HTML-to-text conversion, Item-link/card suppression, author echo suppression and bounded in-memory deduplication реализованы; требуется DEV privacy acceptance.
 3. **Acceptance:** два пользователя, channel allow-list, Message Content Intent, Puffy identity, non-GM source permission filtering, private message suppression, reconnect/retry/unknown outcome, no echo loop.
 
 ## Acceptance criteria
@@ -93,4 +93,4 @@ labels:
 
 ## Примечания
 
-Официальная Relay API reference подтверждает POST /chat (в текущей версии требует chat:write) и GET /chat/subscribe (требует только events:subscribe). Отдельный неразрушающий scope chat:send подготовлен в ветке Relay feat/chat-send-scope, но ещё не слит/развёрнут. Write key должен быть ограничен одним clientId. SSE read key должен иметь только events:subscribe и быть привязан к одному clientId и non-GM scopedUserId; этот же userId передаётся явно. В feat/v0.3 реализованы оба направления, но CI/DEV acceptance pending. Реальный DEV тест должен подтвердить фильтрацию whisper/blind/GM-only и авторство Puffy.
+Официальная Relay API reference подтверждает POST /chat (в текущей версии требует chat:write) и GET /chat/subscribe (требует только chat:subscribe). Отдельный неразрушающий scope chat:send подготовлен в ветке Relay feat/chat-send-scope, но ещё не слит/развёрнут. Write key должен быть ограничен одним clientId. SSE read key должен иметь только chat:subscribe и быть привязан к одному clientId и non-GM scopedUserId; этот же userId передаётся явно. В feat/v0.3 реализованы оба направления, но CI/DEV acceptance pending. Реальный DEV тест должен подтвердить фильтрацию whisper/blind/GM-only и авторство Puffy.
