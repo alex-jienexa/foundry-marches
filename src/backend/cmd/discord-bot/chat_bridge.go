@@ -52,7 +52,7 @@ func (b *bot) handleChatMessage(_ *discordgo.Session, event *discordgo.MessageCr
 	message := event.Message
 	if event.GuildID != b.guildID || event.ChannelID != b.chatChannelID ||
 		message.Author == nil || message.Author.Bot || message.WebhookID != "" ||
-		message.Type != discordgo.MessageTypeDefault {
+		(message.Type != discordgo.MessageTypeDefault && message.Type != discordgo.MessageTypeReply) {
 		return
 	}
 	if strings.TrimSpace(message.Content) == "" {
