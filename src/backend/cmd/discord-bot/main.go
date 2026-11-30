@@ -57,7 +57,11 @@ type bot struct {
 	campaignRoleID            string
 	adminChannelID            string
 	chatChannelID             string
-	healthInterval            time.Duration
+	relayBaseURL               string
+	relayClientID              string
+	relayChatReadAPIKey        string
+	headlessUserID             string
+	healthInterval             time.Duration
 	client                    *http.Client
 	syncClient                *http.Client
 	session                   *discordgo.Session
@@ -271,6 +275,16 @@ func main() {
 	guildID, apiToken := requiredEnv("DISCORD_GUILD_ID"), requiredEnv("DISCORD_BOT_API_TOKEN")
 	adminChannelID := strings.TrimSpace(os.Getenv("DISCORD_ADMIN_CHANNEL_ID"))
 	chatChannelID := strings.TrimSpace(os.Getenv("DISCORD_CHAT_CHANNEL_ID"))
+	relayBaseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_BASE_URL")), "/")
+	relayClientID := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CLIENT_ID"))
+	relayChatReadAPIKey := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CHAT_READ_API_KEY"))
+	headlessUserID := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_HEADLESS_USER_ID"))
+	if (relayChatReadAPIKey == "") != (headlessUserID == "") {
+		log.Fatal("FOUNDRY_RELAY_CHAT_READ_API_KEY and FOUNDRY_RELAY_HEADLESS_USER_ID must either both be set or both be empty")
+	}
+	if relayChatReadAPIKey != "" && (relayBaseURL == "" || relayClientID == "") {
+		log.Fatal("FOUNDRY_RELAY_BASE_URL and FOUNDRY_RELAY_CLIENT_ID are required for Foundry → Discord chat")
+	}
 	campaignRoleID := strings.TrimSpace(os.Getenv("DISCORD_CAMPAIGN_ROLE_ID"))
 	foundryPublicBaseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("FOUNDRY_PUBLIC_BASE_URL")), "/")
 	healthInterval := 60 * time.Second
@@ -282,7 +296,8 @@ func main() {
 		healthInterval = time.Duration(seconds) * time.Second
 	}
 	b := &bot{apiURL: strings.TrimRight(requiredEnv("BACKEND_INTERNAL_URL"), "/"), apiToken: apiToken,
-		guildID: guildID, foundryPublicBaseURL: foundryPublicBaseURL, campaignRoleID: campaignRoleID, adminChannelID: adminChannelID, chatChannelID: chatChannelID, healthInterval: healthInterval,
+		guildID: guildID, foundryPublicBaseURL: foundryPublicBaseURL, campaignRoleID: campaignRoleID, adminChannelID: adminChannelID, chatChannelID: chatChannelID,
+		relayBaseURL: relayBaseURL, relayClientID: relayClientID, relayChatReadAPIKey: relayChatReadAPIKey, headlessUserID: headlessUserID, healthInterval: healthInterval,
 		client: &http.Client{Timeout: 12 * time.Second}, syncClient: &http.Client{Timeout: 10 * time.Minute}, pending: make(map[string]pendingLink), pendingUnlinks: make(map[string]pendingUnlink),
 		flows: make(map[string]*selectionFlow), reportedErrors: make(map[string]time.Time)}
 	if len(apiToken) < 32 {
@@ -310,6 +325,11 @@ func main() {
 	defer stop()
 	if err := registerCommands(s, appID, guildID); err != nil {
 		log.Fatal(err)
+	}
+	if chatChannelID != "" && relayChatReadAPIKey != "" {
+		go b.runFoundryChatStream(ctx, s)
+	} else if chatChannelID != "" {
+		log.Printf("Foundry → Discord chat stream is disabled; scoped player read key is not configured")
 	}
 	log.Printf("FoundryMarches bot connected; guild=%s", guildID)
 	var monitorDone chan struct{}
