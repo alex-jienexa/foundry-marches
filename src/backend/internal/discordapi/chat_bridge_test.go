@@ -10,7 +10,7 @@ func TestFormatDiscordChatMessageEscapesHTMLAndKeepsLineBreaks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "<strong>[Player &lt;GM&gt;]</strong>: Hello &lt;script&gt;alert(1)&lt;/script&gt;<br>second line &amp; @everyone"
+	want := "<strong>[Player &lt;GM&gt;]:</strong> Hello &lt;script&gt;alert(1)&lt;/script&gt;<br>second line &amp; @everyone"
 	if got != want {
 		t.Fatalf("formatted message = %q, want %q", got, want)
 	}
