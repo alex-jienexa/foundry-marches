@@ -1,6 +1,6 @@
 -- Durable at-most-once reservation for messages forwarded from the single
 -- configured Discord chat channel. Message bodies are deliberately not stored.
-CREATE TABLE discord_chat_bridge_messages (
+CREATE TABLE IF NOT EXISTS discord_chat_bridge_messages (
     discord_message_id text PRIMARY KEY,
     discord_user_id text NOT NULL,
     discord_channel_id text NOT NULL,
@@ -12,7 +12,7 @@ CREATE TABLE discord_chat_bridge_messages (
     CHECK (status <> 'sent' OR foundry_message_id IS NOT NULL)
 );
 
-CREATE INDEX discord_chat_bridge_messages_status_created_idx
+CREATE INDEX IF NOT EXISTS discord_chat_bridge_messages_status_created_idx
     ON discord_chat_bridge_messages (status, created_at);
 
 GRANT SELECT, INSERT, UPDATE ON discord_chat_bridge_messages TO foundry_api;
