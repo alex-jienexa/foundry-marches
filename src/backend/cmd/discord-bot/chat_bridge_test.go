@@ -37,25 +37,26 @@ func TestHandleChatMessageForwardsOnlyHumanMessagesFromConfiguredChannel(t *test
 		guildID: "12345678901234567", chatChannelID: "22345678901234567",
 		client: server.Client(),
 	}
-	makeEvent := func(channel string, botAuthor bool, webhook string) *discordgo.MessageCreate {
+	makeEvent := func(channel string, botAuthor bool, webhook string, messageType discordgo.MessageType) *discordgo.MessageCreate {
 		return &discordgo.MessageCreate{Message: &discordgo.Message{
 			ID: "42345678901234567", GuildID: "12345678901234567", ChannelID: channel,
-			Content: "Hello Foundry", Type: discordgo.MessageTypeDefault, WebhookID: webhook,
+			Content: "Hello Foundry", Type: messageType, WebhookID: webhook,
 			Author: &discordgo.User{ID: "32345678901234567", Username: "fallback", GlobalName: "Global", Bot: botAuthor},
 			Member: &discordgo.Member{Nick: "Nickname"},
 		}}
 	}
 
-	b.handleChatMessage(nil, makeEvent("other-channel", false, ""))
-	b.handleChatMessage(nil, makeEvent("22345678901234567", true, ""))
-	b.handleChatMessage(nil, makeEvent("22345678901234567", false, "webhook"))
+	b.handleChatMessage(nil, makeEvent("other-channel", false, "", discordgo.MessageTypeDefault))
+	b.handleChatMessage(nil, makeEvent("22345678901234567", true, "", discordgo.MessageTypeDefault))
+	b.handleChatMessage(nil, makeEvent("22345678901234567", false, "webhook", discordgo.MessageTypeDefault))
 	if requests != 0 {
 		t.Fatalf("ignored events produced %d backend requests, want 0", requests)
 	}
 
-	b.handleChatMessage(nil, makeEvent("22345678901234567", false, ""))
-	if requests != 1 {
-		t.Fatalf("valid event produced %d backend requests, want 1", requests)
+	b.handleChatMessage(nil, makeEvent("22345678901234567", false, "", discordgo.MessageTypeDefault))
+	b.handleChatMessage(nil, makeEvent("22345678901234567", false, "", discordgo.MessageTypeReply))
+	if requests != 2 {
+		t.Fatalf("valid message and reply produced %d backend requests, want 2", requests)
 	}
 }
 
