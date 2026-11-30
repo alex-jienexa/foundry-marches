@@ -28,8 +28,8 @@ related_tasks:
 5. Discord → Foundry использует Discord Gateway MessageCreate events. Бот принимает только обычные human-authored сообщения из точного DISCORD_CHAT_CHANNEL_ID и настроенного guild; slash command не используется. Сообщения из других каналов игнорируются.
 6. Backend повторно проверяет guild, allow-listed channel, Discord snowflake IDs и ограничения длины. Клиент не может задавать Foundry author, whisper recipients, blind, roll type, speaker Actor, world или произвольные ChatMessage fields.
 7. Все исходящие сообщения создаются только от текущего Headless Foundry session user (ожидается Puffy; подтвердить в DEV), как обычный публичный OOC ChatMessage (whisper empty, chatType=0). В содержимом есть безопасная HTML подпись Discord-автора.
-8. Операция создания ChatMessage — отдельное узкое исключение из read-only модели ADR-0003. Общий Relay read credential остаётся read-only. Для POST /chat используется отдельный FOUNDRY_RELAY_CHAT_API_KEY со scope chat:write, ограниченный одним clientId и доступный только backend. Никакого generic Relay write proxy.
-9. Relay API reference подтверждает POST /chat с chat:write. Перед DEV acceptance проверить реальный response, что автором сообщения является Puffy, и применимость client-bound scoped key. POST не повторять автоматически: Relay не документирует idempotency key. Таблица discord_chat_bridge_messages резервирует Discord message ID; ambiguous timeout получает статус unknown.
+8. Операция создания ChatMessage — отдельное узкое исключение из read-only модели ADR-0003. Общий Relay read credential остаётся read-only. Для POST /chat используется отдельный FOUNDRY_RELAY_CHAT_API_KEY со scope chat:send, ограниченный одним clientId и доступный только backend. Никакого generic Relay write proxy.
+9. Relay API reference подтверждает POST /chat с chat:send. Перед DEV acceptance проверить реальный response, что автором сообщения является Puffy, и применимость client-bound scoped key. POST не повторять автоматически: Relay не документирует idempotency key. Таблица discord_chat_bridge_messages резервирует Discord message ID; ambiguous timeout получает статус unknown.
 10. Доставка и конфигурация аудируются; приватное тело и секреты не попадают в application logs. Timeout не должен приводить к слепому повтору и дублированию.
 
 ## Последствия
@@ -39,7 +39,7 @@ related_tasks:
 - DISCORD_CHAT_CHANNEL_ID отделён от DISCORD_ADMIN_CHANNEL_ID и не выбирается пользователем; все обычные human-authored messages из него автоматически пересылаются в Foundry.
 - Read-only scopes остаются неизменными. Возможность chat write не включается в общий Relay key.
 - Dice roll rendering, dice execution, Item cards и Foundry rich content остаются отдельными будущими решениями с собственными privacy/security checks.
-- Relay chat-create contract подтверждён документацией как POST /chat + chat:write; фактическая авторизация отдельного client-bound key и автор Puffy должны быть проверены в DEV.
+- Relay chat-create contract подтверждён документацией как POST /chat + chat:send; фактическая авторизация отдельного client-bound key и автор Puffy должны быть проверены в DEV.
 
 ## Проверка и критерии принятия
 
