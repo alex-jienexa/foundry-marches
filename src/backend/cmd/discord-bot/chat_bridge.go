@@ -1,8 +1,19 @@
 package main
 
 import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"html"
 	"log"
+	"net/http"
+	"net/url"
+	"regexp"
 	"strings"
+	"time"
+	"unicode/utf8"
 
 	"github.com/bwmarrin/discordgo"
 )
@@ -14,6 +25,22 @@ type discordChatMessagePayload struct {
 	Username      string `json:"username"`
 	MessageID     string `json:"message_id"`
 	Content       string `json:"content"`
+}
+
+type foundryChatEvent struct {
+	ID      string `json:"id"`
+	Type    string `json:"type"`
+	Content string `json:"content"`
+	Author  struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	} `json:"author"`
+	Speaker struct {
+		Alias string `json:"alias"`
+	} `json:"speaker"`
+	Whisper []string `json:"whisper"`
+	IsRoll  *bool    `json:"isRoll"`
+	Blind   *bool    `json:"blind"`
 }
 
 // handleChatMessage forwards only ordinary human-authored messages from the
@@ -57,4 +84,201 @@ func (b *bot) handleChatMessage(_ *discordgo.Session, event *discordgo.MessageCr
 		// the backend's message-ID reservation prevents a duplicate retry.
 		log.Printf("Discord chat bridge failed for message=%s user=%s: %v", message.ID, message.Author.ID, err)
 	}
+}
+
+func (b *bot) runFoundryChatStream(ctx context.Context, session *discordgo.Session) {
+	seen := make(map[string]struct{})
+	order := make([]string, 0, 2048)
+	backoff := time.Second
+	for ctx.Err() == nil {
+		err := b.consumeFoundryChatStream(ctx, session, seen, &order)
+		if ctx.Err() != nil {
+			return
+		}
+		if err != nil {
+			log.Printf("Foundry chat event stream disconnected: %v", err)
+		}
+		timer := time.NewTimer(backoff)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return
+		case <-timer.C:
+		}
+		if backoff < 30*time.Second {
+			backoff *= 2
+			if backoff > 30*time.Second {
+				backoff = 30 * time.Second
+			}
+		}
+	}
+}
+
+func (b *bot) consumeFoundryChatStream(ctx context.Context, session *discordgo.Session, seen map[string]struct{}, order *[]string) error {
+	baseURL, err := url.Parse(b.relayBaseURL)
+	if err != nil || baseURL.Host == "" || (baseURL.Scheme != "http" && baseURL.Scheme != "https") {
+		return errors.New("invalid Foundry Relay base URL")
+	}
+	baseURL.Path = strings.TrimRight(baseURL.Path, "/") + "/chat/subscribe"
+	query := baseURL.Query()
+	query.Set("clientId", b.relayClientID)
+	baseURL.RawQuery = query.Encode()
+
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL.String(), nil)
+	if err != nil {
+		return fmt.Errorf("create Foundry chat subscription: %w", err)
+	}
+	request.Header.Set("x-api-key", b.relayChatReadAPIKey)
+	request.Header.Set("Accept", "text/event-stream")
+	client := &http.Client{Timeout: 0}
+	response, err := client.Do(request)
+	if err != nil {
+		return fmt.Errorf("connect to Foundry chat event stream: %w", err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return fmt.Errorf("Foundry chat event stream returned HTTP %d", response.StatusCode)
+	}
+
+	scanner := bufio.NewScanner(response.Body)
+	scanner.Buffer(make([]byte, 4096), 1<<20)
+	eventName := ""
+	dataLines := make([]string, 0, 1)
+	dispatch := func() {
+		if eventName == "chat-create" && len(dataLines) > 0 {
+			b.forwardFoundryChatEvent(session, []byte(strings.Join(dataLines, "\n")), seen, order)
+		}
+		eventName = ""
+		dataLines = dataLines[:0]
+	}
+	for scanner.Scan() {
+		line := scanner.Text()
+		if line == "" {
+			dispatch()
+			continue
+		}
+		if strings.HasPrefix(line, ":") {
+			continue
+		}
+		if value, ok := strings.CutPrefix(line, "event:"); ok {
+			eventName = strings.TrimSpace(value)
+			continue
+		}
+		if value, ok := strings.CutPrefix(line, "data:"); ok {
+			dataLines = append(dataLines, strings.TrimSpace(value))
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return fmt.Errorf("read Foundry chat event stream: %w", err)
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return errors.New("Foundry chat event stream closed")
+}
+
+func (b *bot) forwardFoundryChatEvent(session *discordgo.Session, raw []byte, seen map[string]struct{}, order *[]string) {
+	var message foundryChatEvent
+	if err := json.Unmarshal(raw, &message); err != nil {
+		log.Printf("Ignoring malformed Foundry chat event")
+		return
+	}
+	// The Relay key must be bound to a non-GM Foundry user. That source-side
+	// permission filter is the primary privacy boundary; these checks are defense-in-depth.
+	if message.ID == "" || message.Type != "base" ||
+		message.IsRoll == nil || *message.IsRoll ||
+		message.Whisper == nil || len(message.Whisper) != 0 ||
+		(message.Blind != nil && *message.Blind) ||
+		message.Author.ID == "" || message.Author.ID == b.headlessUserID {
+		return
+	}
+	if _, exists := seen[message.ID]; exists {
+		return
+	}
+	// Remember before delivery: a timeout from Discord may occur after it accepted
+	// the message, so replaying the same Foundry event must not create a duplicate.
+	seen[message.ID] = struct{}{}
+	*order = append(*order, message.ID)
+	if len(*order) > 2048 {
+		delete(seen, (*order)[0])
+		*order = (*order)[1:]
+	}
+
+	author := strings.TrimSpace(message.Author.Name)
+	if author == "" {
+		author = strings.TrimSpace(message.Speaker.Alias)
+	}
+	content, ok := foundryChatText(message.Content)
+	if !ok || author == "" {
+		return
+	}
+	formatted := "**[" + escapeDiscordMarkdown(author) + "]**: " + escapeDiscordMarkdown(content)
+	formatted = truncateDiscordText(formatted, 2000)
+	_, err := session.ChannelMessageSendComplex(b.chatChannelID, &discordgo.MessageSend{
+		Content: formatted,
+		AllowedMentions: &discordgo.MessageAllowedMentions{
+			Parse: []discordgo.AllowedMentionType{},
+		},
+	})
+	if err != nil {
+		log.Printf("Could not forward Foundry chat message=%s to Discord: %v", message.ID, err)
+	}
+}
+
+var (
+	foundryScriptStylePattern = regexp.MustCompile(`(?is)<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>`)
+	foundryBreakPattern       = regexp.MustCompile(`(?i)<br\s*/?>|</(p|div|li|blockquote|h[1-6])\s*>`)
+	foundryTagPattern          = regexp.MustCompile(`(?s)<[^>]*>`)
+	foundryItemReference       = regexp.MustCompile(`(?i)(@UUID\[|@Compendium\[|data-uuid\s*=|data-pack\s*=|item-card|spell-card|action-card)`)
+)
+
+func foundryChatText(content string) (string, bool) {
+	if strings.TrimSpace(content) == "" || foundryItemReference.MatchString(content) {
+		return "", false
+	}
+	lower := strings.ToLower(content)
+	if strings.Contains(lower, "<a ") || strings.Contains(lower, "<section") || strings.Contains(lower, "<article") {
+		// Item links/cards require a separate permission-aware rendering policy.
+		return "", false
+	}
+	content = foundryScriptStylePattern.ReplaceAllString(content, "")
+	content = foundryBreakPattern.ReplaceAllString(content, "\n")
+	content = foundryTagPattern.ReplaceAllString(content, "")
+	content = html.UnescapeString(content)
+	lines := strings.Split(strings.ReplaceAll(content, "\r", "\n"), "\n")
+	cleaned := make([]string, 0, len(lines))
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		if line != "" {
+			cleaned = append(cleaned, line)
+		}
+	}
+	result := strings.TrimSpace(strings.Join(cleaned, "\n"))
+	if result == "" {
+		return "", false
+	}
+	return result, true
+}
+
+func escapeDiscordMarkdown(value string) string {
+	replacer := strings.NewReplacer(
+		"\\", "\\\\",
+		"*", "\\*",
+		"_", "\\_",
+		"~", "\\~",
+		"|", "\\|",
+		"`", "\\`",
+	)
+	return replacer.Replace(value)
+}
+
+func truncateDiscordText(value string, limit int) string {
+	if utf8.RuneCountInString(value) <= limit {
+		return value
+	}
+	runes := []rune(value)
+	if limit <= 1 {
+		return string(runes[:limit])
+	}
+	return string(runes[:limit-1]) + "…"
 }
