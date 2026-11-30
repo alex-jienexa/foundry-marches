@@ -58,3 +58,12 @@ func TestFoundryChatTextStripsHTMLAndRejectsItemCards(t *testing.T) {
 		}
 	}
 }
+
+func TestEscapeDiscordMarkdownPreventsLinksAndBlockFormatting(t *testing.T) {
+	input := "[external](https://example.invalid) > heading\n# title\n- list + item"
+	got := escapeDiscordMarkdown(input)
+	want := "\\[external\\]\\(https://example.invalid\\) \\> heading\n\\# title\n\\- list \\+ item"
+	if got != want {
+		t.Fatalf("escapeDiscordMarkdown() = %q, want %q", got, want)
+	}
+}
