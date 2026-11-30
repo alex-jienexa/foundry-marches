@@ -160,7 +160,7 @@ func formatDiscordChatMessage(username, content string) (string, error) {
 	}, username))
 	safeContent := html.EscapeString(strings.ReplaceAll(strings.ReplaceAll(content, "\r\n", "\n"), "\r", "\n"))
 	safeContent = strings.ReplaceAll(safeContent, "\n", "<br>")
-	return "<strong>[" + safeName + "]</strong>: " + safeContent, nil
+	return "<strong>[" + safeName + "]:</strong> " + safeContent, nil
 }
 
 func isDiscordSnowflake(value string) bool {
