@@ -31,7 +31,7 @@ labels:
 
 Выделенный Discord-канал является общим чатом кампании. Все обычные сообщения пользователей, написанные в нём, автоматически отправляются в Foundry от имени Headless-пользователя Puffy. Обычные публичные текстовые сообщения Foundry транслируются в тот же Discord-канал. Slash command не требуется.
 
-Конфигурация использует отдельный DISCORD_CHAT_CHANNEL_ID, не совпадающий автоматически с мастер-каналом аудита DISCORD_ADMIN_CHANNEL_ID. Discord → Foundry включается только при совместной настройке этого channel ID и отдельного Relay chat-write API key.
+Конфигурация использует отдельный DISCORD_CHAT_CHANNEL_ID, не совпадающий автоматически с мастер-каналом аудита DISCORD_ADMIN_CHANNEL_ID. Discord → Foundry включается только при совместной настройке этого channel ID и отдельного Relay chat-send API key.
 
 ## Направление Discord → Foundry (первая реализуемая часть)
 
@@ -41,7 +41,7 @@ labels:
 - В Foundry текст отображается как <strong>[Discord display name]</strong>: message. Display name берётся из guild nickname, затем global name/username; все пользовательские данные HTML-экранируются.
 - Backend повторно проверяет guild ID, точный channel ID, Discord snowflake IDs, имя и размер текста. Пользователь не может выбрать Foundry user, speaker, message type, whisper recipients или другие поля Relay.
 - Relay endpoint: POST /chat?clientId=...; body задаёт только content, chatType=0 (OOC) и пустой whisper array. userId намеренно не передаётся, чтобы Relay использовал текущую Headless Foundry session user (ожидается Puffy; подтвердить ручным DEV тестом).
-- Для записи использовать отдельный FOUNDRY_RELAY_CHAT_API_KEY, созданный в Relay с chat:write и привязанный к единственному настроенному clientId. Не использовать общий read key и не выдавать entity:write, roll:execute или другие write scopes.
+- Для записи использовать отдельный FOUNDRY_RELAY_CHAT_API_KEY, созданный в Relay с chat:send и привязанный к единственному настроенному clientId. Не использовать общий read key и не выдавать entity:write, roll:execute или другие write scopes.
 - API key доступен только backend. Discord bot общается только с защищённым внутренним backend endpoint через DISCORD_BOT_API_TOKEN.
 - Таблица discord_chat_bridge_messages хранит только Discord message ID, sender/channel IDs, статус и Foundry message ID; тело сообщения не сохраняется.
 - Relay POST не повторять автоматически: API не документирует idempotency key, а timeout может случиться после создания сообщения. Повторный Discord event блокируется по уникальному message ID; pending/unknown outcome требует ручной сверки.
@@ -60,7 +60,7 @@ labels:
 
 - Headless user имеет более широкую видимость, чем обычный игрок. Нельзя использовать факт доставки события Puffy как доказательство публичности.
 - Outbound Discord messages принимаются только в одном allow-listed channel; backend повторно проверяет канал независимо от Discord Gateway filter.
-- Foundry write key изолирован от read-only key и ограничен chat:write + одним Relay client. Никакого generic Relay write proxy.
+- Foundry write key изолирован от read-only key и ограничен chat:send + одним Relay client. Никакого generic Relay write proxy.
 - Не логировать текст сообщений и credentials. Держать отдельный audit/delivery ledger без тел сообщений.
 - Никаких whisper, blind, roll execution, speaker Actor или произвольных Foundry fields из Discord.
 
@@ -83,7 +83,7 @@ labels:
 - [ ] Все обычные пользовательские текстовые сообщения из настроенного Discord-канала появляются в Foundry от имени Puffy с подписью Discord display name.
 - [ ] Сообщения из других каналов/guild, боты, webhooks и system events не отправляются в Foundry.
 - [ ] В Foundry всегда создаётся только публичное OOC сообщение с пустым whisper list; пользователь не может влиять на Foundry author/type/speaker/whisper.
-- [ ] API повторно проверяет channel/guild IDs; Relay write key доступен только backend и имеет chat:write scope для одного clientId.
+- [ ] API повторно проверяет channel/guild IDs; Relay write key доступен только backend и имеет chat:send scope для одного clientId.
 - [ ] HTML injection, mention markup, oversized content и control chars безопасно обрабатываются.
 - [ ] Повторное получение того же Discord message ID не создаёт дубликат; timeout/unknown outcome не приводит к автоматическому повтору.
 - [ ] Публичное обычное Foundry text message появляется в Discord ровно один раз после подтверждения privacy payload.
@@ -94,4 +94,4 @@ labels:
 
 ## Примечания
 
-Официальная Relay API reference подтверждает POST /chat с chat:write и GET /chat/subscribe с events:subscribe. Это не означает, что текущий production API key уже имеет эти scopes. Новый write key должен быть отдельным и ограниченным одним clientId. Текущая реализация в feat/v0.3 закрывает только Discord → Foundry; обратное направление остаётся заблокированным до подтверждения privacy metadata.
+Официальная Relay API reference подтверждает POST /chat с chat:send и GET /chat/subscribe с events:subscribe. Это не означает, что текущий production API key уже имеет эти scopes. Новый write key должен быть отдельным и ограниченным одним clientId. Текущая реализация в feat/v0.3 закрывает только Discord → Foundry; обратное направление остаётся заблокированным до подтверждения privacy metadata.
