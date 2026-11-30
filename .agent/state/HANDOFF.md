@@ -13,7 +13,7 @@
 
 ## Подтверждённая конфигурация Relay
 
-- Production API key scopes: `entity:read`, `roll:read`, `chat:read`, `user:read`, `file:read`, `sheet:read`, `clients:read`; write scopes отсутствуют.
+- Production API key scopes: `entity:read`, `roll:read`, `chat:read`, `user:read`, `file:read`, `sheet:read`, `clients:read`; write scopes отсутствуют. For TASK-021, Relay branch `feat/chat-send-scope` adds a new non-destructive `chat:send` scope; it is not merged/deployed.
 - SSE end-to-end работает через hooks; прикладная обработка каждого hook type должна быть раздельной.
 - Headless session полноценно работает в Production и поддерживается watchdog.
 - Per-key request count не ограничен; environment-configured rate limit — 300 requests/min; global limits отсутствуют. Конфигурация/usage counters записаны в Relay repository branch `fix/foundry-v14-headless-auth`.
@@ -64,7 +64,7 @@
 5. **TASK-016 — NPC Discord webhooks:** GM-only, dynamic NPC name/avatar, channel allow-list, secure credentials and audit.
 6. **TASK-017 — Release automation:** GitHub Actions Release, SemVer validation and Conventional Commit release notes.
 7. **TASK-020 — Idle HTTP connections:** preventive Bot → API keep-alive lifecycle improvement; low priority, not a production incident.
-8. **TASK-021 — Foundry Chat → Discord:** read-only ordinary chat and existing dice roll results; per-hook handlers and privacy controls.
+8. **TASK-021 — Foundry Chat ↔ Discord:** automatic one-channel text bridge; Discord → Foundry implemented first without slash command; Foundry → Discord awaits verified public/private visibility payloads. Dice and Item cards remain deferred.
 9. **TASK-004 — Characters/Foundry:** finish approval/rejection, ownership confirmation, slots, NPC lifecycle and sync retry/recovery.
 10. **TASK-018 — Deployment gate:** immutable image update, health checks and rollback. Automatic CD stays disabled until gates pass and owner explicitly approves.
 11. **TASK-019 — GM Item add/remove:** sole Foundry write exception, only after security review and narrow adapter design.
