@@ -42,7 +42,7 @@ recent_changes:
 - TASK-021 Foundry → Discord SSE consumer added: separate non-GM scoped read key, type/isRoll/whisper/blind filters, Puffy echo suppression, HTML text conversion, Item-link/card rejection, bounded dedupe and reconnect loop; tests added, not yet run
 - TASK-021 Discord → Foundry automatic channel forwarding implemented in feat/v0.3: MessageCreate allow-list, backend validation, HTML escaping, scoped Relay ChatClient, message-ID delivery ledger and tests added; not yet run
 - Compose/.env.example/docs updated for DISCORD_CHAT_CHANNEL_ID and separate FOUNDRY_RELAY_CHAT_API_KEY; migration 0010 added for existing DEV DB
-- Relay repo branch feat/chat-send-scope adds non-destructive chat:send (POST only); existing chat:write also permits DELETE/flush and must not be used by bridge
+- Relay repo branch feat/chat-send-scope adds chat:send (POST only), chat:subscribe (chat SSE only), and client/user-scoped SSE privacy enforcement; existing chat:write also permits DELETE/flush and must not be used by bridge
 - Foundry → Discord code now relies on Relay scopedUserId + explicit non-GM userId permission filtering plus fail-closed message checks; no roll or Item card forwarding; DEV verification pending
 - Ручная DEV-приёмка character-connect пройдена: reject, повторный claim того же Actor без дубликата, approve и GM undo; Discord card и /characters сверены
 - Discord audit card после review теперь получает динамический заголовок «Заявка одобрена» / «Заявка отклонена» (косметическая правка без отдельного ручного acceptance)
