@@ -183,13 +183,7 @@ func (b *bot) forwardFoundryChatEvent(session *discordgo.Session, raw []byte, se
 		log.Printf("Ignoring malformed Foundry chat event")
 		return
 	}
-	// The Relay key must be bound to a non-GM Foundry user. That source-side
-	// permission filter is the primary privacy boundary; these checks are defense-in-depth.
-	if message.ID == "" || message.Type != "base" ||
-		message.IsRoll == nil || *message.IsRoll ||
-		message.Whisper == nil || len(message.Whisper) != 0 ||
-		(message.Blind != nil && *message.Blind) ||
-		message.Author.ID == "" || message.Author.ID == b.headlessUserID {
+	if !b.isPublicFoundryChatEvent(message) {
 		return
 	}
 	if _, exists := seen[message.ID]; exists {
@@ -223,6 +217,17 @@ func (b *bot) forwardFoundryChatEvent(session *discordgo.Session, raw []byte, se
 	if err != nil {
 		log.Printf("Could not forward Foundry chat message=%s to Discord: %v", message.ID, err)
 	}
+}
+
+// The Relay key must be bound to a non-GM Foundry user. That source-side
+// permission filter is the primary privacy boundary; these checks are defense-in-depth.
+func (b *bot) isPublicFoundryChatEvent(message foundryChatEvent) bool {
+	return message.ID != "" &&
+		message.Type == "base" &&
+		message.IsRoll != nil && !*message.IsRoll &&
+		message.Whisper != nil && len(message.Whisper) == 0 &&
+		(message.Blind == nil || !*message.Blind) &&
+		message.Author.ID != "" && message.Author.ID != b.headlessUserID
 }
 
 var (
