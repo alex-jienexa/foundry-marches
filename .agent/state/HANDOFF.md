@@ -147,3 +147,16 @@ Pending human/host verification:
 - Dice roll forwarding, dice execution из Discord и Foundry Item/spell/action cards отложены до отдельных payload/privacy/security checks.
 - Добавлен proposed ADR-0004. Важный блокер outbound: подтвердить конкретный Relay ChatMessage create endpoint/payload/scope и возможность фиксированного автора Puffy. chat:read не означает chat:write. Общий Relay read credential остаётся read-only; отдельная write capability не разрешена до согласования ADR и security review.
 - Никакая Foundry Chat write operation, production configuration или deployment этими документационными фиксациями не выполнялись.
+
+
+
+## TASK-021 — automatic Discord channel → Foundry chat bridge — 2026-11-30
+
+- Owner clarified there is no /chat command. A single DISCORD_CHAT_CHANNEL_ID is the allow-list; every ordinary human-authored text message in that channel is forwarded automatically.
+- feat/v0.3 now contains Discord Gateway MessageCreate handling (only configured guild/channel, ignore bots/webhooks/system/attachment-only), HTML-safe formatting, backend channel/guild validation, and Relay POST /chat integration. The bot requests Guild Messages + Message Content intents only when the channel is configured; Discord Developer Portal Message Content Intent must also be enabled.
+- API uses a separate FOUNDRY_RELAY_CHAT_API_KEY, never the existing read-only FOUNDRY_RELAY_API_KEY. The request creates only public OOC text (chatType=0, whisper=[]); userId/speaker/alias/other client-controlled fields are omitted. Foundry author is expected to be the active Headless session user Puffy; this still requires DEV acceptance.
+- Added migration 0010_discord_chat_bridge.sql with a message-ID reservation ledger. Bodies are not stored. POST /chat is not retried automatically because a timeout may occur after Foundry accepted the message; pending/unknown outcomes block duplicate sends and require reconciliation.
+- Important least-privilege finding: Relay chat:write also grants DELETE /chat/:messageId and DELETE /chat (flush). Do not use chat:write for this bridge. A separate chat:send scope is implemented in the Relay repository branch feat/chat-send-scope (not merged/deployed). It grants POST /chat only; delete/flush remain chat:write. The branch has a scope unit test, but no CI result yet.
+- Compose/.env.example and Discord integration docs updated. Compose init mounts 0009 and 0010 for fresh volumes; existing DEV DB must receive migration 0010 manually. Do not enable the bridge until Relay chat:send is merged/deployed and a client-bound chat:send key is created.
+- Foundry → Discord remains unimplemented/disabled. Relay event docs do not document blind/GM-only visibility sufficiently; require real Foundry v14 payload fixtures and fail-closed privacy tests before any public forwarding. Dice rolls and Item cards remain out of scope.
+- No manual DEV test, Go test run, CI success, Relay deployment, or Production change is claimed. Next: review code, get CI, merge/deploy Relay chat:send, apply migration 0010 in DEV, configure DEV channel/key, enable Message Content Intent, and manually verify Puffy author + public-only OOC behavior.
