@@ -19,8 +19,8 @@ func TestFoundryChatEventVisibilityIsFailClosed(t *testing.T) {
 		t.Fatal("ordinary public text event was rejected")
 	}
 	tests := []struct {
-		name    string
-		mutate  func(*foundryChatEvent)
+		name   string
+		mutate func(*foundryChatEvent)
 	}{
 		{name: "unknown type", mutate: func(m *foundryChatEvent) { m.Type = "" }},
 		{name: "unknown roll flag", mutate: func(m *foundryChatEvent) { m.IsRoll = nil }},
