@@ -48,6 +48,7 @@ const (
 	FoundrySyncPath        = "/api/internal/discord/foundry-sync"
 	IntegrationStatusPath  = "/api/internal/discord/integration-status"
 	HelpStatusPath         = "/api/internal/discord/help-status"
+	ChatMessagePath        = "/api/internal/discord/chat/message"
 )
 
 type bot struct {
@@ -55,6 +56,7 @@ type bot struct {
 	foundryPublicBaseURL      string
 	campaignRoleID            string
 	adminChannelID            string
+	chatChannelID             string
 	healthInterval            time.Duration
 	client                    *http.Client
 	syncClient                *http.Client
@@ -268,6 +270,7 @@ func main() {
 	token, appID := requiredEnv("DISCORD_BOT_TOKEN"), requiredEnv("DISCORD_APPLICATION_ID")
 	guildID, apiToken := requiredEnv("DISCORD_GUILD_ID"), requiredEnv("DISCORD_BOT_API_TOKEN")
 	adminChannelID := strings.TrimSpace(os.Getenv("DISCORD_ADMIN_CHANNEL_ID"))
+	chatChannelID := strings.TrimSpace(os.Getenv("DISCORD_CHAT_CHANNEL_ID"))
 	campaignRoleID := strings.TrimSpace(os.Getenv("DISCORD_CAMPAIGN_ROLE_ID"))
 	foundryPublicBaseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("FOUNDRY_PUBLIC_BASE_URL")), "/")
 	healthInterval := 60 * time.Second
@@ -279,7 +282,7 @@ func main() {
 		healthInterval = time.Duration(seconds) * time.Second
 	}
 	b := &bot{apiURL: strings.TrimRight(requiredEnv("BACKEND_INTERNAL_URL"), "/"), apiToken: apiToken,
-		guildID: guildID, foundryPublicBaseURL: foundryPublicBaseURL, campaignRoleID: campaignRoleID, adminChannelID: adminChannelID, healthInterval: healthInterval,
+		guildID: guildID, foundryPublicBaseURL: foundryPublicBaseURL, campaignRoleID: campaignRoleID, adminChannelID: adminChannelID, chatChannelID: chatChannelID, healthInterval: healthInterval,
 		client: &http.Client{Timeout: 12 * time.Second}, syncClient: &http.Client{Timeout: 10 * time.Minute}, pending: make(map[string]pendingLink), pendingUnlinks: make(map[string]pendingUnlink),
 		flows: make(map[string]*selectionFlow), reportedErrors: make(map[string]time.Time)}
 	if len(apiToken) < 32 {
@@ -292,6 +295,13 @@ func main() {
 	s.Identify.Intents = discordgo.IntentsGuilds
 	b.session = s
 	s.AddHandler(b.handle)
+	if chatChannelID != "" {
+		s.Identify.Intents |= discordgo.IntentsGuildMessages | discordgo.IntentsMessageContent
+		s.AddHandler(b.handleChatMessage)
+		log.Printf("Discord → Foundry chat bridge enabled for channel=%s", chatChannelID)
+	} else {
+		log.Printf("DISCORD_CHAT_CHANNEL_ID is not set; Discord → Foundry chat bridge is disabled")
+	}
 	if err := s.Open(); err != nil {
 		log.Fatal(err)
 	}
