@@ -74,7 +74,7 @@ labels:
 ## Этапы реализации
 
 1. **Discord → Foundry:** реализованы gateway listener, one-channel allow-list, backend validation, isolated Relay chat sender, at-most-once reservation and text sanitization; требуется CI и DEV verification, включая проверку автора Puffy.
-2. **Foundry → Discord:** player-scoped SSE consumer, allowlisted public text event policy, HTML-to-text conversion, Item-link/card suppression, author echo suppression and bounded in-memory deduplication; requires DEV privacy acceptance.
+2. **Foundry → Discord:** player-scoped SSE consumer (scopedUserId + explicit userId), allowlisted public text event policy, HTML-to-text conversion, Item-link/card suppression, author echo suppression and bounded in-memory deduplication; requires DEV privacy acceptance.
 3. **Foundry → Discord:** typed SSE handler, public-only fail-closed policy, safe text conversion, deduplication и Discord delivery.
 4. **Acceptance:** два пользователя, channel allow-list, message content intent, Puffy identity, private message suppression, reconnect/retry/unknown outcome, no echo loop.
 
