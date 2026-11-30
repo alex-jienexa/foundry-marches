@@ -240,11 +240,11 @@ Then test:
 
 
 
-## Proposed Foundry Chat bridge (TASK-021, not implemented)
+## Foundry Chat bridge architecture
 
-The proposed two-way public text bridge is specified in [TASK-021](../../.agent/tasks/TASK-021-foundry-chat-discord.md) and [ADR-0004](../../.agent/decisions/ADR-0004-foundry-discord-chat-bridge.md). It will use a dedicated DISCORD_CHAT_CHANNEL_ID, separate from the master audit channel. The /chat slash command will be accepted only in that channel and will create a public text message as the configured Headless Foundry user Puffy, with the Discord author's name included in the message body.
+The current implementation and setup are documented in the [automatic Discord ↔ Foundry text chat bridge section](#automatic-discord--foundry-text-chat-bridge), [TASK-021](../../.agent/tasks/TASK-021-foundry-chat-discord.md) and [ADR-0004](../../.agent/decisions/ADR-0004-foundry-discord-chat-bridge.md). There is no slash command: the configured channel itself is the allow-list. The bridge code is in feat/v0.3; do not enable it until the Relay chat:send scope is deployed, the DEV database migration is applied, scoped keys are configured and manual DEV acceptance is complete.
 
-This is a proposal only: do not configure a chat channel, enable Relay chat-send scope or deploy a chat bridge yet. First confirm the actual Relay ChatMessage create endpoint/payload and the Foundry event visibility fields. Inbound delivery must fail closed for whisper, blind, GM-only and unknown visibility states. Dice-roll forwarding, dice execution and Foundry Item/spell/action cards are deferred to separate reviews.
+Dice-roll forwarding/execution and Foundry Item/spell/action cards remain deferred.
 
 
 
@@ -283,7 +283,7 @@ The backend independently checks the configured guild and channel. It stores Dis
 ### Foundry → Discord
 
 1. Create or choose a dedicated ordinary **non-GM Foundry user** for chat visibility. It must not be Puffy and must not have GM privileges. The Relay applies Foundry permission filtering according to the scoped user.
-2. In Relay, create a second scoped API key bound to the same single clientId and to that non-GM user's Foundry ID via `scopedUserId`. Grant only `chat:read` and `events:subscribe`. Do not use a GM-scoped or unscoped key for the public Discord stream.
+2. In Relay, create a second scoped API key bound to the same single clientId and to that non-GM user's Foundry ID via `scopedUserId`. Grant only `events:subscribe` (the Relay SSE endpoint does not require `chat:read`). Do not use a GM-scoped or unscoped key for the public Discord stream.
 3. Set `FOUNDRY_RELAY_CHAT_READ_API_KEY` to this key, `FOUNDRY_RELAY_CHAT_READ_USER_ID` to the same non-GM Foundry User ID, and `FOUNDRY_RELAY_HEADLESS_USER_ID` to Puffy's Foundry User ID. The bot also passes the non-GM `userId` explicitly on `/chat/subscribe`; the key itself must remain user-scoped so omitting the parameter cannot elevate it to GM access. The read key is never sent to Discord users.
 4. The bot subscribes to Relay GET `/chat/subscribe`. Relay's non-GM user filtering is the primary privacy boundary. The bot additionally requires an ordinary base text event, `isRoll=false`, an explicitly present empty `whisper` array, and rejects `blind=true`, unknown event types, and Puffy-authored messages.
 5. The bot sends Foundry messages to the configured Discord channel with mentions disabled. It strips HTML and rejects Foundry UUID/Compendium item references and rich Item cards until a separate rendering policy exists.
