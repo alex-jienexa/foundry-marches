@@ -45,7 +45,7 @@
 | [TASK-018](../../.agent/tasks/TASK-018-production-deploy-gate.md) | Проверка сервера, immutable deploy и rollback | backlog |
 | [TASK-019](../../.agent/tasks/TASK-019-gm-item-management.md) | Единственное исключение: GM add/remove Foundry Item | backlog |
 | [TASK-020](../../.agent/tasks/TASK-020-idle-http-connections.md) | Профилактика редкого EOF из-за idle keep-alive lifecycle Bot → API | backlog |
-| [TASK-021](../../.agent/tasks/TASK-021-foundry-chat-discord.md) | Двусторонний мост обычного публичного текста Foundry Chat ↔ Discord | backlog |
+| [TASK-021](../../.agent/tasks/TASK-021-foundry-chat-discord.md) | Двусторонний мост обычного публичного текста Foundry Chat ↔ Discord | in_progress |
 
 ## Целевая версия v0.3.0
 
