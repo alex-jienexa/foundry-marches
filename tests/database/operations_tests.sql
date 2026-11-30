@@ -1,4 +1,4 @@
--- Run only after baseline schema and migrations 0002–0008 in a disposable CI database.
+-- Run only after baseline schema and migrations 0002–0010 in a disposable CI database.
 \set ON_ERROR_STOP on
 SELECT
   has_column_privilege('foundry_api', 'public.characters', 'owner_user_id', 'UPDATE') AS character_owner_update,
@@ -79,6 +79,13 @@ BEGIN
   END IF;
   IF has_schema_privilege('foundry_api', 'public', 'CREATE') THEN
     RAISE EXCEPTION 'foundry_api must not have CREATE on public schema';
+  END IF;
+  IF NOT has_table_privilege('foundry_api', 'public.discord_chat_bridge_messages', 'SELECT')
+     OR NOT has_table_privilege('foundry_api', 'public.discord_chat_bridge_messages', 'INSERT')
+     OR NOT has_table_privilege('foundry_api', 'public.discord_chat_bridge_messages', 'UPDATE')
+     OR has_table_privilege('foundry_api', 'public.discord_chat_bridge_messages', 'DELETE')
+     OR has_table_privilege('foundry_api', 'public.discord_chat_bridge_messages', 'TRUNCATE') THEN
+    RAISE EXCEPTION 'foundry_api chat bridge ledger access must be limited to SELECT/INSERT/UPDATE';
   END IF;
   SELECT pg_get_functiondef('character_transfer_guard()'::regprocedure)
     INTO v_transfer_function;
