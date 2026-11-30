@@ -87,6 +87,21 @@ BEGIN
      OR has_table_privilege('foundry_api', 'public.discord_chat_bridge_messages', 'TRUNCATE') THEN
     RAISE EXCEPTION 'foundry_api chat bridge ledger access must be limited to SELECT/INSERT/UPDATE';
   END IF;
+
+  INSERT INTO public.discord_chat_bridge_messages (
+    discord_message_id, discord_user_id, discord_channel_id, status
+  ) VALUES ('ci-chat-bridge-message-id', 'ci-chat-bridge-user', 'ci-chat-bridge-channel', 'pending')
+  ON CONFLICT (discord_message_id) DO NOTHING;
+  INSERT INTO public.discord_chat_bridge_messages (
+    discord_message_id, discord_user_id, discord_channel_id, status
+  ) VALUES ('ci-chat-bridge-message-id', 'different-user', 'different-channel', 'pending')
+  ON CONFLICT (discord_message_id) DO NOTHING;
+  IF (SELECT count(*) FROM public.discord_chat_bridge_messages
+      WHERE discord_message_id = 'ci-chat-bridge-message-id') <> 1 THEN
+    RAISE EXCEPTION 'Discord chat bridge message ID reservation is not unique';
+  END IF;
+  DELETE FROM public.discord_chat_bridge_messages
+  WHERE discord_message_id = 'ci-chat-bridge-message-id';
   SELECT pg_get_functiondef('character_transfer_guard()'::regprocedure)
     INTO v_transfer_function;
   IF position('COALESCE(OLD.owner_user_id, OLD.former_owner_user_id)' IN v_transfer_function) = 0 THEN
