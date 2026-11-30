@@ -45,12 +45,14 @@ const (
 )
 
 type Handler struct {
-	db           *sql.DB
-	foundry      *characters.FoundryRepository
-	guildID      string
-	worldID      string
-	adminUserIDs map[string]struct{}
-	syncer       interface {
+	db            *sql.DB
+	foundry       *characters.FoundryRepository
+	guildID       string
+	worldID       string
+	adminUserIDs  map[string]struct{}
+	chatChannelID string
+	chatSender    PublicChatSender
+	syncer        interface {
 		SyncAll(context.Context) (foundrysync.SyncReport, error)
 	}
 }
@@ -129,6 +131,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.foundryCharacterDetails(w, r)
 	case FoundrySyncPath:
 		h.syncFoundryWorld(w, r)
+	case ChatMessagePath:
+		h.forwardDiscordChatMessage(w, r)
 	default:
 		http.NotFound(w, r)
 	}
