@@ -26,7 +26,7 @@ type discordChatMessageRequest struct {
 }
 
 // SetChatBridge enables the one-channel Discord → Foundry bridge. The sender
-// must use a Relay key scoped to chat:write and this single Foundry client.
+// must use a Relay key scoped to chat:send and this single Foundry client.
 func (h *Handler) SetChatBridge(channelID string, sender PublicChatSender) {
 	h.chatChannelID = strings.TrimSpace(channelID)
 	h.chatSender = sender
