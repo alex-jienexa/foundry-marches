@@ -20,7 +20,7 @@ open_blockers:
 - GM Item add/remove exception is not implemented; do not enable Relay write credentials before security review and owner approval
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
-- Выполнить ручную DEV-приёмку character-connect: approve/reject, повторное подключение, undo, старая Discord-карточка и запреты по заявкам/экспедициям
+- Продолжить DEV acceptance запретов character-connect при активных signup/expedition и полного sync outage/recovery matrix
 - Проверить migration 0009 на существующей DEV БД после резервной копии; Production не менять до отдельного одобрения релиза
 - Review migration 0006 upgrade path on existing disposable database; do not apply it to Production before the v0.2.2 deployment is approved
 - On Production, inspect existing cron/systemd backup schedule; enable supplied timer only if no equivalent schedule exists
@@ -31,10 +31,14 @@ next_actions:
 - Implement TASK-005 full adventure lifecycle, applications and waitlist
 - Implement TASK-006 app-owned rewards, ledger, shops and treasure budgets
 - Complete TASK-015 read-only Actor/Compendium Item search and TASK-016 secure GM NPC webhooks
+- Для TASK-021 сначала подтвердить Relay ChatMessage create contract, реальные Foundry privacy payloads и Puffy identity; затем реализовывать только public text bridge
 - Complete TASK-017 release automation, TASK-020 Bot→API connection lifecycle and TASK-021 read-only Foundry Chat delivery
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - Implement TASK-019 GM-only Foundry Item add/remove only after separate security review
 recent_changes:
+- Ручная DEV-приёмка character-connect пройдена: reject, повторный claim того же Actor без дубликата, approve и GM undo; Discord card и /characters сверены
+- Discord audit card после review теперь получает динамический заголовок «Заявка одобрена» / «Заявка отклонена» (косметическая правка без отдельного ручного acceptance)
+- TASK-021 уточнён до двустороннего публичного текстового моста Foundry Chat ↔ Discord; создан proposed ADR-0004 с privacy fail-closed и отдельным Relay chat-create gate
 - Исправлен GM undo: миграция 0009 даёт узкое transaction-local исключение active → draft; ошибки open signups/expedition различаются, прочие SQL ошибки не маскируются
 - UnlinkActor переведён на lock order Character → Actor; добавлены PostgreSQL race tests повторного подключения и idempotent GM review без deadlock/дублирования текущей заявки
 - Исправлен stale Discord undo button: уже отклонённые и уже отменённые карточки очищают компоненты; добавлены unit tests
@@ -53,7 +57,7 @@ recent_changes:
 risks:
 - Production server has about 1.9 GiB RAM and 19 GiB root disk; monitor OOM and available disk
 - Production backup schedule, off-host copy, restore from a Production archive and on-host health report remain unverified
-- Ручная DEV Discord/Foundry приёмка character-connect/undo не выполнена; CI не заменяет проверку реального Discord UI
+- Ручная DEV-приёмка основных переходов character-connect пройдена; отдельные запреты по заявкам/экспедициям и конкурентные сценарии проверяются своими acceptance/race tests
 - Migrations 0006 и 0009 должны быть применены до развёртывания кода, который использует review_decision и специальный GM undo context; Production deployment не одобрено
 - Do not touch existing jienexyz services/volumes, Caddy, Redis, catalog-container or rosochkinsad.ru
 - Never copy Production secrets into Git, chat or documentation
