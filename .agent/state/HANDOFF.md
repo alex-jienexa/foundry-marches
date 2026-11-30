@@ -135,3 +135,15 @@ Pending human/host verification:
 - `tests/database/character_connect_race_tests.sh` выполняет реальные параллельные psql-сессии после миграций 0002–0009: проверяет ограниченный переход, конкуренцию reconnect с idempotent GM review, повторное подключение и отсутствие повторной активной заявки/связи/deadlock. CI прогоняет это на PostgreSQL 15, 16 и 18.
 - CI success: backend gofmt/go test/go vet, docs integrity/generated projections, Compose, SQL baseline checks, migrations/re-run, database race tests, persistence/sync integration tests; backup restore rehearsal на PG18 также прошёл.
 - Ручная DEV guild / Foundry приёмка ещё не выполнена. Не развёртывать в Production до ручной DEV проверки и отдельного решения владельца. Порядок ручной приёмки описан в `docs/verification.md`.
+
+
+
+## Ручная приёмка character-connect и Foundry Chat bridge — 2026-11-30
+
+- Владелец выполнил ручную DEV guild / Foundry приёмку полного сценария character-connect: первая заявка → reject → повторное подключение того же Actor без дубликата → approve → GM undo. После каждого шага сверялись Discord audit card и /characters. Результат PASS; см. docs/verification.md.
+- После approve/reject заголовок Discord audit card теперь меняется с «Новая заявка на персонажа» на «Заявка одобрена» или «Заявка отклонена». Это косметическое изменение; отдельная ручная проверка не запрашивалась и не заявляется.
+- В TASK-021 уточнён scope: только обычный публичный текст в первом релизе, двусторонняя связь через выделенный DISCORD_CHAT_CHANNEL_ID, /chat только в этом канале, сообщения в Foundry создаются от Headless Puffy с явной подписью Discord-автора.
+- Для Foundry → Discord обязательна fail-closed проверка публичности по реальному ChatMessage payload. Headless visibility не является разрешением на публикацию; whisper, blind, GM-only и неизвестные типы блокируются.
+- Dice roll forwarding, dice execution из Discord и Foundry Item/spell/action cards отложены до отдельных payload/privacy/security checks.
+- Добавлен proposed ADR-0004. Важный блокер outbound: подтвердить конкретный Relay ChatMessage create endpoint/payload/scope и возможность фиксированного автора Puffy. chat:read не означает chat:write. Общий Relay read credential остаётся read-only; отдельная write capability не разрешена до согласования ADR и security review.
+- Никакая Foundry Chat write operation, production configuration или deployment этими документационными фиксациями не выполнялись.
