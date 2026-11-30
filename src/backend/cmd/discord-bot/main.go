@@ -60,6 +60,7 @@ type bot struct {
 	relayBaseURL               string
 	relayClientID              string
 	relayChatReadAPIKey        string
+	relayChatReadUserID        string
 	headlessUserID             string
 	healthInterval             time.Duration
 	client                    *http.Client
@@ -278,9 +279,11 @@ func main() {
 	relayBaseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_BASE_URL")), "/")
 	relayClientID := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CLIENT_ID"))
 	relayChatReadAPIKey := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CHAT_READ_API_KEY"))
+	relayChatReadUserID := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CHAT_READ_USER_ID"))
 	headlessUserID := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_HEADLESS_USER_ID"))
-	if (relayChatReadAPIKey == "") != (headlessUserID == "") {
-		log.Fatal("FOUNDRY_RELAY_CHAT_READ_API_KEY and FOUNDRY_RELAY_HEADLESS_USER_ID must either both be set or both be empty")
+	readConfigSet := relayChatReadAPIKey != "" || relayChatReadUserID != "" || headlessUserID != ""
+	if readConfigSet && (relayChatReadAPIKey == "" || relayChatReadUserID == "" || headlessUserID == "") {
+		log.Fatal("FOUNDRY_RELAY_CHAT_READ_API_KEY, FOUNDRY_RELAY_CHAT_READ_USER_ID and FOUNDRY_RELAY_HEADLESS_USER_ID must either all be set or all be empty")
 	}
 	if relayChatReadAPIKey != "" && (relayBaseURL == "" || relayClientID == "") {
 		log.Fatal("FOUNDRY_RELAY_BASE_URL and FOUNDRY_RELAY_CLIENT_ID are required for Foundry → Discord chat")
@@ -297,7 +300,7 @@ func main() {
 	}
 	b := &bot{apiURL: strings.TrimRight(requiredEnv("BACKEND_INTERNAL_URL"), "/"), apiToken: apiToken,
 		guildID: guildID, foundryPublicBaseURL: foundryPublicBaseURL, campaignRoleID: campaignRoleID, adminChannelID: adminChannelID, chatChannelID: chatChannelID,
-		relayBaseURL: relayBaseURL, relayClientID: relayClientID, relayChatReadAPIKey: relayChatReadAPIKey, headlessUserID: headlessUserID, healthInterval: healthInterval,
+		relayBaseURL: relayBaseURL, relayClientID: relayClientID, relayChatReadAPIKey: relayChatReadAPIKey, relayChatReadUserID: relayChatReadUserID, headlessUserID: headlessUserID, healthInterval: healthInterval,
 		client: &http.Client{Timeout: 12 * time.Second}, syncClient: &http.Client{Timeout: 10 * time.Minute}, pending: make(map[string]pendingLink), pendingUnlinks: make(map[string]pendingUnlink),
 		flows: make(map[string]*selectionFlow), reportedErrors: make(map[string]time.Time)}
 	if len(apiToken) < 32 {
