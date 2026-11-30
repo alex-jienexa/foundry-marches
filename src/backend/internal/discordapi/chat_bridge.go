@@ -109,7 +109,9 @@ WHERE discord_message_id = $1
 	defer cancel()
 	foundryMessageID, err := h.chatSender.SendPublicMessage(sendCtx, content)
 	if err != nil {
-		_, updateErr := h.db.ExecContext(context.Background(), `
+		updateCtx, updateCancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer updateCancel()
+		_, updateErr := h.db.ExecContext(updateCtx, `
 UPDATE discord_chat_bridge_messages
 SET status = 'unknown', updated_at = now()
 WHERE discord_message_id = $1 AND status = 'pending'
