@@ -5,8 +5,8 @@ updated_at: '2026-11-30T23:50:00+03:00'
 current_focus: TASK-014 Production recovery proof and TASK-003/004 character/RBAC hardening
 active_task: TASK-003+TASK-004+TASK-014
 active_branch: feat/v0.3
-last_checkpoint: '2026-11-30: TASK-021 оба направления реализованы; Relay image опубликован, Relay CI и основной Project checks после gofmt прошли; ручная DEV privacy/author acceptance pending'
-last_verified_commit: e8f95baf059e4add0a2aa7e29ec0f7706ad20c43
+last_checkpoint: '2026-11-30: TASK-021 мост двух направлений реализован; дополнено Markdown escaping и тест; backend CI job прошёл на 37fa963f, полный CI на актуальном HEAD ожидается; ручная DEV privacy/author acceptance pending'
+last_verified_commit: 37fa963f5dbe94d1feb008e35e1f9ea33db2aa32
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
@@ -39,6 +39,7 @@ next_actions:
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - Implement TASK-019 GM-only Foundry Item add/remove only after separate security review
 recent_changes:
+- TASK-021: усилено Discord Markdown escaping для Foundry → Discord, добавлен unit test; обновлена Relay deployment ссылка и документировано отсутствие SSE replay после offline. Backend job passed на 37fa963f; полный Project checks на актуальном HEAD ещё queued.
 - Main repository Project checks run 46498255785 passed on commit e8f95baf after gofmt-only fixes: backend formatting/tests/vet, Compose, documentation, operations and PostgreSQL 15/16/18 checks passed
 - Relay branch deploy/v14-headless-scoped published immutable image sha-4e14995e183ea64c4e008469d7384a415dd2ece2; workflow 46495391283 passed Go tests and Docker publish; includes chat:send, chat:subscribe, client/user scoped SSE and serialized Chrome startup
 - TASK-021 verification report added; ADR-0004 accepted for narrow public text-only bridge; main app CI formatting issues fixed in chat_bridge.go, chat_stream_test.go and main.go, full CI rerun pending
