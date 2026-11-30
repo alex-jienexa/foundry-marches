@@ -20,14 +20,14 @@ var ErrChatSendFailed = errors.New("Foundry Relay chat send failed")
 // ChatConfig is deliberately separate from the read-only Actor Relay config.
 // APIKey must be a scoped key with chat:send restricted to the configured client.
 type ChatConfig struct {
-	BaseURL         string
+	BaseURL          string
 	ClientID         string
 	APIKey           string
 	HTTPClient       *http.Client
 	MaxResponseBytes int64
 }
 
-// ChatClient exposes only the one chat-send operation required by the Discord bridge.
+// ChatClient exposes only the one chat-write operation required by the Discord bridge.
 type ChatClient struct {
 	baseURL          *url.URL
 	clientID         string
@@ -133,7 +133,7 @@ func (c *ChatClient) SendPublicMessage(ctx context.Context, content string) (str
 		if envelope.Error == "" {
 			envelope.Error = ErrChatSendFailed.Error()
 		}
-		return "", fmt.Errorf("%s", envelope.Error)
+		return "", errors.New(envelope.Error)
 	}
 	messageID := envelope.Data.ID
 	if messageID == "" {
