@@ -22,9 +22,9 @@ related_tasks:
 ## Предлагаемое решение
 
 1. Первая версия передаёт только обычные публичные текстовые сообщения. Dice rolls, item/spell/action cards, attachments и прочие rich message types не входят в первый scope.
-2. Foundry → Discord использует проверенный SSE transport и отдельный typed handler для ChatMessage events. Сообщение допускается только при положительно подтверждённой публичной видимости: пустой whisper recipients, blind=false, разрешённый текстовый type и достаточные visibility metadata. Любое неизвестное, неполное или противоречивое состояние блокирует публикацию (fail-closed).
+2. Foundry → Discord использует GET /chat/subscribe и отдельный typed SSE handler. Read key обязан быть привязан к одному clientId и к отдельному обычному non-GM Foundry user через Relay scopedUserId. Relay permission filtering является первичной privacy boundary: событие не должно содержать сообщения, невидимые этому пользователю. Второй fail-closed слой требует type=base, isRoll=false, присутствующее пустое whisper array; blind=true, неизвестные поля/типы и любые whisper recipients блокируются. В DEV отдельно проверяется фактическая фильтрация whisper/blind/GM-only.
 3. Имя автора берётся из структурированных Foundry user/speaker fields, а тело сообщения проходит HTML-to-text sanitization, Discord mention neutralization, markdown escaping и length limits.
-4. События от самого Headless user Puffy, созданные Discord bridge, не пересылаются обратно. Используются stable message ID для deduplication и author/source marker, если Relay/Foundry payload его сохраняет.
+4. События от самого Headless user Puffy, созданные Discord bridge, не пересылаются обратно (сравнение author ID с настроенным FOUNDRY_RELAY_HEADLESS_USER_ID). Используются stable message ID для bounded deduplication.
 5. Discord → Foundry использует Discord Gateway MessageCreate events. Бот принимает только обычные human-authored сообщения из точного DISCORD_CHAT_CHANNEL_ID и настроенного guild; slash command не используется. Сообщения из других каналов игнорируются.
 6. Backend повторно проверяет guild, allow-listed channel, Discord snowflake IDs и ограничения длины. Клиент не может задавать Foundry author, whisper recipients, blind, roll type, speaker Actor, world или произвольные ChatMessage fields.
 7. Все исходящие сообщения создаются только от текущего Headless Foundry session user (ожидается Puffy; подтвердить в DEV), как обычный публичный OOC ChatMessage (whisper empty, chatType=0). В содержимом есть безопасная HTML подпись Discord-автора.
@@ -52,4 +52,4 @@ related_tasks:
 
 ## Статус
 
-Предложено для согласования. В feat/v0.3 начата реализация Discord → Foundry; до DEV acceptance не считать канал включённым в production. Foundry → Discord остаётся заблокированным до подтверждения blind/whisper visibility metadata.
+Предложено для согласования. В feat/v0.3 реализованы оба направления: Discord Gateway → Relay POST /chat и Relay player-scoped SSE → Discord. До DEV acceptance не считать мост включённым в production; необходимо подтвердить, что scopedUserId non-GM ключа действительно скрывает whisper/blind/GM-only events и что POST /chat создаёт сообщения от Puffy.
