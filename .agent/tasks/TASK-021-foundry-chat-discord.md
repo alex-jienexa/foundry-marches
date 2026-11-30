@@ -55,6 +55,7 @@ labels:
 - Whisper, blind, GM-only, self-only, rolls и неизвестные типы не пересылать в общий Discord-канал. Для дополнительной гарантии все не-roll сообщения с непустым whisper array также отбрасываются. Roll forwarding остаётся вне v1.
 - Безопасно преобразовывать Foundry HTML в plain text/ограниченный Discord markdown, neutralize mentions и ограничивать длину.
 - Дедупликация по Foundry ChatMessage ID; повтор SSE/reconnect не должен создавать дубли.
+- Перед отправкой в Discord экранируются markdown-ссылки, заголовки, цитаты и списки; AllowedMentions остаётся пустым, чтобы содержимое не вызывало ping.
 
 ## Безопасность и приватность
 
