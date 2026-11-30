@@ -1275,8 +1275,10 @@ func (b *bot) handleCharacterReviewButton(s *discordgo.Session, i *discordgo.Int
 			}
 			embed.Fields = fields
 			if parts[1] == "approve" {
+				embed.Title = "Заявка одобрена"
 				embed.Description = "Мастер одобрил заявку игрока. Персонаж активирован."
 			} else {
+				embed.Title = "Заявка отклонена"
 				embed.Description = "Мастер отклонил заявку. Персонаж сохранён как черновик, слот освобождён."
 			}
 			embeds := []*discordgo.MessageEmbed{&embed}
