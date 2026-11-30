@@ -122,6 +122,7 @@ func (b *bot) consumeFoundryChatStream(ctx context.Context, session *discordgo.S
 	baseURL.Path = strings.TrimRight(baseURL.Path, "/") + "/chat/subscribe"
 	query := baseURL.Query()
 	query.Set("clientId", b.relayClientID)
+	query.Set("userId", b.relayChatReadUserID)
 	baseURL.RawQuery = query.Encode()
 
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL.String(), nil)
