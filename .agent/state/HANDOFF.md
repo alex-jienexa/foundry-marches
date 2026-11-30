@@ -161,3 +161,15 @@ Pending human/host verification:
 - Основной repo CI run [46406083971](https://github.com/alex-jienexa/foundry-marches/actions/runs/46406083971) на HEAD facc236 завершился failure на gofmt в chat_bridge.go, chat_stream_test.go и main.go; остальные jobs прошли. Внесены только gofmt alignment fixes commits 0c41bdf8, 41ca353f, e8f95baf. Полный Project checks [46498255785](https://github.com/alex-jienexa/foundry-marches/actions/runs/46498255785) на e8f95baf завершился success: gofmt, go test ./..., go vet ./..., Compose, docs, operations и PostgreSQL 15/16/18 jobs прошли.
 - Ручная DEV acceptance самого моста не подтверждена. Требуется проверить: author Puffy и public OOC payload; non-GM source-side filtering whisper/blind/GM-only; allow-list; duplicate/reconnect/no-echo; ambiguous timeout/no retry; Relay outage/recovery. TASK-021 остаётся in_progress до прохождения этих проверок.
 - Подробный отчёт: docs/verification/relay-scoped-chat-bridge-2026-11-30.md. ADR-0004 принят как архитектурное решение с указанными DEV gates.
+
+
+## TASK-021 — уточнение моста Discord ↔ Foundry — 2026-11-30
+
+- Повторно проверен актуальный код обеих сторон на `feat/v0.3`: Discord Gateway → защищённый backend endpoint → отдельный Relay `chat:send` ChatClient; Relay `chat:subscribe` SSE → Discord. Базовая реализация уже находилась в ветке.
+- Усилено экранирование Discord Markdown в Foundry → Discord: дополнительно экранируются квадратные/круглые скобки, заголовки, цитаты и маркеры списков, чтобы текст не превращался в активные Markdown-ссылки/структурную разметку. `AllowedMentions` остаётся пустым.
+- Добавлен unit test на попытку внедрить Markdown-ссылку, heading, blockquote и list.
+- Исправлена интеграционная документация: Relay scopes уже опубликованы из `deploy/v14-headless-scoped`, указан immutable image; устаревшая ссылка на незавершённую `feat/chat-send-scope` удалена.
+- Явно задокументировано ограничение Relay SSE: reconnect восстанавливает live-подписку, но пропущенные во время offline события не воспроизводятся; bounded deduplication не является exactly-once между перезапусками.
+- Commit с Go изменениями: `37fa963f5dbe94d1feb008e35e1f9ea33db2aa32`. Backend job в Project checks run `46500238328` прошёл gofmt, go test и go vet. Полный workflow на последующих HEAD ещё выполняется.
+- Последний HEAD после документационных фиксаций: `4b3cae26b096304e6b1a031242959fdb5b59db22`; Project checks run `46500383257` queued.
+- TASK-021 остаётся `in_progress`: ручная DEV-приёмка обязательна для подтверждения фактического автора Puffy и Relay non-GM privacy filtering (whisper/blind/GM-only), а также reconnect/no-echo/timeout. Production не изменять.
