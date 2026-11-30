@@ -1,7 +1,7 @@
 ---
 id: ADR-0004
 title: Ограниченный двусторонний мост публичного текстового чата Foundry и Discord
-status: proposed
+status: accepted
 date: '2026-11-30'
 deciders:
   - project-owner
@@ -52,4 +52,4 @@ related_tasks:
 
 ## Статус
 
-Предложено для согласования. В feat/v0.3 реализованы оба направления: Discord Gateway → Relay POST /chat и Relay player-scoped SSE → Discord. До DEV acceptance не считать мост включённым в production; необходимо подтвердить, что scopedUserId non-GM ключа действительно скрывает whisper/blind/GM-only events и что POST /chat создаёт сообщения от Puffy.
+Решение принято владельцем для узкого v1 scope: только обычные публичные текстовые сообщения, без dice, Item cards и вложений. Оба направления реализованы в `feat/v0.3`; Relay scopes и user-scoped SSE privacy enforcement опубликованы в immutable GHCR image (см. TASK-021 и verification report). Это архитектурное принятие не заменяет эксплуатационную приёмку: перед включением моста в Production требуется DEV acceptance, подтверждающая фактическую фильтрацию whisper/blind/GM-only на стороне Relay и автора Puffy для POST `/chat`.
