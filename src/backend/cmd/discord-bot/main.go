@@ -57,12 +57,12 @@ type bot struct {
 	campaignRoleID            string
 	adminChannelID            string
 	chatChannelID             string
-	relayBaseURL               string
-	relayClientID              string
-	relayChatReadAPIKey        string
-	relayChatReadUserID        string
-	headlessUserID             string
-	healthInterval             time.Duration
+	relayBaseURL              string
+	relayClientID             string
+	relayChatReadAPIKey       string
+	relayChatReadUserID       string
+	headlessUserID            string
+	healthInterval            time.Duration
 	client                    *http.Client
 	syncClient                *http.Client
 	session                   *discordgo.Session
