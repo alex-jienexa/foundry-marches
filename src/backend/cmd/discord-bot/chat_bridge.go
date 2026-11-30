@@ -232,10 +232,10 @@ func (b *bot) isPublicFoundryChatEvent(message foundryChatEvent) bool {
 }
 
 var (
-	foundryScriptStylePattern = regexp.MustCompile(`(?is)<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>`)
-	foundryBreakPattern       = regexp.MustCompile(`(?i)<br\s*/?>|</(p|div|li|blockquote|h[1-6])\s*>`)
+	foundryScriptStylePattern = regexp.MustCompile(`(?is)<script\\b[^>]*>.*?</script\\s*>|<style\\b[^>]*>.*?</style\\s*>`)
+	foundryBreakPattern       = regexp.MustCompile(`(?i)<br\\s*/?>|</(p|div|li|blockquote|h[1-6])\\s*>`)
 	foundryTagPattern         = regexp.MustCompile(`(?s)<[^>]*>`)
-	foundryItemReference      = regexp.MustCompile(`(?i)(@UUID\[|@Compendium\[|data-uuid\s*=|data-pack\s*=|item-card|spell-card|action-card)`)
+	foundryItemReference      = regexp.MustCompile(`(?i)(@UUID\\[|@Compendium\\[|data-uuid\\s*=|data-pack\\s*=|item-card|spell-card|action-card)`)
 )
 
 func foundryChatText(content string) (string, bool) {
@@ -274,6 +274,14 @@ func escapeDiscordMarkdown(value string) string {
 		"~", "\\~",
 		"|", "\\|",
 		"`", "\\`",
+		"[", "\\[",
+		"]", "\\]",
+		"(", "\\(",
+		")", "\\)",
+		">", "\\>",
+		"#", "\\#",
+		"-", "\\-",
+		"+", "\\+",
 	)
 	return replacer.Replace(value)
 }
