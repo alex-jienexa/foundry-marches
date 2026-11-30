@@ -24,13 +24,13 @@
 
 ## CI основного приложения
 
-Для основного репозитория последний проверенный workflow на исходном HEAD facc2366689a269b98378d71b088f899f57572e3:
+Первый Project checks на исходном HEAD facc2366689a269b98378d71b088f899f57572e3:
 
 - Project checks run 46406083971 — FAILURE.
 - Compose, PostgreSQL 15/16/18, migration/re-run, race checks, persistence/sync integration tests, operations и documentation jobs прошли.
 - Backend job остановился на проверке gofmt: src/backend/cmd/discord-bot/chat_bridge.go, chat_stream_test.go, main.go.
 - go test ./... и go vet ./... были skipped из-за formatting gate и этим run не подтверждены.
-- В трёх указанных файлах внесены только gofmt alignment changes отдельными commits: 0c41bdf8, 41ca353f, e8f95baf. После этих изменений требуется новый полный Project checks run; до его завершения CI основного приложения считается pending.
+- В трёх указанных файлах внесены только gofmt alignment changes отдельными commits: 0c41bdf8, 41ca353f, e8f95baf. После исправления полный Project checks run [46498255785](https://github.com/alex-jienexa/foundry-marches/actions/runs/46498255785) на commit e8f95baf завершился **success**: gofmt, go test ./..., go vet ./..., Compose, documentation, operations и PostgreSQL 15/16/18 jobs прошли. Это подтверждает кодовую проверку на e8f95baf; более поздние commits в этой документационной серии меняют только docs/PAD и имеют отдельные запуски.
 
 ## Что остаётся проверить вручную в DEV
 
