@@ -5,7 +5,7 @@ updated_at: '2026-11-30T00:00:00+03:00'
 current_focus: TASK-014 Production recovery proof and TASK-003/004 character/RBAC hardening
 active_task: TASK-003+TASK-004+TASK-014
 active_branch: feat/v0.3
-last_checkpoint: '2026-11-30: исправлены GM undo, lock order Character → Actor и stale Discord undo button; PostgreSQL 15/16/18 CI и Go проверки пройдены, ручная DEV-приёмка ожидает владельца'
+last_checkpoint: '2026-11-30: ручная DEV-приёмка character-connect approve/reject/reconnect/undo пройдена; Discord review title исправлен; TASK-021 и proposed ADR-0004 описывают публичный текстовый Foundry Chat bridge'
 last_verified_commit: dfb8bf1e706aa15cbf52821ef73402d1d0610d74
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
