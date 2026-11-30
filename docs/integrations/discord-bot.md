@@ -254,7 +254,7 @@ The bridge uses one dedicated public Discord text channel. There is no slash com
 
 ### Discord → Foundry (implemented in feat/v0.3; DEV acceptance pending)
 
-**Relay prerequisite:** the dedicated non-destructive `chat:send` scope is being added in the [foundryvtt-rest-api-relay `feat/chat-send-scope` branch](https://github.com/alex-jienexa/foundryvtt-rest-api-relay/tree/feat/chat-send-scope). Do not enable the bridge or create its key until that branch is reviewed, merged and the deployed Relay version includes `chat:send`. Do not substitute `chat:write`: it also authorizes deleting individual chat messages and flushing the chat history.
+**Relay prerequisite:** the dedicated non-destructive `chat:send` and chat-only `chat:subscribe` scopes, plus SSE client/user enforcement and privacy filtering, are being added in the [foundryvtt-rest-api-relay `feat/chat-send-scope` branch](https://github.com/alex-jienexa/foundryvtt-rest-api-relay/tree/feat/chat-send-scope). Do not enable the bridge or create its key until that branch is reviewed, merged and the deployed Relay version includes `chat:send`. Do not substitute `chat:write`: it also authorizes deleting individual chat messages and flushing the chat history.
 
 1. Create a dedicated public campaign chat channel and copy its ID with Developer Mode. Do not reuse DISCORD_ADMIN_CHANNEL_ID; that channel is reserved for master audit/actions.
 2. In Discord Developer Portal → Bot → Privileged Gateway Intents, enable **Message Content Intent**. The bot requests Guild Messages and Message Content intents only when DISCORD_CHAT_CHANNEL_ID is configured.
