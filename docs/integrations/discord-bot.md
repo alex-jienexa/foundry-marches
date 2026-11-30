@@ -258,7 +258,7 @@ The bridge uses one dedicated public Discord text channel. There is no slash com
 
 1. Create a dedicated public campaign chat channel and copy its ID with Developer Mode. Do not reuse DISCORD_ADMIN_CHANNEL_ID; that channel is reserved for master audit/actions.
 2. In Discord Developer Portal → Bot → Privileged Gateway Intents, enable **Message Content Intent**. The bot requests Guild Messages and Message Content intents only when DISCORD_CHAT_CHANNEL_ID is configured.
-3. Give the bot View Channel access to the chat channel. Ordinary bot messages, webhook messages, system events, other channels and attachment-only messages are ignored.
+3. Give the bot View Channel and Send Messages access to the chat channel (plus Embed Links only if other bot features require it). Ordinary bot messages, webhook messages, system events, other channels and attachment-only messages are ignored.
 4. In the Relay dashboard, create a separate scoped API key with **chat:send only**, bound to the single configured Foundry clientId. Do not add entity:write, roll:execute or other write scopes. Keep this key separate from FOUNDRY_RELAY_API_KEY.
 5. Set the same channel ID in API and bot configuration:
    - DISCORD_CHAT_CHANNEL_ID=the-dedicated-discord-channel-id
@@ -280,8 +280,14 @@ Messages appear in Foundry as `[Discord display name]: message`, formatted using
 
 The backend independently checks the configured guild and channel. It stores Discord message IDs and delivery status, but never stores message bodies. Relay POST requests are not retried automatically because an HTTP timeout can happen after Foundry has accepted the message. An ambiguous delivery is marked unknown and must be reconciled before any manual retry.
 
-### Foundry → Discord (not yet enabled)
+### Foundry → Discord
 
-Relay exposes GET /chat/subscribe and the event payload includes author, content, type, whisper, flags and isRoll. The documented payload does not establish a reliable blind/GM-only visibility contract. Do not enable forwarding of Foundry events until real Foundry v14 payload fixtures prove that public messages can be distinguished from whisper, blind and GM-only messages. The inbound handler must fail closed for unknown or incomplete visibility metadata.
+1. Create or choose a dedicated ordinary **non-GM Foundry user** for chat visibility. It must not be Puffy and must not have GM privileges. The Relay applies Foundry permission filtering according to the scoped user.
+2. In Relay, create a second scoped API key bound to the same single clientId and to that non-GM user's Foundry ID via `scopedUserId`. Grant only `chat:read` and `events:subscribe`. Do not use a GM-scoped or unscoped key for the public Discord stream.
+3. Set `FOUNDRY_RELAY_CHAT_READ_API_KEY` to this key and `FOUNDRY_RELAY_HEADLESS_USER_ID` to Puffy's Foundry User ID. These values are used by the Discord bot; the read key is never sent to Discord users.
+4. The bot subscribes to Relay GET `/chat/subscribe`. Relay's non-GM user filtering is the primary privacy boundary. The bot additionally requires an ordinary base text event, `isRoll=false`, an explicitly present empty `whisper` array, and rejects `blind=true`, unknown event types, and Puffy-authored messages.
+5. The bot sends Foundry messages to the configured Discord channel with mentions disabled. It strips HTML and rejects Foundry UUID/Compendium item references and rich Item cards until a separate rendering policy exists.
+
+This design deliberately uses two separate identities: outgoing Discord messages are authored by Headless Puffy, while incoming Foundry events are read through a non-GM user's permission-filtered view. Before production, manually verify on DEV that whispers to other users, GM-only messages and blind rolls are not delivered by the Relay stream. A whisper visible to the observer user is still rejected by the bot because its whisper array is non-empty.
 
 Dice-roll rendering/execution, Item/spell cards, attachments and message edit/delete synchronization are not part of this first text-only scope.
