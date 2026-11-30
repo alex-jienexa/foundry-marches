@@ -18,7 +18,7 @@ const defaultChatResponseBytes int64 = 1 << 20
 var ErrChatSendFailed = errors.New("Foundry Relay chat send failed")
 
 // ChatConfig is deliberately separate from the read-only Actor Relay config.
-// APIKey must be a scoped key with chat:write restricted to the configured client.
+// APIKey must be a scoped key with chat:send restricted to the configured client.
 type ChatConfig struct {
 	BaseURL         string
 	ClientID         string
@@ -27,7 +27,7 @@ type ChatConfig struct {
 	MaxResponseBytes int64
 }
 
-// ChatClient exposes only the one chat-write operation required by the Discord bridge.
+// ChatClient exposes only the one chat-send operation required by the Discord bridge.
 type ChatClient struct {
 	baseURL          *url.URL
 	clientID         string
