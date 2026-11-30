@@ -50,9 +50,9 @@ labels:
 ## Направление Foundry → Discord (следующая часть)
 
 - Использовать Relay GET /chat/subscribe (events:subscribe) и/или проверенный SSE transport TASK-002; не опрашивать Relay на каждое сообщение.
-- Relay chat events содержат author, speaker, content, type, whisper, flags и isRoll. Однако опубликованная схема не документирует blind visibility однозначно; до получения реальных Foundry v14 payloads blind/GM-only сообщения нельзя считать публичными.
+- Relay chat events содержат author, speaker, content, type, whisper, flags и isRoll. События читаются с правами обычного Foundry user, поэтому Relay не должен отдавать сообщения, которые этот пользователь не видит. Дополнительный fail-closed фильтр требует type=base, isRoll=false, непустое/присутствующее поле whisper с пустым массивом; если blind присутствует и true — событие отклоняется.
 - Сохранить обезличенные fixtures public, whisper, blind, GM-only, roll и unknown. Публиковать только при положительно подтверждённой публичности; fail-closed при отсутствующих или противоречивых полях.
-- Whisper, blind, GM-only, self-only, rolls и неизвестные типы не пересылать в общий Discord-канал. Roll forwarding остаётся вне v1.
+- Whisper, blind, GM-only, self-only, rolls и неизвестные типы не пересылать в общий Discord-канал. Для дополнительной гарантии все не-roll сообщения с непустым whisper array также отбрасываются. Roll forwarding остаётся вне v1.
 - Безопасно преобразовывать Foundry HTML в plain text/ограниченный Discord markdown, neutralize mentions и ограничивать длину.
 - Дедупликация по Foundry ChatMessage ID; повтор SSE/reconnect не должен создавать дубли.
 
@@ -74,7 +74,7 @@ labels:
 ## Этапы реализации
 
 1. **Discord → Foundry:** реализованы gateway listener, one-channel allow-list, backend validation, isolated Relay chat sender, at-most-once reservation and text sanitization; требуется CI и DEV verification, включая проверку автора Puffy.
-2. **Foundry payload discovery:** получить реальные public/whisper/blind/GM-only/roll payloads; подтвердить достаточность visibility fields.
+2. **Foundry → Discord:** player-scoped SSE consumer, allowlisted public text event policy, HTML-to-text conversion, Item-link/card suppression, author echo suppression and bounded in-memory deduplication; requires DEV privacy acceptance.
 3. **Foundry → Discord:** typed SSE handler, public-only fail-closed policy, safe text conversion, deduplication и Discord delivery.
 4. **Acceptance:** два пользователя, channel allow-list, message content intent, Puffy identity, private message suppression, reconnect/retry/unknown outcome, no echo loop.
 
@@ -86,7 +86,7 @@ labels:
 - [ ] API повторно проверяет channel/guild IDs; Relay write key доступен только backend и имеет chat:send scope для одного clientId.
 - [ ] HTML injection, mention markup, oversized content и control chars безопасно обрабатываются.
 - [ ] Повторное получение того же Discord message ID не создаёт дубликат; timeout/unknown outcome не приводит к автоматическому повтору.
-- [ ] Публичное обычное Foundry text message появляется в Discord ровно один раз после подтверждения privacy payload.
+- [ ] Публичное обычное Foundry text message появляется в Discord ровно один раз; SSE key bound to a non-GM Foundry user/client and privacy policy is tested.
 - [ ] Whisper, blind, GM-only, self-only, roll и unknown visibility states не появляются в Discord.
 - [ ] Сообщения Puffy, созданные Discord bridge, не отражаются обратно.
 - [ ] Интеграционные тесты покрывают allow-list, sanitization, delivery ledger, Relay failure, privacy fail-closed и deduplication.
@@ -94,4 +94,4 @@ labels:
 
 ## Примечания
 
-Официальная Relay API reference подтверждает POST /chat с chat:send и GET /chat/subscribe с events:subscribe. Это не означает, что текущий production API key уже имеет эти scopes. Новый write key должен быть отдельным и ограниченным одним clientId. Текущая реализация в feat/v0.3 закрывает только Discord → Foundry; обратное направление остаётся заблокированным до подтверждения privacy metadata.
+Официальная Relay API reference подтверждает POST /chat с chat:send и GET /chat/subscribe с events:subscribe. Это не означает, что текущий production API key уже имеет эти scopes. Новый write key должен быть отдельным и ограниченным одним clientId. В feat/v0.3 реализованы оба направления. Foundry → Discord использует Relay scopedUserId на отдельного non-GM пользователя как первичную privacy boundary; реальный DEV acceptance обязателен для проверки фактической фильтрации и author Puffy echo suppression.
