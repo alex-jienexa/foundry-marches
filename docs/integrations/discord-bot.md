@@ -237,3 +237,11 @@ Then test:
 - Do not grant privileged Discord roles to untrusted users. A role mapping intentionally grants the corresponding application role to every member who has that Discord role.
 - Select menus show up to 25 entries per page; navigation buttons paginate longer Actor/character lists. Selection flows expire after 10 minutes and are bound to the initiating Discord user and guild. A bot restart invalidates them.
 - The current implementation covers registration, automatic campaign Discord-role assignment, RBAC checks, role assignment/mapping/revocation, player/GM character draft creation, explicit owner assignment during Foundry linking, player self-connection with GM approval/rejection, owner-aware character directory output, personal character lookup, categorized character cards, inventory and spell views, confirmed Actor unlinking/explicit owner reassignment with audit history, API-owned initial/periodic and manual Foundry sync coordinated by a PostgreSQL advisory lock, and integration health alerts. Maximum HP is derived only when all required source inputs are present; missing inputs remain explicitly unknown. Web OAuth2/browser sessions remain out of scope.
+
+
+
+## Proposed Foundry Chat bridge (TASK-021, not implemented)
+
+The proposed two-way public text bridge is specified in [TASK-021](../../.agent/tasks/TASK-021-foundry-chat-discord.md) and [ADR-0004](../../.agent/decisions/ADR-0004-foundry-discord-chat-bridge.md). It will use a dedicated DISCORD_CHAT_CHANNEL_ID, separate from the master audit channel. The /chat slash command will be accepted only in that channel and will create a public text message as the configured Headless Foundry user Puffy, with the Discord author's name included in the message body.
+
+This is a proposal only: do not configure a chat channel, enable Relay chat-write scope or deploy a chat bridge yet. First confirm the actual Relay ChatMessage create endpoint/payload and the Foundry event visibility fields. Inbound delivery must fail closed for whisper, blind, GM-only and unknown visibility states. Dice-roll forwarding, dice execution and Foundry Item/spell/action cards are deferred to separate reviews.
