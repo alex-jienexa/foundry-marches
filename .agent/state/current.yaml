@@ -5,7 +5,7 @@ updated_at: '2026-11-30T23:50:00+03:00'
 current_focus: TASK-014 Production recovery proof and TASK-003/004 character/RBAC hardening
 active_task: TASK-003+TASK-004+TASK-014
 active_branch: feat/v0.3
-last_checkpoint: '2026-11-30: TASK-021 оба направления реализованы; Relay scoped image опубликован с успешным CI; основной app CI остановился на gofmt, форматирование исправлено; новый CI и ручная DEV privacy/author acceptance pending'
+last_checkpoint: '2026-11-30: TASK-021 оба направления реализованы; Relay image опубликован, Relay CI и основной Project checks после gofmt прошли; ручная DEV privacy/author acceptance pending'
 last_verified_commit: e8f95baf059e4add0a2aa7e29ec0f7706ad20c43
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
@@ -18,7 +18,7 @@ open_blockers:
 - TASK-005 adventures and TASK-006 economy remain unimplemented
 - WebDAV ETag/If-Match and Campaign Codex exports remain in TASK-007; typed SSE hook routing remains in TASK-021
 - GM Item add/remove exception is not implemented; do not enable general Relay write credentials before security review and owner approval
-- TASK-021 both directions are implemented; Relay scoped image is published, but main-app Go CI must pass after gofmt fixes and manual DEV privacy/author acceptance remains pending
+- TASK-021 both directions are implemented; Relay image is published and main-app Project checks passed on e8f95baf; manual DEV privacy/author acceptance remains pending
 - Foundry → Discord requires a separate Relay key scoped to one client and a regular non-GM Foundry user via scopedUserId plus explicit userId query; manual DEV must still verify whispers/blind/GM-only are filtered at source
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
@@ -33,12 +33,13 @@ next_actions:
 - Implement TASK-005 full adventure lifecycle, applications and waitlist
 - Implement TASK-006 app-owned rewards, ledger, shops and treasure budgets
 - Complete TASK-015 read-only Actor/Compendium Item search and TASK-016 secure GM NPC webhooks
-- TASK-021: rerun Project checks after gofmt-only fixes; verify migration 0010 in DEV; configure client-bound chat:send key and client+non-GM-user scoped chat:subscribe key; set DISCORD_CHAT_CHANNEL_ID and Puffy user ID; enable Discord Message Content Intent
+- TASK-021: verify migration 0010 in DEV; configure client-bound chat:send key and client+non-GM-user scoped chat:subscribe key; set DISCORD_CHAT_CHANNEL_ID and Puffy user ID; enable Discord Message Content Intent
 - Complete TASK-017 release automation and TASK-020 Bot→API connection lifecycle
 - TASK-021: complete manual DEV acceptance for both directions, including Puffy as Foundry author, non-GM source permission filtering, whisper/blind/GM-only suppression, duplicate/reconnect behavior, ambiguous timeout and no echo
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - Implement TASK-019 GM-only Foundry Item add/remove only after separate security review
 recent_changes:
+- Main repository Project checks run 46498255785 passed on commit e8f95baf after gofmt-only fixes: backend formatting/tests/vet, Compose, documentation, operations and PostgreSQL 15/16/18 checks passed
 - Relay branch deploy/v14-headless-scoped published immutable image sha-4e14995e183ea64c4e008469d7384a415dd2ece2; workflow 46495391283 passed Go tests and Docker publish; includes chat:send, chat:subscribe, client/user scoped SSE and serialized Chrome startup
 - TASK-021 verification report added; ADR-0004 accepted for narrow public text-only bridge; main app CI formatting issues fixed in chat_bridge.go, chat_stream_test.go and main.go, full CI rerun pending
 - TASK-021 Foundry → Discord SSE consumer added: separate non-GM scoped read key, type/isRoll/whisper/blind filters, Puffy echo suppression, HTML text conversion, Item-link/card rejection, bounded dedupe and reconnect loop; tests added, not yet run
