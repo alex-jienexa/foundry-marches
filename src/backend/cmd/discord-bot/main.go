@@ -285,6 +285,9 @@ func main() {
 	if readConfigSet && (relayChatReadAPIKey == "" || relayChatReadUserID == "" || headlessUserID == "") {
 		log.Fatal("FOUNDRY_RELAY_CHAT_READ_API_KEY, FOUNDRY_RELAY_CHAT_READ_USER_ID and FOUNDRY_RELAY_HEADLESS_USER_ID must either all be set or all be empty")
 	}
+	if readConfigSet && relayChatReadUserID == headlessUserID {
+		log.Fatal("FOUNDRY_RELAY_CHAT_READ_USER_ID must identify a non-GM user distinct from Puffy")
+	}
 	if relayChatReadAPIKey != "" && (relayBaseURL == "" || relayClientID == "") {
 		log.Fatal("FOUNDRY_RELAY_BASE_URL and FOUNDRY_RELAY_CLIENT_ID are required for Foundry → Discord chat")
 	}
