@@ -71,9 +71,24 @@ class ReleaseNotesTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Тело коммита"):
             render("v0.2.2", "v0.2.1", [("abcdef012345", "fix(api): исправить ответ", "This is an English body.")])
 
-    def test_non_conventional_commit_is_rejected(self):
-        with self.assertRaisesRegex(ValueError, "Conventional Commits"):
-            render("v0.2.2", "v0.2.1", [("abcdef012345", "обновить API", "")])
+    def test_non_conventional_commit_is_grouped_as_other(self):
+        notes = render(
+            "v0.2.3",
+            "v0.2.2",
+            [("abcdef012345", "Remove stale non-GM acceptance requirements from chat bridge task", "")],
+        )
+        self.assertIn("## Прочие изменения", notes)
+        self.assertIn("Remove stale non-GM acceptance requirements", notes)
+        self.assertNotIn("## Исправления", notes)
+
+    def test_non_conventional_commit_body_does_not_block_release(self):
+        notes = render(
+            "v0.2.3",
+            "v0.2.2",
+            [("abcdef012345", "Update generated deployment metadata", "Generated automatically.")],
+        )
+        self.assertIn("## Прочие изменения", notes)
+        self.assertIn("Update generated deployment metadata", notes)
 
 
 if __name__ == "__main__":
