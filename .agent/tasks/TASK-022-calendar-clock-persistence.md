@@ -62,15 +62,16 @@ labels:
 
 ## Acceptance criteria
 
-- [ ] Migration 0011 повторно применима и проходит PostgreSQL 15, 16 и 18.
-- [ ] Северный мир и календарь seeded с current day 871712, 12 месяцами, 5 особыми днями и 7 historical markers.
-- [ ] GM получает calendar.manage, player не получает.
-- [ ] State endpoint читает игровой день из PostgreSQL.
-- [ ] Только GM-authorized clock set меняет день; старый expected day возвращает HTTP 409.
-- [ ] Clock update, append-only history и audit атомарны.
-- [ ] Автоматический режим времени запрещён на уровне БД.
-- [ ] PostgreSQL concurrency tests и Go tests проходят; DEV guild acceptance выполнена.
-- [ ] Production не затрагивается.
+- [x] Migration 0011 повторно применима и проходит PostgreSQL 15, 16 и 18.
+- [x] Северный мир и календарь seeded с current day 871712, 12 месяцами, 5 особыми днями и 7 historical markers.
+- [x] GM получает calendar.manage, player не получает.
+- [x] State endpoint читает игровой день из PostgreSQL.
+- [x] Clock set проверяет calendar.manage и expected_current_day; устаревшее значение возвращает HTTP 409.
+- [x] Clock update, append-only history и audit выполняются атомарно.
+- [x] Автоматический режим времени запрещён на уровне БД.
+- [x] PostgreSQL concurrency tests, migration re-run, runtime grants и Go tests проходят на CI.
+- [ ] DEV guild acceptance: проверить чтение состояния игроком, отказ игроку в clock set, успешное изменение GM, stale-write HTTP 409.
+- [x] Production не затрагивается.
 
 ## Verification
 
@@ -103,3 +104,5 @@ labels:
 - 2026-12-02 — После разделения БД Foundry sync coordination integration test всё ещё указывал на baseline foundry_marches_test и не видел foundry_sync_runs. FOUNDRY_TEST_DATABASE_URL перенаправлен на foundry_marches_migration_test, где применяются migrations 0002–0011.
 
 - 2026-12-02 — TestCoordinatedSyncRunnerPostgresIntegration использует FOUNDRY_SYNC_TEST_DATABASE_URL (не FOUNDRY_TEST_DATABASE_URL). Этот второй DSN также переключён с baseline DB на foundry_marches_migration_test, где присутствует foundry_sync_runs.
+
+- 2026-12-02 — Full GitHub Actions run 46749688823 passed: PostgreSQL 15/16/18, migration re-run, calendar seed/guard/history/race tests, runtime grants, Foundry sync coordination integration, backend Go tests/vet, Compose, documentation and operations. PR run 46749704192 also passed. DEV guild acceptance remains open.

@@ -73,7 +73,7 @@
 
 ## Текущий внутренний Discord API
 
-Первый read-only endpoint реализован в `src/backend/internal/discordapi`:
+Внутренние Discord API endpoints реализованы в `src/backend/internal/discordapi`:
 
 - `POST /api/internal/discord/calendar/convert` — преобразует абсолютный игровой день в структурированную дату либо дату в абсолютный день.
 - `POST /api/internal/discord/calendar/state` — возвращает primary game world, календарь, активную версию, текущий absolute day и форматированную дату из PostgreSQL.
@@ -83,6 +83,35 @@
 - `absolute_day` передаётся десятичной строкой. Для обратного преобразования передаётся объект `date` с `year`, `month`, `day` и необязательным `special_day`.
 - Ответ содержит абсолютный день строкой, русское форматирование, сезон, месяц/особый день и день недели (для особого дня — `null`).
 - Endpoint преобразования использует доменный пакет Северного календаря. State endpoint читает persisted clock из PostgreSQL. Clock set атомарно блокирует строку мира, сравнивает ожидаемый день, изменяет `current_day`, пишет append-only history через DB trigger и audit log в одной транзакции. Автоматическое продвижение выключено на уровне DB constraint; Foundry Actor и Relay не затрагиваются.
+
+### Текущие игровые часы и ручное изменение даты
+
+Чтение состояния доступно всем активным зарегистрированным участникам настроенного Discord-сервера:
+
+```json
+{
+  "guild_id": "<configured-guild-id>",
+  "discord_user_id": "<discord-user-id>",
+  "discord_role_ids": []
+}
+```
+
+Установка даты доступна только пользователю с permission `calendar.manage` (GM/admin/owner). Мастер обязан передать ожидаемый текущий день и причину изменения:
+
+```json
+{
+  "guild_id": "<configured-guild-id>",
+  "discord_user_id": "<gm-discord-user-id>",
+  "discord_role_ids": ["<gm-role-id>"],
+  "expected_current_day": "871712",
+  "absolute_day": "871713",
+  "reason": "Переход к следующему игровому дню"
+}
+```
+
+Успешный ответ содержит `status`, `previous_day`, `current_day`, структурированную дату и причину. Если текущий день уже отличается от `expected_current_day`, API возвращает HTTP 409 и не перезаписывает изменение другого мастера. Недостаточные права дают HTTP 403. Изменение дня, history trigger и audit log выполняются в одной PostgreSQL-транзакции.
+
+API управляет только абсолютным игровым днём. Часов внутри суток в доменной модели пока нет; автоматическое течение времени запрещено на уровне БД.
 
 Пример запроса:
 
