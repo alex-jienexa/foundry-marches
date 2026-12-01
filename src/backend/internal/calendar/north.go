@@ -62,6 +62,7 @@ var history = [...]EraMarker{
 	{"Ренессанс",1984,1,"month","Приход Снежной королевы"},
 }
 var monthStart = [...]int{0,30,60,90,121,151,182,213,243,274,304,334}
+var monthGenitive = [...]string{"Студеня","Морозника","Капельника","Снеготая","Злененя","Цветеня","Светозаря","Златеня","Листокрасня","Листопада","Ветренника","Темени"}
 
 func DateFromDay(absoluteDay int64) (Date,error) {
 	if absoluteDay == math.MinInt64 { return Date{},errors.New("absolute day is outside the supported range") }
@@ -113,5 +114,5 @@ func HistoricalMarkers()[]EraMarker{return append([]EraMarker(nil),history[:]...
 func Format(date Date)(string,error) {
 	if _,err:=DayFromDate(date);err!=nil{return "",err}
 	if date.SpecialDay!=0{return fmt.Sprintf("%s %d года",specialDays[date.SpecialDay-1].Name,date.Year),nil}
-	return fmt.Sprintf("%d %s %d года",date.Day,months[date.Month-1].Name,date.Year),nil
+	return fmt.Sprintf("%d %s %d года",date.Day,monthGenitive[date.Month-1],date.Year),nil
 }

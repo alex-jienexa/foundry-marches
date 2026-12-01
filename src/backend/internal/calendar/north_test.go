@@ -34,3 +34,10 @@ func TestFormat(t *testing.T){
 	got,err:=Format(Date{Year:2389,Month:4,Day:3});if err!=nil||got!="3 Снеготай 2389 года"{t.Fatalf("got %q err=%v",got,err)}
 	got,err=Format(Date{Year:2389,SpecialDay:1});if err!=nil||got!="День Отчёта 2389 года"{t.Fatalf("got %q err=%v",got,err)}
 }
+
+func TestFormatUsesRussianGenitiveMonthName(t *testing.T) {
+	got, err := Format(Date{Year: 2389, Month: 4, Day: 3})
+	if err != nil || got != "3 Снеготая 2389 года" {
+		t.Fatalf("Format = %q, err = %v", got, err)
+	}
+}
