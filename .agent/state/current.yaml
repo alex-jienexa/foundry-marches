@@ -88,7 +88,7 @@ release_preparation:
   version: null
   release_created: false
   tag_created: false
-  branch_ahead_of_main_commits: 252
+  branch_ahead_of_main_commits: 261
   blockers:
     - Выбрать SemVer и точный scope отдельного chat release; не считать v0.3.0 готовым, пока TASK-005 и TASK-006 не реализованы
     - Сначала согласовать merge feat/v0.3 в main: publish-images.yml отклоняет tags, не входящие в main
