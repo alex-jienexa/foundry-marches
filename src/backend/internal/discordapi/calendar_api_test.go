@@ -58,24 +58,28 @@ func TestCalendarResponseUsesStringForAbsoluteDay(t *testing.T) {
 	}
 }
 
-func TestCalendarConvertRequestRequiresExactlyOneInput(t *testing.T) {
+func TestResolveCalendarInput(t *testing.T) {
 	for _, test := range []struct {
-		name        string
-		absoluteDay string
-		date        *calendarDateInput
-		wantBoth    bool
+		name    string
+		request calendarConvertRequest
+		want    int64
+		wantErr bool
 	}{
-		{name: "both"},
-		{name: "absolute day only", absoluteDay: "0"},
-		{name: "date only", date: &calendarDateInput{Year: 1, Month: 1, Day: 1}},
+		{name: "absolute day", request: calendarConvertRequest{AbsoluteDay: "871712"}, want: 871712},
+		{name: "date", request: calendarConvertRequest{Date: &calendarDateInput{Year: 1, Month: 1, Day: 1}}, want: 0},
+		{name: "special day", request: calendarConvertRequest{Date: &calendarDateInput{Year: 1, SpecialDay: 1}}, want: 120},
+		{name: "both inputs", request: calendarConvertRequest{AbsoluteDay: "0", Date: &calendarDateInput{Year: 1, Month: 1, Day: 1}}, wantErr: true},
+		{name: "missing input", request: calendarConvertRequest{}, wantErr: true},
+		{name: "invalid absolute day", request: calendarConvertRequest{AbsoluteDay: "not-a-number"}, wantErr: true},
+		{name: "invalid date", request: calendarConvertRequest{Date: &calendarDateInput{Year: 0, Month: 1, Day: 1}}, wantErr: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			both := test.absoluteDay != "" && test.date != nil
-			if test.name == "both" {
-				both = true
+			got, err := resolveCalendarInput(test.request)
+			if (err != nil) != test.wantErr {
+				t.Fatalf("resolveCalendarInput() error = %v, wantErr %v", err, test.wantErr)
 			}
-			if both != test.wantBoth {
-				t.Fatalf("test setup invalid: both=%v want=%v", both, test.wantBoth)
+			if err == nil && got != test.want {
+				t.Fatalf("resolveCalendarInput() = %d, want %d", got, test.want)
 			}
 		})
 	}

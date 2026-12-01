@@ -41,13 +41,13 @@ type calendarSpecialDayView struct {
 }
 
 type calendarDateView struct {
-	Year       int64                  `json:"year"`
-	Month      *calendarMonthView     `json:"month"`
-	Day        int                    `json:"day"`
+	Year       int64                   `json:"year"`
+	Month      *calendarMonthView      `json:"month"`
+	Day        int                     `json:"day"`
 	SpecialDay *calendarSpecialDayView `json:"special_day"`
-	Weekday    *calendarWeekdayView   `json:"weekday"`
-	Season     string                 `json:"season"`
-	Formatted  string                 `json:"formatted"`
+	Weekday    *calendarWeekdayView    `json:"weekday"`
+	Season     string                  `json:"season"`
+	Formatted  string                  `json:"formatted"`
 }
 
 type calendarConvertResponse struct {
@@ -85,27 +85,9 @@ SELECT EXISTS (
 		return
 	}
 
-	var absoluteDay int64
-	switch {
-	case req.AbsoluteDay != "" && req.Date != nil:
-		writeError(w, http.StatusBadRequest, "provide either absolute_day or date, not both")
-		return
-	case req.AbsoluteDay != "":
-		absoluteDay, err = strconv.ParseInt(req.AbsoluteDay, 10, 64)
-		if err != nil {
-			writeError(w, http.StatusBadRequest, "absolute_day must be a decimal int64 string")
-			return
-		}
-	case req.Date != nil:
-		absoluteDay, err = northcalendar.DayFromDate(northcalendar.Date{
-			Year: req.Date.Year, Month: req.Date.Month, Day: req.Date.Day, SpecialDay: req.Date.SpecialDay,
-		})
-		if err != nil {
-			writeError(w, http.StatusBadRequest, err.Error())
-			return
-		}
-	default:
-		writeError(w, http.StatusBadRequest, "absolute_day or date is required")
+	absoluteDay, err := resolveCalendarInput(req)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
@@ -115,6 +97,25 @@ SELECT EXISTS (
 		return
 	}
 	writeJSON(w, http.StatusOK, response)
+}
+
+func resolveCalendarInput(req calendarConvertRequest) (int64, error) {
+	switch {
+	case req.AbsoluteDay != "" && req.Date != nil:
+		return 0, errors.New("provide either absolute_day or date, not both")
+	case req.AbsoluteDay != "":
+		day, err := strconv.ParseInt(req.AbsoluteDay, 10, 64)
+		if err != nil {
+			return 0, errors.New("absolute_day must be a decimal int64 string")
+		}
+		return day, nil
+	case req.Date != nil:
+		return northcalendar.DayFromDate(northcalendar.Date{
+			Year: req.Date.Year, Month: req.Date.Month, Day: req.Date.Day, SpecialDay: req.Date.SpecialDay,
+		})
+	default:
+		return 0, errors.New("absolute_day or date is required")
+	}
 }
 
 func calendarResponseForDay(absoluteDay int64) (calendarConvertResponse, error) {
