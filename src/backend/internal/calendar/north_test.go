@@ -47,3 +47,10 @@ func TestDateRangeOverflowIsRejected(t *testing.T) {
 		t.Fatal("out-of-range year must be rejected")
 	}
 }
+
+func TestNegativeDateRangeUnderflowIsRejected(t *testing.T) {
+	year := int64(-9223372036854775808 / 365)
+	if _, err := DayFromDate(Date{Year: year, Month: 1, Day: 1}); err == nil {
+		t.Fatal("underflowing negative year must be rejected")
+	}
+}

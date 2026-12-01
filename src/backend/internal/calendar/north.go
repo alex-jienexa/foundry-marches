@@ -87,7 +87,7 @@ func DayFromDate(date Date) (int64,error) {
 		if date.Year-1 > math.MaxInt64/DaysPerYear { return 0,errors.New("year is outside the supported range") }
 		start=(date.Year-1)*DaysPerYear
 	} else {
-		if date.Year < math.MinInt64/DaysPerYear { return 0,errors.New("year is outside the supported range") }
+		if date.Year < math.MinInt64/DaysPerYear+1 { return 0,errors.New("year is outside the supported range") }
 		start=date.Year*DaysPerYear
 	}
 	var offset int64
