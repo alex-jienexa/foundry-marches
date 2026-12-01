@@ -9,7 +9,7 @@ func boolPointer(value bool) *bool { return &value }
 func TestFoundryChatEventVisibilityIsFailClosed(t *testing.T) {
 	b := &bot{headlessUserID: "puffy-user"}
 	public := foundryChatEvent{
-		ID: "message-1", Type: "base", IsRoll: boolPointer(false), Whisper: []string{},
+		ID: "message-1", Type: "base", IsRoll: boolPointer(false), Blind: boolPointer(false), Whisper: []string{},
 		Author: struct {
 			ID   string `json:"id"`
 			Name string `json:"name"`
@@ -27,6 +27,7 @@ func TestFoundryChatEventVisibilityIsFailClosed(t *testing.T) {
 		{name: "roll", mutate: func(m *foundryChatEvent) { m.IsRoll = boolPointer(true) }},
 		{name: "missing whisper metadata", mutate: func(m *foundryChatEvent) { m.Whisper = nil }},
 		{name: "whisper", mutate: func(m *foundryChatEvent) { m.Whisper = []string{"recipient"} }},
+		{name: "missing blind metadata", mutate: func(m *foundryChatEvent) { m.Blind = nil }},
 		{name: "blind", mutate: func(m *foundryChatEvent) { m.Blind = boolPointer(true) }},
 		{name: "missing author", mutate: func(m *foundryChatEvent) { m.Author.ID = "" }},
 		{name: "headless echo", mutate: func(m *foundryChatEvent) { m.Author.ID = "puffy-user" }},
