@@ -1,12 +1,12 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-12-01T17:10:00+03:00'
+updated_at: '2026-12-01T17:20:00+03:00'
 current_focus: TASK-014 Production recovery proof, TASK-003/004 hardening and release readiness
 active_task: TASK-003+TASK-004+TASK-014
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-01: TASK-021 Foundry ↔ Discord bridge accepted by owner; Foundry V14 public/private payload behavior and character author formatting verified; Relay PR #13 merged and image published; main-app Project checks passed on a8e81c1; release draft prepared, version/merge/deployment remain pending'
-last_verified_commit: a8e81c1fadd06aead9d9f7e6445aa740449e1827
+last_checkpoint: '2026-12-01: TASK-021 accepted and documented; Relay PR #13 merged and immutable image published; final documentation/state commit 0c416fc passed main-app Project checks run 46663864543 (all jobs); chat release draft prepared, version/merge/deployment remain pending'
+last_verified_commit: 0c416fc6c2afdc8706d87192f6998d3a8b0ff526
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
@@ -85,7 +85,7 @@ release_preparation:
   version: null
   release_created: false
   tag_created: false
-  branch_ahead_of_main_commits_at_checkpoint: 261
+  branch_ahead_of_main_commits_at_checkpoint: 268
   blockers:
     - Выбрать SemVer и точный scope отдельного chat release; не считать v0.3.0 готовым, пока TASK-005 и TASK-006 не реализованы
     - Сначала согласовать merge feat/v0.3 в main: publish-images.yml отклоняет tags, не входящие в main
