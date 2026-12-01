@@ -173,3 +173,21 @@ Pending human/host verification:
 - Commit с Go изменениями: `37fa963f5dbe94d1feb008e35e1f9ea33db2aa32`. Backend job в Project checks run `46500238328` прошёл gofmt, go test и go vet. Полный workflow на последующих HEAD ещё выполняется.
 - Последний HEAD после документационных фиксаций: `4b3cae26b096304e6b1a031242959fdb5b59db22`; Project checks run `46500383257` queued.
 - TASK-021 остаётся `in_progress`: ручная DEV-приёмка обязательна для подтверждения фактического автора Puffy и Relay non-GM privacy filtering (whisper/blind/GM-only), а также reconnect/no-echo/timeout. Production не изменять.
+
+
+## TASK-021 завершена и принята — 2026-12-01
+
+- Владелец подтвердил работоспособность двустороннего чата Foundry ↔ Discord после исправления фактического Foundry V14 event payload в Relay.
+- Проверены пять типов Foundry сообщений: публичное и персонажное проходят; GM-only, blind и self-only с непустым `whisper` не проходят в публичный поток.
+- Персонажный автор отображается как `[Имя-Персонажа (Пользователь)]`. Relay передаёт публичный `speaker.alias` и имя автора, не передавая actor/scene/token identifiers.
+- Relay PR #13 merged в `deploy/v14-headless-scoped`, merge commit `1641b88e14bb2f3ae3000e033dabb1a27c42d081`. Relay Go CI и GHCR image publish успешны: runs `46658431857` и `46658431669`. Immutable image: `ghcr.io/alex-jienexa/foundryvtt-rest-api-relay:sha-1641b88e14bb2f3ae3000e033dabb1a27c42d081`.
+- Основной репозиторий `feat/v0.3`, HEAD на момент приёмки `a8e81c1fadd06aead9d9f7e6445aa740449e1827`; Project checks run `46616968838` — SUCCESS (docs/PAD, Go format/tests/vet, operations, Compose, PostgreSQL 15/16/18).
+- Итоговая запись: [docs/verification/chat-bridge-2026-12-01.md](../../docs/verification/chat-bridge-2026-12-01.md). TASK-021 переведена в `done`; setup guide и roadmap синхронизированы.
+- Ограничения v1 сохраняются: SSE не воспроизводит offline события; exactly-once между перезапусками не обещается; ambiguous Discord → Foundry timeout не ретраится автоматически; dice и Item cards отложены.
+
+## Подготовка релиза с чатом — 2026-12-01
+
+- Создан draft release note без назначения SemVer: `docs/release/chat-bridge-draft.md`. Версию не фиксировать до согласования scope релиза.
+- Ветка `feat/v0.3` на момент проверки опережает `main` на 252 коммита и не отстаёт от неё. Текущий workflow `publish-images.yml` создаёт draft GitHub Release только для SemVer tag, указывающего на commit, уже входящий в `main`; тег на одной только `feat/v0.3` будет отклонён.
+- Релиз не опубликован, тег не создан, Production не обновлялся этой работой. Для публикации сначала требуется отдельное решение о версии/scope, merge `feat/v0.3` в `main`, полный release gate TASK-014/TASK-018 и явное подтверждение владельца.
+- Не считать весь v0.3.0 готовым: этапы «Приключения» (TASK-005) и «Награды и экономика» (TASK-006) остаются не реализованы. Chat bridge — завершённая вертикальная функция, но сам по себе не закрывает весь scope v0.3.0.
