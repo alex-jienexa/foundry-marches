@@ -50,8 +50,10 @@ labels:
 ## Направление Foundry → Discord
 
 - Использовать Relay GET /chat/subscribe (chat:subscribe) и/или проверенный SSE transport TASK-002; не опрашивать Relay на каждое сообщение.
-- Relay chat events содержат author, speaker, content, type, whisper, flags и isRoll. События читаются с правами обычного Foundry user, поэтому Relay не должен отдавать сообщения, которые этот пользователь не видит. Дополнительный fail-closed фильтр требует type=base, isRoll=false, непустое/присутствующее поле whisper с пустым массивом; если blind присутствует и true — событие отклоняется.
-- В DEV проверить на реальном Foundry v14, что non-GM scoped user не получает whisper к другим пользователям, blind rolls и GM-only сообщения; отдельно проверить, что собственные whisper observer-user отклоняются фильтром.
+- Relay subscription использует `GET /chat/subscribe?publicOnly=true` с отдельным ключом `chat:subscribe`, привязанным к одному clientId. В public-only режиме Relay проверяет privacy metadata на сервере и строит allowlisted payload до SSE delivery; Foundry user binding для этого режима не требуется.
+- `FOUNDRY_RELAY_CHAT_READ_USER_ID` может указывать на GM User ID. Бот передаёт этот ID как `userId` вместе с обязательным `publicOnly=true`; Relay не использует его для расширения видимости. `FOUNDRY_RELAY_HEADLESS_USER_ID` остаётся отдельной настройкой для подавления echo Puffy.
+- Дополнительный fail-closed фильтр бота требует type=base, isRoll=false, blind=false, присутствующее пустое whisper array, message ID и author ID; неизвестные/неполные события отклоняются.
+- В DEV проверить на реальном Foundry v14, что обычный публичный OOC текст доставляется, а whispers, blind rolls, dice rolls, IC/emote и GM-only/private события не появляются в Discord.
 - Whisper, blind, GM-only, self-only, rolls и неизвестные типы не пересылать в общий Discord-канал. Для дополнительной гарантии все не-roll сообщения с непустым whisper array также отбрасываются. Roll forwarding остаётся вне v1.
 - Безопасно преобразовывать Foundry HTML в plain text/ограниченный Discord markdown, neutralize mentions и ограничивать длину.
 - Дедупликация по Foundry ChatMessage ID; повтор SSE/reconnect не должен создавать дубли.
@@ -76,8 +78,8 @@ labels:
 ## Этапы реализации
 
 1. **Discord → Foundry — implementation complete:** Gateway MessageCreate listener, one-guild/channel allow-list, backend re-validation, HTML escaping, dedicated Relay POST `/chat` client, public OOC-only payload, delivery ledger keyed by Discord message ID and no automatic retry after ambiguous timeout.
-2. **Foundry → Discord — implementation complete:** player-scoped SSE consumer (`scopedUserId` + explicit `userId`), `chat:subscribe`-only credential, fail-closed event checks, HTML-to-text conversion, Item/card rejection, Puffy echo suppression, reconnect loop and bounded deduplication.
-3. **Relay dependency — published:** Relay branch `deploy/v14-headless-scoped`, source `4e14995e183ea64c4e008469d7384a415dd2ece2`; successful workflow run [46495391283](https://github.com/alex-jienexa/foundryvtt-rest-api-relay/actions/runs/46495391283) ran `go test ./...` and published immutable image `ghcr.io/alex-jienexa/foundryvtt-rest-api-relay:sha-4e14995e183ea64c4e008469d7384a415dd2ece2`. This image contains `chat:send` (POST-only), `chat:subscribe` (SSE-only), client/user-scoped SSE enforcement and serialized headless Chrome startup.
+2. **Foundry → Discord — public-only GM-compatible consumer:** bot requests `publicOnly=true`, validates the flattened allowlisted payload again, rejects missing privacy markers and Puffy echoes, and retains reconnect/deduplication behavior. No dedicated Non-GM Foundry user is required.
+3. **Relay dependency — published:** Relay branch `deploy/v14-headless-scoped` includes the explicit public-only SSE mode. The Relay key must be restricted to one client and `chat:subscribe` only; no `scopedUserId` is required for `publicOnly=true`. Production must use the immutable image SHA from the successful Relay image-publish workflow.
 4. **Acceptance remains open:** the Relay build passing does not prove this application's Go CI or the end-to-end bridge. Run the main repository CI after formatting fixes, then complete manual DEV acceptance for author Puffy, non-GM source-side privacy filtering, allow-list, duplicate/reconnect/no-echo and ambiguous timeout behavior.
 
 ## Acceptance criteria
@@ -88,12 +90,13 @@ labels:
 - [ ] API повторно проверяет channel/guild IDs; Relay write key доступен только backend и имеет chat:send scope для одного clientId.
 - [ ] HTML injection, mention markup, oversized content и control chars безопасно обрабатываются.
 - [ ] Повторное получение того же Discord message ID не создаёт дубликат; timeout/unknown outcome не приводит к автоматическому повтору.
-- [ ] Публичное обычное Foundry text message появляется в Discord ровно один раз; SSE key bound to a non-GM Foundry user/client and privacy policy is tested.
-- [ ] Whisper, blind, GM-only, self-only, roll и unknown visibility states не появляются в Discord.
+- [ ] Публичное обычное Foundry OOC text message появляется в Discord; read key bound to one Relay client and scoped only to `chat:subscribe`.
+- [ ] Бот запрашивает Relay с `publicOnly=true`; `FOUNDRY_RELAY_CHAT_READ_USER_ID` может быть GM ID, отдельный Non-GM Foundry user не нужен.
+- [ ] Whisper, blind, GM-only/private, roll, IC/emote и unknown visibility states не появляются в Discord.
 - [ ] Сообщения Puffy, созданные Discord bridge, не отражаются обратно.
 - [ ] Интеграционные тесты покрывают allow-list, sanitization, delivery ledger, Relay failure, privacy fail-closed и deduplication.
 - [ ] Dice rolls и Item cards не реализуются в первой версии.
 
 ## Примечания
 
-Relay implementation is published from `deploy/v14-headless-scoped` (commit `4e14995e183ea64c4e008469d7384a415dd2ece2`); do not refer to the older `feat/chat-send-scope` branch as the deployment source. The immutable image is `ghcr.io/alex-jienexa/foundryvtt-rest-api-relay:sha-4e14995e183ea64c4e008469d7384a415dd2ece2`. `chat:send` grants POST `/chat` only; `chat:subscribe` grants GET `/chat/subscribe` only and enforces client+user scoping. The bridge write key must be restricted to one client and available only to the backend. The SSE key must have only `chat:subscribe`, be restricted to the same client and a regular non-GM `scopedUserId`, and explicitly pass that same `userId`. The Relay workflow passed, but the main application's CI and manual DEV privacy/author acceptance are tracked separately. Never use broad `chat:write` for the bridge.
+Relay implementation is published from `deploy/v14-headless-scoped` (commit `4e14995e183ea64c4e008469d7384a415dd2ece2`); do not refer to the older `feat/chat-send-scope` branch as the deployment source. The immutable image is `ghcr.io/alex-jienexa/foundryvtt-rest-api-relay:sha-4e14995e183ea64c4e008469d7384a415dd2ece2`. `chat:send` grants POST `/chat` only; `chat:subscribe` grants GET `/chat/subscribe` only and enforces client+user scoping. The bridge write key must be restricted to one client and available only to the backend. The SSE key must have only `chat:subscribe` and be restricted to the same client. The bot must explicitly request `publicOnly=true`; no non-GM `scopedUserId` is required for this server-side public-only mode. `FOUNDRY_RELAY_CHAT_READ_USER_ID` may contain the GM User ID. The Relay workflow passed, but the main application's CI and manual DEV privacy/author acceptance are tracked separately. Never use broad `chat:write` for the bridge.
