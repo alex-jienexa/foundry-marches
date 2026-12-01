@@ -79,12 +79,16 @@ def collect_commits(tag: str, previous: str | None) -> list[tuple[str, str, str]
 
 def render(tag: str, previous: str | None, commits: list[tuple[str, str, str]]) -> str:
     grouped: dict[str, list[str]] = defaultdict(list)
+    other: list[str] = []
     for sha, subject, body in commits:
         match = COMMIT_RE.match(subject)
         if not match:
-            raise ValueError(
-                f"Коммит {sha[:7]} не соответствует Conventional Commits: {subject}"
-            )
+            # Historical and maintenance commits do not have to follow
+            # Conventional Commits. Keep their subject visible in a separate
+            # section instead of failing the entire release.
+            other.append(f"- {subject.strip()} ({sha[:7]})")
+            continue
+
         kind = match.group("type")
         scope = match.group("scope")
         breaking = bool(match.group("breaking")) or bool(
@@ -128,10 +132,12 @@ def render(tag: str, previous: str | None, commits: list[tuple[str, str, str]]) 
             continue
         lines.extend([f"## {title}", "", *entries, ""])
         emitted = True
+    if other:
+        lines.extend(["## Прочие изменения", "", *other, ""])
+        emitted = True
     if not emitted:
-        lines.extend(["В этом релизе нет коммитов типов feat, fix, perf или revert.", ""])
+        lines.extend(["В этом релизе нет изменений, отображаемых в заметках.", ""])
     return "\n".join(lines).rstrip() + "\n"
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
