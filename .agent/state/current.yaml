@@ -42,12 +42,9 @@ recent_changes:
 - TASK-021: усилено Discord Markdown escaping для Foundry → Discord, добавлен unit test; обновлена Relay deployment ссылка и документировано отсутствие SSE replay после offline. Backend job passed на 37fa963f; полный Project checks на актуальном HEAD ещё queued.
 - Main repository Project checks run 46498255785 passed on commit e8f95baf after gofmt-only fixes: backend formatting/tests/vet, Compose, documentation, operations and PostgreSQL 15/16/18 checks passed
 - Relay branch deploy/v14-headless-scoped published immutable image sha-4e14995e183ea64c4e008469d7384a415dd2ece2; workflow 46495391283 passed Go tests and Docker publish; includes chat:send, chat:subscribe, client/user scoped SSE and serialized Chrome startup
-- TASK-021 verification report added; ADR-0004 accepted for narrow public text-only bridge; main app CI formatting issues fixed in chat_bridge.go, chat_stream_test.go and main.go, full CI rerun pending
-- TASK-021 Foundry → Discord SSE consumer added: separate non-GM scoped read key, type/isRoll/whisper/blind filters, Puffy echo suppression, HTML text conversion, Item-link/card rejection, bounded dedupe and reconnect loop; tests added, not yet run
 - TASK-021 Discord → Foundry automatic channel forwarding implemented in feat/v0.3: MessageCreate allow-list, backend validation, HTML escaping, scoped Relay ChatClient, message-ID delivery ledger and tests added; not yet run
 - Compose/.env.example/docs updated for DISCORD_CHAT_CHANNEL_ID and separate FOUNDRY_RELAY_CHAT_API_KEY; migration 0010 added for existing DEV DB
 - Relay repo branch feat/chat-send-scope adds chat:send (POST only), chat:subscribe (chat SSE only), and client/user-scoped SSE privacy enforcement; existing chat:write also permits DELETE/flush and must not be used by bridge
-- Foundry → Discord code now relies on Relay scopedUserId + explicit non-GM userId permission filtering plus fail-closed message checks; no roll or Item card forwarding; DEV verification pending
 - Ручная DEV-приёмка character-connect пройдена: reject, повторный claim того же Actor без дубликата, approve и GM undo; Discord card и /characters сверены
 - Discord audit card после review теперь получает динамический заголовок «Заявка одобрена» / «Заявка отклонена» (косметическая правка без отдельного ручного acceptance)
 - TASK-021 уточнён до двустороннего публичного текстового моста Foundry Chat ↔ Discord; создан proposed ADR-0004 с privacy fail-closed и отдельным Relay chat-create gate
@@ -74,7 +71,7 @@ risks:
 - Do not touch existing jienexyz services/volumes, Caddy, Redis, catalog-container or rosochkinsad.ru
 - Never copy Production secrets into Git, chat or documentation
 - Do not run destructive DB operations or remove PostgreSQL volumes
-- Relay read credentials remain read-only; do not issue write scope to the general application or players; bridge uses a dedicated client-bound chat:send key and separate client+non-GM-user scoped chat:subscribe key; never use broad chat:write
+- Relay read credentials remain read-only; do not issue write scope to the general application or players; bridge uses a dedicated client-bound chat:send key and a separate client-bound chat:subscribe key with publicOnly=true; a non-GM scopedUserId is not required; never use broad chat:write
 - Foundry writes remain limited to the GM Item add/remove exception in ADR-0003/TASK-019; all other Actor writes are forbidden
 language:
   primary: Russian
@@ -88,7 +85,7 @@ release_preparation:
   version: null
   release_created: false
   tag_created: false
-  branch_ahead_of_main_commits: 261
+  branch_ahead_of_main_commits_at_checkpoint: 261
   blockers:
     - Выбрать SemVer и точный scope отдельного chat release; не считать v0.3.0 готовым, пока TASK-005 и TASK-006 не реализованы
     - Сначала согласовать merge feat/v0.3 в main: publish-images.yml отклоняет tags, не входящие в main
