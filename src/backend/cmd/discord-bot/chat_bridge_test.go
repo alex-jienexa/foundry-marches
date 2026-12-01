@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"context"
+	"strings"
 
 	"github.com/bwmarrin/discordgo"
 )
@@ -70,5 +72,92 @@ func TestHandleChatMessageIgnoresEmptyAndUnconfiguredMessages(t *testing.T) {
 	b.handleChatMessage(nil, &discordgo.MessageCreate{Message: &discordgo.Message{Content: "hello"}})
 	if requests != 0 {
 		t.Fatalf("unconfigured bridge produced %d requests, want 0", requests)
+	}
+}
+
+
+func TestConsumeFoundryChatStreamRequestsRelayPublicOnlyMode(t *testing.T) {
+	requests := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		if r.Method != http.MethodGet || r.URL.Path != "/chat/subscribe" {
+			t.Errorf("request = %s %s, want GET /chat/subscribe", r.Method, r.URL.Path)
+		}
+		if r.URL.Query().Get("clientId") != "client-123" {
+			t.Errorf("clientId = %q", r.URL.Query().Get("clientId"))
+		}
+		if r.URL.Query().Get("userId") != "gm-user-456" {
+			t.Errorf("userId = %q", r.URL.Query().Get("userId"))
+		}
+		if r.URL.Query().Get("publicOnly") != "true" {
+			t.Errorf("publicOnly = %q, want true", r.URL.Query().Get("publicOnly"))
+		}
+		if r.Header.Get("x-api-key") != "scoped-chat-subscribe-key" {
+			t.Errorf("x-api-key = %q", r.Header.Get("x-api-key"))
+		}
+		if r.Header.Get("Accept") != "text/event-stream" {
+			t.Errorf("Accept = %q", r.Header.Get("Accept"))
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = w.Write([]byte(": connected\\n\\n"))
+	}))
+	defer server.Close()
+
+	b := &bot{
+		relayBaseURL: server.URL, relayClientID: "client-123",
+		relayChatReadAPIKey: "scoped-chat-subscribe-key",
+		relayChatReadUserID: "gm-user-456",
+	}
+	err := b.consumeFoundryChatStream(context.Background(), nil, make(map[string]struct{}), &[]string{})
+	if err == nil || !strings.Contains(err.Error(), "stream closed") {
+		t.Fatalf("consumeFoundryChatStream error = %v, want closed-stream sentinel", err)
+	}
+	if requests != 1 {
+		t.Fatalf("requests = %d, want 1", requests)
+	}
+}
+
+func TestPublicFoundryChatEventRequiresExplicitPublicMetadata(t *testing.T) {
+	falseValue := false
+	trueValue := true
+	base := foundryChatEvent{
+		ID: "message-1", Type: "base", Content: "Hello",
+		Author: struct {
+			ID string `json:"id"`
+			Name string `json:"name"`
+		}{ID: "player-1", Name: "Player"},
+		Whisper: []string{},
+		IsRoll: &falseValue,
+		Blind: &falseValue,
+	}
+	b := &bot{headlessUserID: "puffy-user"}
+	if !b.isPublicFoundryChatEvent(base) {
+		t.Fatal("explicit public base text message should pass")
+	}
+
+	tests := []struct {
+		name string
+		mutate func(*foundryChatEvent)
+	}{
+		{name: "missing whisper", mutate: func(m *foundryChatEvent) { m.Whisper = nil }},
+		{name: "whisper recipient", mutate: func(m *foundryChatEvent) { m.Whisper = []string{"gm-user"} }},
+		{name: "missing roll marker", mutate: func(m *foundryChatEvent) { m.IsRoll = nil }},
+		{name: "roll", mutate: func(m *foundryChatEvent) { m.IsRoll = &trueValue }},
+		{name: "missing blind marker", mutate: func(m *foundryChatEvent) { m.Blind = nil }},
+		{name: "blind", mutate: func(m *foundryChatEvent) { m.Blind = &trueValue }},
+		{name: "non-base type", mutate: func(m *foundryChatEvent) { m.Type = "ic" }},
+		{name: "missing author", mutate: func(m *foundryChatEvent) { m.Author.ID = "" }},
+		{name: "headless echo", mutate: func(m *foundryChatEvent) { m.Author.ID = "puffy-user" }},
+		{name: "missing ID", mutate: func(m *foundryChatEvent) { m.ID = "" }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			message := base
+			message.Whisper = append([]string(nil), base.Whisper...)
+			tt.mutate(&message)
+			if b.isPublicFoundryChatEvent(message) {
+				t.Fatal("unsafe or incomplete event was accepted")
+			}
+		})
 	}
 }
