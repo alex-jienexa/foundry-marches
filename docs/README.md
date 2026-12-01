@@ -30,6 +30,7 @@
 | Эксплуатация Production, backup/restore и мониторинг | [operations/production.md](operations/production.md) |
 | Реальные результаты проверок | [verification.md](verification.md), [Production smoke checks 2026-11-25](verification/production-2026-11-25.md), [Relay scoped chat bridge 2026-11-30](verification/relay-scoped-chat-bridge-2026-11-30.md) |
 | Foundry Chat ↔ Discord: итоговая приёмка | [Отчёт 2026-12-01](verification/chat-bridge-2026-12-01.md), [инструкции бота](integrations/discord-bot.md) |
+| Релиз v0.2.4 | [Заметки релиза](release/v0.2.4.md), [инструкция обновления Production](release/v0.2.4-deployment.md), [опубликованный GitHub Release](https://github.com/alex-jienexa/foundry-marches/releases/tag/v0.2.4) |
 | Черновик релизных заметок чата | [chat-bridge-draft.md](release/chat-bridge-draft.md) |
 
 ## Диаграммы (проектное решение, не запущенная система)

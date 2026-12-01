@@ -27,7 +27,9 @@ Read this file before acting. The durable project instructions live in `.agent/`
 - Run relevant tests and report exact commands and outcomes.
 - Use isolated branches/worktrees for parallel agents.
 - Make logical checkpoints; do not commit every trivial edit.
-- Every new commit must follow Conventional Commits 1.0.0 as specified in `.agent/context/COMMIT_CONVENTIONS.md`.
+- Minimize the number of commits: by default, create one commit for one completed, independently meaningful feature, important behavior fix, or other coherent result. Do not create separate commits for each file, test, formatting pass, or documentation fragment.
+- Include implementation, directly related tests, and documentation for the same feature in the same commit when they form one reviewable change. Split commits only when changes are independently useful, have separate acceptance criteria, or should be revertible independently.
+- Every new commit must follow Conventional Commits 1.0.0 as specified in `.agent/context/COMMIT_CONVENTIONS.md`; the subject and body must be Russian and describe the important delivered behavior, not a low-level editing step.
 - Commit descriptions and commit bodies must be written in Russian. Keep only the Conventional Commit type, optional scope, identifiers and technical names in their standard form.
 - Do not rewrite historical commit messages merely to normalize them.
 

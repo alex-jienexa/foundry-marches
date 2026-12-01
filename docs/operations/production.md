@@ -298,3 +298,8 @@ Never use `docker compose down -v`, `docker volume rm`, or database drop/recreat
 - There is no generic integration queue worker. Relay remains read-only. The sole planned write exception is GM-authorized Item add/remove in TASK-019; it is not enabled until its dedicated security review and implementation are complete.
 - Backups are initiated by the host scheduler, not by an in-process goroutine.
 - Production deployment still requires a real TLS reverse proxy, off-host backup storage, host monitoring and a rehearsed restore procedure. Compose alone does not provide those external services.
+
+
+## Version-specific release instructions
+
+For the published `v0.2.4` release, follow the Russian [Production deployment guide](../release/v0.2.4-deployment.md). It records the exact immutable image reference, release bundle checksum, migration range and post-deployment acceptance checks. Do not use `latest` for this deployment.
