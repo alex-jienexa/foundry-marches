@@ -161,3 +161,43 @@ func TestPublicFoundryChatEventRequiresExplicitPublicMetadata(t *testing.T) {
 		})
 	}
 }
+
+
+func TestValidateRelayChatReadConfigAllowsGMIdentity(t *testing.T) {
+	tests := []struct {
+		name string
+		apiKey, userID, headlessUserID, relayBaseURL, relayClientID string
+		wantErr bool
+	}{
+		{
+			name: "GM reader distinct from headless",
+			apiKey: "read-key", userID: "gm-user", headlessUserID: "puffy-user",
+			relayBaseURL: "https://relay.example.test", relayClientID: "client-1",
+		},
+		{
+			name: "GM reader may equal headless session user",
+			apiKey: "read-key", userID: "gm-user", headlessUserID: "gm-user",
+			relayBaseURL: "https://relay.example.test", relayClientID: "client-1",
+		},
+		{
+			name: "all reader settings omitted",
+		},
+		{
+			name: "partial reader settings rejected",
+			apiKey: "read-key", userID: "gm-user", wantErr: true,
+		},
+		{
+			name: "missing Relay client rejected",
+			apiKey: "read-key", userID: "gm-user", headlessUserID: "puffy-user",
+			relayBaseURL: "https://relay.example.test", wantErr: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := validateRelayChatReadConfig(tt.apiKey, tt.userID, tt.headlessUserID, tt.relayBaseURL, tt.relayClientID)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("validateRelayChatReadConfig() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
