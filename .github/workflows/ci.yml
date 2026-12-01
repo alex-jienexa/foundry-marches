@@ -127,7 +127,7 @@ jobs:
       - name: Run Foundry sync coordination PostgreSQL integration tests
         working-directory: src/backend
         env:
-          FOUNDRY_SYNC_TEST_DATABASE_URL: postgres://postgres:ci-ephemeral-only@localhost:5432/foundry_marches_test?sslmode=disable
+          FOUNDRY_SYNC_TEST_DATABASE_URL: postgres://postgres:ci-ephemeral-only@localhost:5432/foundry_marches_migration_test?sslmode=disable
         run: go test ./cmd/foundry-api -run PostgresIntegration -v
 
   backend:

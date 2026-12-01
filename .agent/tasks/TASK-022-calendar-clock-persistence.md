@@ -101,3 +101,5 @@ labels:
 - 2026-12-02 — PostgreSQL 16: migration 0011, calendar seed tests, guarded clock/history checks, race test и повторное применение migration прошли. Runtime privilege test initially ran against the baseline DB instead of the dedicated migration DB; CI step now points to foundry_marches_migration_test.
 
 - 2026-12-02 — После разделения БД Foundry sync coordination integration test всё ещё указывал на baseline foundry_marches_test и не видел foundry_sync_runs. FOUNDRY_TEST_DATABASE_URL перенаправлен на foundry_marches_migration_test, где применяются migrations 0002–0011.
+
+- 2026-12-02 — TestCoordinatedSyncRunnerPostgresIntegration использует FOUNDRY_SYNC_TEST_DATABASE_URL (не FOUNDRY_TEST_DATABASE_URL). Этот второй DSN также переключён с baseline DB на foundry_marches_migration_test, где присутствует foundry_sync_runs.
