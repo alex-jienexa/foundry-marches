@@ -1,11 +1,11 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-12-02T00:00:00+03:00'
+updated_at: '2026-12-02T00:15:00+03:00'
 current_focus: PostgreSQL calendar integration and GM-controlled manual game clock
 active_task: TASK-022
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-02: TASK-022 started — PostgreSQL world/calendar ownership, North calendar seed, manual GM clock API and concurrency guards; CI/DEV verification pending'
+last_checkpoint: '2026-12-02: TASK-022 first implementation committed as 7d69f4e; PostgreSQL CI caught sealed legacy calendar mutation; migration corrected, rerun pending'
 last_verified_commit: 6d024fadcdf7a831f8a920d94139e47126cb0caf
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
@@ -40,6 +40,7 @@ next_actions:
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - Implement TASK-019 GM-only Foundry Item add/remove only after separate security review
 recent_changes:
+- Migration 0011 corrected after PostgreSQL CI caught sealed legacy calendar backfill: legacy sealed rows are preserved; North calendar is created separately and made active; SQL test DO delimiter corrected; rerun pending
 - TASK-022 in progress: PostgreSQL model for game worlds/calendar versions/intercalary days/history and GM manual clock set API; DB-backed state, optimistic concurrency, append-only history/audit and migration tests being added
 - TASK-021: усилено Discord Markdown escaping для Foundry → Discord, добавлен unit test; обновлена Relay deployment ссылка и документировано отсутствие SSE replay после offline. Backend job passed на 37fa963f; полный Project checks на актуальном HEAD ещё queued.
 - Main repository Project checks run 46498255785 passed on commit e8f95baf after gofmt-only fixes: backend formatting/tests/vet, Compose, documentation, operations and PostgreSQL 15/16/18 checks passed

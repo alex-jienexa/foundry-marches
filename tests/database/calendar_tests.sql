@@ -2,7 +2,7 @@
 \set ON_ERROR_STOP on
 
 BEGIN;
-DO $
+DO $$
 DECLARE
     world_count integer;
     v_calendar_id uuid;

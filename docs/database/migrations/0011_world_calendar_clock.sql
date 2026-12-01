@@ -41,8 +41,8 @@ ALTER TABLE calendar_versions
 ALTER TABLE calendar_months
     ADD COLUMN IF NOT EXISTS genitive_name text,
     ADD COLUMN IF NOT EXISTS season text NOT NULL DEFAULT 'Зимостояние';
-UPDATE calendar_months SET genitive_name = name WHERE genitive_name IS NULL;
-ALTER TABLE calendar_months ALTER COLUMN genitive_name SET NOT NULL;
+-- Existing sealed versions are immutable: legacy genitive_name remains NULL.
+-- The new North version is seeded below with explicit genitive forms.
 
 CREATE TABLE IF NOT EXISTS calendar_special_days (
     version_id uuid NOT NULL REFERENCES calendar_versions(id) ON DELETE CASCADE,
@@ -74,14 +74,23 @@ CREATE TABLE IF NOT EXISTS calendar_historical_markers (
     FOREIGN KEY (version_id, month_ord) REFERENCES calendar_months(version_id, ord)
 );
 
--- Seed the North calendar only when the primary world has no calendar yet.
+-- Preserve legacy calendars and their sealed versions; make a separate North calendar active.
 INSERT INTO calendars (id, world_id, name, year_name, epoch_name, is_active)
 SELECT '00110000-0000-4000-8000-000000000002', gw.id,
-       'Северный календарь', 'год', 'Рассвет', true
+       'Северный календарь', 'год', 'Рассвет', false
 FROM game_worlds gw
 WHERE gw.is_primary
-  AND NOT EXISTS (SELECT 1 FROM calendars c WHERE c.world_id = gw.id)
 ON CONFLICT (id) DO NOTHING;
+
+UPDATE calendars
+   SET is_active = false
+ WHERE world_id = (SELECT id FROM game_worlds WHERE is_primary)
+   AND id <> '00110000-0000-4000-8000-000000000002'
+   AND is_active;
+UPDATE calendars
+   SET is_active = true
+ WHERE id = '00110000-0000-4000-8000-000000000002'
+   AND NOT is_active;
 
 -- The supported North-calendar range starts at the first day representable by DayFromDate.
 INSERT INTO calendar_versions (
@@ -164,6 +173,11 @@ UPDATE game_clock gc
    SET world_id = c.world_id
   FROM calendars c
  WHERE gc.calendar_id = c.id AND gc.world_id IS NULL;
+-- Keep an existing absolute day, but move the primary world's clock onto the new North calendar.
+UPDATE game_clock
+   SET calendar_id = '00110000-0000-4000-8000-000000000002'
+ WHERE world_id = (SELECT id FROM game_worlds WHERE is_primary)
+   AND calendar_id <> '00110000-0000-4000-8000-000000000002';
 UPDATE game_clock
    SET mode = 'manual', time_ratio = 0, last_auto_tick = NULL
  WHERE mode <> 'manual' OR time_ratio <> 0 OR last_auto_tick IS NOT NULL;

@@ -219,4 +219,5 @@ Pending human/host verification:
 - POST /api/internal/discord/calendar/state возвращает persisted primary-world clock. Часы принудительно manual: mode=manual, time_ratio=0, last_auto_tick=NULL; DB trigger запрещает clock write без transaction-local authorization context.
 - В Compose bootstrap и CI добавляется migration 0011; SQL tests покрывают seed/RBAC/guard/history; race test проверяет два конкурентных GM set.
 - Статус до завершения CI: не считать PostgreSQL 15/16/18 и backend checks пройденными. Ручная DEV guild проверка ещё не выполнена. Production не изменять.
-- Следующий шаг после CI: проверить ошибки/исправить миграцию; затем проверить API authorization на реальном PostgreSQL, обновить task/state и провести DEV acceptance.
+- Первый CI PostgreSQL прогон выявил попытку UPDATE calendar_months внутри sealed legacy version. Исправление: не backfill-ить genitive_name в старых sealed rows; сохранить старые календари неактивными и создать отдельный Северный календарь как активный. Clock переносится на North calendar с сохранением absolute day. SQL test DO delimiter исправлен.
+- Следующий шаг: повторный CI PostgreSQL 15/16/18; затем проверить API authorization на реальном PostgreSQL и провести DEV acceptance.
