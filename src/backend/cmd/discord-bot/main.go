@@ -49,6 +49,8 @@ const (
 	IntegrationStatusPath  = "/api/internal/discord/integration-status"
 	HelpStatusPath         = "/api/internal/discord/help-status"
 	ChatMessagePath        = "/api/internal/discord/chat/message"
+	CalendarStatePath      = "/api/internal/discord/calendar/state"
+	CalendarClockSetPath   = "/api/internal/discord/calendar/clock/set"
 )
 
 type bot struct {
@@ -265,6 +267,28 @@ type syncReport struct {
 	Failed           int `json:"failed"`
 }
 
+type calendarStateResult struct {
+	WorldName      string `json:"world_name"`
+	CalendarName   string `json:"calendar_name"`
+	CalendarVersion int `json:"calendar_version"`
+	CurrentDay     string `json:"current_day"`
+	ClockMode      string `json:"clock_mode"`
+	Date           struct {
+		Formatted string `json:"formatted"`
+		Season    string `json:"season"`
+	} `json:"date"`
+}
+
+type calendarClockSetResult struct {
+	Status      string `json:"status"`
+	PreviousDay string `json:"previous_day"`
+	CurrentDay  string `json:"current_day"`
+	Reason      string `json:"reason"`
+	Date        struct {
+		Formatted string `json:"formatted"`
+	} `json:"date"`
+}
+
 type integrationStatus struct {
 	Database healthComponent `json:"database"`
 	Relay    healthComponent `json:"relay"`
@@ -369,6 +393,8 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 		{Name: "my-characters", Description: "Показать своих персонажей и свободные слоты"},
 		{Name: "character-connect", Description: "Самостоятельно привязать персонажа из Foundry"},
 		{Name: "foundry-sync", Description: "Обновить снимки всех Actor из Foundry"},
+		{Name: "calendar", Description: "Показать текущую игровую дату"},
+		{Name: "calendar-set", Description: "Изменить игровой день (только для мастеров)", Options: []*discordgo.ApplicationCommandOption{{Name: "absolute_day", Description: "Новый абсолютный игровой день", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "reason", Description: "Причина изменения даты", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
 		{Name: "character-inventory", Description: "Показать инвентарь персонажа", Options: []*discordgo.ApplicationCommandOption{{Name: "name", Description: "Имя или часть имени персонажа", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
 		{Name: "character-spells", Description: "Показать заклинания персонажа", Options: []*discordgo.ApplicationCommandOption{{Name: "name", Description: "Имя или часть имени персонажа", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
 		{Name: "integration-status", Description: "Проверить доступность API, Relay и Foundry"},
@@ -581,6 +607,34 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	case "character-spells":
 		o := commandOptions(i.ApplicationCommandData().Options)
 		b.startCharacterLookup(s, i, id, u, o["name"], "spells")
+ 	case "calendar":
+		var state calendarStateResult
+		if err := b.post(CalendarStatePath, id, &state); err != nil {
+			b.edit(s, i, "Не удалось получить игровой календарь: "+err.Error(), nil)
+			return
+		}
+		b.edit(s, i, fmt.Sprintf("**%s · %s**\n\nТекущая дата: **%s**\nАбсолютный игровой день: `%s`\nСезон: **%s**\nВерсия календаря: **%d**",
+			state.WorldName, state.CalendarName, state.Date.Formatted, state.CurrentDay, state.Date.Season, state.CalendarVersion), nil)
+	case "calendar-set":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		var current calendarStateResult
+		if err := b.post(CalendarStatePath, id, &current); err != nil {
+			b.edit(s, i, "Не удалось проверить текущую игровую дату: "+err.Error(), nil)
+			return
+		}
+		payload := struct {
+			identity
+			ExpectedCurrentDay string `json:"expected_current_day"`
+			AbsoluteDay        string `json:"absolute_day"`
+			Reason             string `json:"reason"`
+		}{id, current.CurrentDay, o["absolute_day"], o["reason"]}
+		var changed calendarClockSetResult
+		if err := b.post(CalendarClockSetPath, payload, &changed); err != nil {
+			b.edit(s, i, "Игровую дату изменить не удалось: "+err.Error(), nil)
+			return
+		}
+		b.edit(s, i, fmt.Sprintf("**Игровая дата обновлена**\n\nНовая дата: **%s**\nАбсолютный день: `%s`\nПредыдущий день: `%s`\nПричина: %s",
+			changed.Date.Formatted, changed.CurrentDay, changed.PreviousDay, changed.Reason), nil)
 	case "integration-status":
 		b.showIntegrationStatus(s, i)
 	case "role-grant":
