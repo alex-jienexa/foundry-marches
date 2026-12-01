@@ -82,16 +82,24 @@ func DateFromDay(absoluteDay int64) (Date,error) {
 
 func DayFromDate(date Date) (int64,error) {
 	if date.Year==0 { return 0,errors.New("year zero does not exist") }
+	var start int64
+	if date.Year>0 {
+		if date.Year-1 > math.MaxInt64/DaysPerYear { return 0,errors.New("year is outside the supported range") }
+		start=(date.Year-1)*DaysPerYear
+	} else {
+		if date.Year < math.MinInt64/DaysPerYear { return 0,errors.New("year is outside the supported range") }
+		start=date.Year*DaysPerYear
+	}
+	var offset int64
 	if date.SpecialDay!=0 {
 		if date.Month!=0 || date.Day!=0 || date.SpecialDay<1 || date.SpecialDay>len(specialDays) { return 0,errors.New("invalid special-day date") }
-		return yearStart(date.Year)+int64(specialDays[date.SpecialDay-1].DayOfYearZero),nil
+		offset=int64(specialDays[date.SpecialDay-1].DayOfYearZero)
+	} else {
+		if date.Month<1 || date.Month>len(months) || date.Day<1 || date.Day>DaysPerMonth { return 0,errors.New("month or day is outside the North calendar") }
+		offset=int64(monthStart[date.Month-1]+date.Day-1)
 	}
-	if date.Month<1 || date.Month>len(months) || date.Day<1 || date.Day>DaysPerMonth { return 0,errors.New("month or day is outside the North calendar") }
-	return yearStart(date.Year)+int64(monthStart[date.Month-1]+date.Day-1),nil
-}
-func yearStart(year int64) int64 {
-	if year>0 { return (year-1)*DaysPerYear }
-	return year*DaysPerYear
+	if start > math.MaxInt64-offset { return 0,errors.New("date is outside the supported absolute-day range") }
+	return start+offset,nil
 }
 func WeekdayFor(date Date) (*Weekday,error) {
 	if _,err:=DayFromDate(date);err!=nil { return nil,err }
