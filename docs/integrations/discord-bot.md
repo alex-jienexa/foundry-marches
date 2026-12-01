@@ -254,7 +254,7 @@ The bridge uses one dedicated public Discord text channel. There is no slash com
 
 ### Discord → Foundry (implemented and manually accepted)
 
-**Relay prerequisite:** необходимые scopes уже опубликованы из ветки [deploy/v14-headless-scoped](https://github.com/alex-jienexa/foundryvtt-rest-api-relay/tree/deploy/v14-headless-scoped), commit `1641b88e14bb2f3ae3000e033dabb1a27c42d081` (merged PR #13); immutable image: `ghcr.io/alex-jienexa/foundryvtt-rest-api-relay:sha-1641b88e14bb2f3ae3000e033dabb1a27c42d081`. Relay Go CI and image publication passed (workflow runs `46658431857` and `46658431669`). Scope `chat:send` разрешает только `POST /chat`, `chat:subscribe` — только `GET /chat/subscribe` с client/user scoping и privacy filtering. Перед включением моста проверьте, что используется именно этот или более новый совместимый образ. Не заменяйте `chat:send` на `chat:write`: последний также разрешает удалять отдельные сообщения и очищать историю чата.
+**Relay prerequisite:** необходимые scopes уже опубликованы из ветки [deploy/v14-headless-scoped](https://github.com/alex-jienexa/foundryvtt-rest-api-relay/tree/deploy/v14-headless-scoped), commit `1641b88e14bb2f3ae3000e033dabb1a27c42d081` (merged PR #13); immutable image: `ghcr.io/alex-jienexa/foundryvtt-rest-api-relay:sha-1641b88e14bb2f3ae3000e033dabb1a27c42d081`. Relay Go CI and image publication passed (workflow runs `46658431857` and `46658431669`). Scope `chat:send` разрешает только `POST /chat`, `chat:subscribe` — только `GET /chat/subscribe` с client scoping и server-side public-only privacy filtering; `userId` в query не даёт доступ к приватным сообщениям и не требует `scopedUserId` binding. Перед включением моста проверьте, что используется именно этот или более новый совместимый образ. Не заменяйте `chat:send` на `chat:write`: последний также разрешает удалять отдельные сообщения и очищать историю чата.
 
 1. Create a dedicated public campaign chat channel and copy its ID with Developer Mode. Do not reuse DISCORD_ADMIN_CHANNEL_ID; that channel is reserved for master audit/actions.
 2. In Discord Developer Portal → Bot → Privileged Gateway Intents, enable **Message Content Intent**. The bot requests Guild Messages and Message Content intents only when DISCORD_CHAT_CHANNEL_ID is configured.
@@ -276,7 +276,7 @@ The bridge uses one dedicated public Discord text channel. There is no slash com
    docker compose logs --tail=100 api discord-bot
    ```
 
-Messages appear in Foundry as `[Discord display name]: message`, formatted using escaped HTML, with the current Headless session user as author (expected to be Puffy; verify in DEV). The bridge sends only public OOC ChatMessages, an explicit empty whisper list, and no caller-controlled Foundry fields.
+Messages appear in Foundry as `[Discord display name]: message`, formatted using escaped HTML, with the current Headless session user Puffy as author (confirmed during manual acceptance). The bridge sends only public OOC ChatMessages, an explicit empty whisper list, and no caller-controlled Foundry fields.
 
 The backend independently checks the configured guild and channel. It stores Discord message IDs and delivery status, but never stores message bodies. Relay POST requests are not retried automatically because an HTTP timeout can happen after Foundry has accepted the message. An ambiguous delivery is marked unknown and must be reconciled before any manual retry.
 
