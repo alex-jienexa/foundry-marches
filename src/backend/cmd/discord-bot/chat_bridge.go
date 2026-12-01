@@ -18,7 +18,6 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
-
 func validateRelayChatReadConfig(apiKey, userID, headlessUserID, relayBaseURL, relayClientID string) error {
 	configSet := apiKey != "" || userID != "" || headlessUserID != ""
 	if configSet && (apiKey == "" || userID == "" || headlessUserID == "") {
