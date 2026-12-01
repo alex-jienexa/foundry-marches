@@ -45,13 +45,13 @@
 | [TASK-018](../../.agent/tasks/TASK-018-production-deploy-gate.md) | Проверка сервера, immutable deploy и rollback | backlog |
 | [TASK-019](../../.agent/tasks/TASK-019-gm-item-management.md) | Единственное исключение: GM add/remove Foundry Item | backlog |
 | [TASK-020](../../.agent/tasks/TASK-020-idle-http-connections.md) | Профилактика редкого EOF из-за idle keep-alive lifecycle Bot → API | backlog |
-| [TASK-021](../../.agent/tasks/TASK-021-foundry-chat-discord.md) | Двусторонний мост обычного публичного текста Foundry Chat ↔ Discord | in_progress |
+| [TASK-021](../../.agent/tasks/TASK-021-foundry-chat-discord.md) | Двусторонний мост обычного публичного текста Foundry Chat ↔ Discord | done |
 
 ## Целевая версия v0.3.0
 
 Текущая линия — **v0.2beta** (плановый prerelease tag `v0.2.0-beta`; не считать релиз опубликованным без GitHub Release). Требования v0.3 собраны в [v0.3 requirements](v0.3-requirements.md).
 
-v0.3 включает полную реализацию этапа 3 «Приключения» (TASK-005) и этапа 4 «Награды и экономика» (TASK-006), а также Foundry Item search (TASK-015), NPC Discord webhooks (TASK-016), GitHub Actions Release с Conventional Commit notes (TASK-017), idle HTTP connection lifecycle improvement (TASK-020) и двусторонний мост обычного публичного текста Foundry Chat ↔ Discord (TASK-021) с отдельной проверкой приватности и узким публичным ChatMessage write-path от Puffy. Dice rolls и Item cards отложены; Foundry остаётся authority, произвольные записи в Actor запрещены.
+v0.3 включает полную реализацию этапа 3 «Приключения» (TASK-005) и этапа 4 «Награды и экономика» (TASK-006), а также Foundry Item search (TASK-015), NPC Discord webhooks (TASK-016), GitHub Actions Release с Conventional Commit notes (TASK-017), idle HTTP connection lifecycle improvement (TASK-020) и двусторонний мост обычного публичного текста Foundry Chat ↔ Discord (TASK-021, реализован и принят 2026-12-01) с серверной проверкой приватности и узким публичным ChatMessage write-path от Puffy. Dice rolls и Item cards отложены; Foundry остаётся authority, произвольные записи в Actor запрещены.
 
 ## Ближайший план разработки
 
