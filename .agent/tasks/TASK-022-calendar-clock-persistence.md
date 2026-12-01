@@ -99,3 +99,5 @@ labels:
 - 2026-12-02 — Полная транзакционная обёртка schema_tests.sql меняет семантику SET LOCAL и ломает независимый тест Foundry writer context. Вместо этого CI выделяет отдельную БД foundry_marches_migration_test для миграций, сохраняя исходные schema tests в autocommit.
 
 - 2026-12-02 — PostgreSQL 16: migration 0011, calendar seed tests, guarded clock/history checks, race test и повторное применение migration прошли. Runtime privilege test initially ran against the baseline DB instead of the dedicated migration DB; CI step now points to foundry_marches_migration_test.
+
+- 2026-12-02 — После разделения БД Foundry sync coordination integration test всё ещё указывал на baseline foundry_marches_test и не видел foundry_sync_runs. FOUNDRY_TEST_DATABASE_URL перенаправлен на foundry_marches_migration_test, где применяются migrations 0002–0011.
