@@ -315,14 +315,14 @@ CREATE TRIGGER trg_log_game_clock_change
     FOR EACH ROW EXECUTE FUNCTION log_game_clock_change();
 
 CREATE OR REPLACE FUNCTION seal_calendar_versions() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
     UPDATE calendar_versions SET sealed_at = now()
      WHERE calendar_id = NEW.calendar_id
        AND sealed_at IS NULL
        AND effective_from_day <= NEW.current_day;
     RETURN NEW;
-END $;
+END $$;
 
 -- Re-run the version sealer after the seed clock exists; the current version becomes immutable.
 UPDATE game_clock SET current_day = current_day;
