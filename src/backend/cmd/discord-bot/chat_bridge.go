@@ -18,6 +18,21 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
+
+func validateRelayChatReadConfig(apiKey, userID, headlessUserID, relayBaseURL, relayClientID string) error {
+	configSet := apiKey != "" || userID != "" || headlessUserID != ""
+	if configSet && (apiKey == "" || userID == "" || headlessUserID == "") {
+		return errors.New("FOUNDRY_RELAY_CHAT_READ_API_KEY, FOUNDRY_RELAY_CHAT_READ_USER_ID and FOUNDRY_RELAY_HEADLESS_USER_ID must either all be set or all be empty")
+	}
+	if apiKey != "" && (relayBaseURL == "" || relayClientID == "") {
+		return errors.New("FOUNDRY_RELAY_BASE_URL and FOUNDRY_RELAY_CLIENT_ID are required for Foundry → Discord chat")
+	}
+	// In publicOnly mode the Relay's server-side allowlist, not the requested
+	// Foundry user identity, determines which messages can reach this stream.
+	// A GM ID (even one equal to the headless user ID) is therefore valid.
+	return nil
+}
+
 type discordChatMessagePayload struct {
 	GuildID       string `json:"guild_id"`
 	ChannelID     string `json:"channel_id"`
