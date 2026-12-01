@@ -1,11 +1,11 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-12-02T00:30:00+03:00'
+updated_at: '2026-12-02T00:45:00+03:00'
 current_focus: PostgreSQL calendar integration and GM-controlled manual game clock
 active_task: TASK-022
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-02: TASK-022 migration now preserves sealed legacy calendars; CI fixture leakage (day 130) isolated with rollback wrapper; full matrix rerun pending'
+last_checkpoint: '2026-12-02: TASK-022 migration preserves sealed legacy calendars; migration verification isolated into a dedicated clean CI database after schema fixture SET LOCAL tests proved transaction-sensitive; full matrix rerun pending'
 last_verified_commit: 6d024fadcdf7a831f8a920d94139e47126cb0caf
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
@@ -40,6 +40,7 @@ next_actions:
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - Implement TASK-019 GM-only Foundry Item add/remove only after separate security review
 recent_changes:
+- CI incremental migration verification now uses separate foundry_marches_migration_test DB, preserving autocommit semantics of schema_tests.sql and isolating its seeded game_clock day 130
 - CI schema checks now run inside BEGIN/ROLLBACK; baseline test fixtures previously left game_clock day 130, masking the North seed current day 871712
 - Migration 0011 corrected after PostgreSQL CI caught sealed legacy calendar backfill: legacy sealed rows are preserved; North calendar is created separately and made active; SQL test DO delimiter corrected; rerun pending
 - TASK-022 in progress: PostgreSQL model for game worlds/calendar versions/intercalary days/history and GM manual clock set API; DB-backed state, optimistic concurrency, append-only history/audit and migration tests being added

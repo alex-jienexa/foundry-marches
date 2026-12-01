@@ -67,12 +67,16 @@ jobs:
       - name: Apply baseline on empty database
         run: psql -X -v ON_ERROR_STOP=1 -f docs/database/schema.sql
       - name: Run 166 schema checks
-        run: psql -X -v ON_ERROR_STOP=1 -c "BEGIN" -f tests/database/schema_tests.sql -c "ROLLBACK"
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/database/schema_tests.sql
       - name: Run 9 concurrency checks
         run: bash tests/database/schema_race_tests.sh
       - name: Apply incremental migrations on a fresh baseline
+        env:
+          PGDATABASE: foundry_marches_migration_test
         run: |
-          psql -X -v ON_ERROR_STOP=1 -c "CREATE ROLE foundry_api NOLOGIN"
+          psql -X -v ON_ERROR_STOP=1 -d postgres -c "CREATE ROLE foundry_api NOLOGIN"
+          createdb -U postgres --maintenance-db=postgres foundry_marches_migration_test
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/schema.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0002_discord_bot_auth.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0003_discord_character_self_connect.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0004_foundry_sync_runs.sql
@@ -86,6 +90,8 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f tests/database/calendar_tests.sql
           bash tests/database/calendar_clock_race_tests.sh
       - name: Verify migrations are safe to re-run
+        env:
+          PGDATABASE: foundry_marches_migration_test
         run: |
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0002_discord_bot_auth.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0003_discord_character_self_connect.sql

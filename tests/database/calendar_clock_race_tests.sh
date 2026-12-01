@@ -2,6 +2,11 @@
 # Real PostgreSQL row-lock race: two GM requests use the same expected_current_day.
 set -euo pipefail
 P="psql -X -q -At -v ON_ERROR_STOP=1"
+DB_NAME="$($P -c "SELECT current_database()")"
+if [[ "$DB_NAME" != *_test ]]; then
+  echo "Refusing to run calendar clock race tests on a non-test database" >&2
+  exit 2
+fi
 uid() { $P -c "SELECT gen_random_uuid()"; }
 WORLD="$($P -c "SELECT id FROM game_worlds WHERE is_primary")"
 USER_ID="$(uid)"
