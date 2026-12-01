@@ -22,6 +22,7 @@
 | Полный план 0–11 | [development/roadmap.md](development/roadmap.md) |
 | Контрольные точки | [development/milestones.md](development/milestones.md) |
 | Рабочий процесс | [development/workflow.md](development/workflow.md) |
+| Северный календарь и API для будущего сайта | [Спецификация и план](development/north-calendar-design.md) |
 | Нерешённые вопросы владельцу | [development/open-questions.md](development/open-questions.md) |
 | Доступность ТЗ и расхождения источников | [development/source-gaps.md](development/source-gaps.md) |
 | API: что определено, а что нет | [api/README.md](api/README.md) |
