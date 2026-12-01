@@ -1,25 +1,25 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-11-30T23:50:00+03:00'
-current_focus: TASK-014 Production recovery proof and TASK-003/004 character/RBAC hardening
+updated_at: '2026-12-01T17:10:00+03:00'
+current_focus: TASK-014 Production recovery proof, TASK-003/004 hardening and release readiness
 active_task: TASK-003+TASK-004+TASK-014
 active_branch: feat/v0.3
-last_checkpoint: '2026-11-30: TASK-021 мост двух направлений реализован; дополнено Markdown escaping и тест; backend CI job прошёл на 37fa963f, полный CI на актуальном HEAD ожидается; ручная DEV privacy/author acceptance pending'
+last_checkpoint: '2026-12-01: TASK-021 Foundry ↔ Discord bridge accepted by owner; Foundry V14 public/private payload behavior and character author formatting verified; Relay PR #13 merged and image published; main-app Project checks passed on a8e81c1; release draft prepared, version/merge/deployment remain pending'
 last_verified_commit: 37fa963f5dbe94d1feb008e35e1f9ea33db2aa32
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
 - Restore из реального Production backup и запуск production-health-report.sh на сервере ещё не выполнены
 - Полная RBAC authorization matrix и audit coverage для привилегированных маршрутов ещё не закрыты
-- Ручная DEV-приёмка character-connect approve/reject/reconnect/undo пройдена; ручная приёмка обоих направлений chat bridge ещё не выполнена
+- Ручная DEV-приёмка character-connect approve/reject/reconnect/undo пройдена; чат-мост TASK-021 принят владельцем 2026-12-01
 - NPC lifecycle реализован в коде feat/v0.3, но требует CI/DB/Discord dev verification
 - End-to-end outage/partial-failure acceptance matrix для sync ещё нужно проверить в dev; runner уже хранит статусы/interrupted runs, повторяет временные Relay ошибки и идемпотентно обновляет snapshots
 - TASK-005 adventures and TASK-006 economy remain unimplemented
 - WebDAV ETag/If-Match and Campaign Codex exports remain in TASK-007; typed SSE hook routing remains in TASK-021
 - GM Item add/remove exception is not implemented; do not enable general Relay write credentials before security review and owner approval
-- TASK-021 both directions are implemented; Relay image is published and main-app Project checks passed on e8f95baf; manual DEV privacy/author acceptance remains pending
-- Foundry → Discord requires a separate Relay key scoped to one client and a regular non-GM Foundry user via scopedUserId plus explicit userId query; manual DEV must still verify whispers/blind/GM-only are filtered at source
+- TASK-021 both directions are implemented and owner-accepted; Relay V14 publicOnly compatibility and character attribution fix merged/published; main-app Project checks passed on a8e81c1
+- Foundry → Discord uses a client-bound chat:subscribe key and explicit publicOnly=true; a dedicated non-GM Foundry user/scopedUserId is not required
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
 - Продолжить DEV acceptance запретов character-connect при активных signup/expedition и полного sync outage/recovery matrix
@@ -33,9 +33,9 @@ next_actions:
 - Implement TASK-005 full adventure lifecycle, applications and waitlist
 - Implement TASK-006 app-owned rewards, ledger, shops and treasure budgets
 - Complete TASK-015 read-only Actor/Compendium Item search and TASK-016 secure GM NPC webhooks
-- TASK-021: verify migration 0010 in DEV; configure client-bound chat:send key and client+non-GM-user scoped chat:subscribe key; set DISCORD_CHAT_CHANNEL_ID and Puffy user ID; enable Discord Message Content Intent
+- Before enabling the bridge in another environment, verify migration 0010, separate client-bound chat:send/chat:subscribe keys, DISCORD_CHAT_CHANNEL_ID, Puffy user ID and Message Content Intent
 - Complete TASK-017 release automation and TASK-020 Bot→API connection lifecycle
-- TASK-021: complete manual DEV acceptance for both directions, including Puffy as Foundry author, non-GM source permission filtering, whisper/blind/GM-only suppression, duplicate/reconnect behavior, ambiguous timeout and no echo
+- TASK-021: feature acceptance is complete; retain known operational limitations (no offline SSE replay, no automatic retry after ambiguous POST timeout)
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - Implement TASK-019 GM-only Foundry Item add/remove only after separate security review
 recent_changes:
@@ -81,3 +81,15 @@ language:
   commit_descriptions: Russian
   commit_bodies: Russian
   release_notes: Russian
+
+release_preparation:
+  status: draft
+  notes: docs/release/chat-bridge-draft.md
+  version: null
+  release_created: false
+  tag_created: false
+  branch_ahead_of_main_commits: 252
+  blockers:
+    - Выбрать SemVer и точный scope отдельного chat release; не считать v0.3.0 готовым, пока TASK-005 и TASK-006 не реализованы
+    - Сначала согласовать merge feat/v0.3 в main: publish-images.yml отклоняет tags, не входящие в main
+    - Выполнить TASK-014/TASK-018 release gate и получить явное подтверждение Production deployment
