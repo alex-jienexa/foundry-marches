@@ -268,12 +268,12 @@ type syncReport struct {
 }
 
 type calendarStateResult struct {
-	WorldName      string `json:"world_name"`
-	CalendarName   string `json:"calendar_name"`
-	CalendarVersion int `json:"calendar_version"`
-	CurrentDay     string `json:"current_day"`
-	ClockMode      string `json:"clock_mode"`
-	Date           struct {
+	WorldName       string `json:"world_name"`
+	CalendarName    string `json:"calendar_name"`
+	CalendarVersion int    `json:"calendar_version"`
+	CurrentDay      string `json:"current_day"`
+	ClockMode       string `json:"clock_mode"`
+	Date            struct {
 		Formatted string `json:"formatted"`
 		Season    string `json:"season"`
 	} `json:"date"`
@@ -607,7 +607,7 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	case "character-spells":
 		o := commandOptions(i.ApplicationCommandData().Options)
 		b.startCharacterLookup(s, i, id, u, o["name"], "spells")
- 	case "calendar":
+	case "calendar":
 		var state calendarStateResult
 		if err := b.post(CalendarStatePath, id, &state); err != nil {
 			b.edit(s, i, "Не удалось получить игровой календарь: "+err.Error(), nil)
