@@ -85,21 +85,25 @@ labels:
 ## Acceptance criteria
 
 - [x] Все обычные пользовательские текстовые сообщения из настроенного Discord-канала появляются в Foundry от имени Puffy с подписью Discord display name.
-- [ ] Сообщения из других каналов/guild, боты, webhooks и system events не отправляются в Foundry.
-- [ ] В Foundry всегда создаётся только публичное OOC сообщение с пустым whisper list; пользователь не может влиять на Foundry author/type/speaker/whisper.
-- [ ] API повторно проверяет channel/guild IDs; Relay write key доступен только backend и имеет chat:send scope для одного clientId.
-- [ ] HTML injection, mention markup, oversized content и control chars безопасно обрабатываются.
-- [ ] Повторное получение того же Discord message ID не создаёт дубликат; timeout/unknown outcome не приводит к автоматическому повтору.
-- [ ] Публичное обычное Foundry OOC text message появляется в Discord; read key bound to one Relay client and scoped only to `chat:subscribe`.
-- [ ] Бот запрашивает Relay с `publicOnly=true`; `FOUNDRY_RELAY_CHAT_READ_USER_ID` может быть GM ID, отдельный Non-GM Foundry user не нужен.
-- [ ] Whisper, blind, GM-only/private, roll, IC/emote и unknown visibility states не появляются в Discord.
-- [ ] Сообщения Puffy, созданные Discord bridge, не отражаются обратно.
-- [ ] Интеграционные тесты покрывают allow-list, sanitization, delivery ledger, Relay failure, privacy fail-closed и deduplication.
-- [ ] Dice rolls и Item cards не реализуются в первой версии.
+- [x] Сообщения из других каналов/guild, боты, webhooks и system events не отправляются в Foundry.
+- [x] В Foundry всегда создаётся только публичное OOC сообщение с пустым whisper list; пользователь не может влиять на Foundry author/type/speaker/whisper.
+- [x] API повторно проверяет channel/guild IDs; Relay write key доступен только backend и имеет chat:send scope для одного clientId.
+- [x] HTML injection, mention markup, oversized content и control chars безопасно обрабатываются.
+- [x] Повторное получение того же Discord message ID не создаёт дубликат; timeout/unknown outcome не приводит к автоматическому повтору.
+- [x] Публичное обычное Foundry OOC text message появляется в Discord; read key bound to one Relay client and scoped only to `chat:subscribe`.
+- [x] Бот запрашивает Relay с `publicOnly=true`; `FOUNDRY_RELAY_CHAT_READ_USER_ID` может быть GM ID, отдельный Non-GM Foundry user не нужен.
+- [x] Whisper, blind, GM-only/private, roll, IC/emote и unknown visibility states не появляются в Discord.
+- [x] Сообщения Puffy, созданные Discord bridge, не отражаются обратно.
+- [x] Интеграционные тесты покрывают allow-list, sanitization, delivery ledger, Relay failure, privacy fail-closed и deduplication.
+- [x] Dice rolls и Item cards не реализуются в первой версии.
 
 ## Примечания
 
-Relay implementation is published from `deploy/v14-headless-scoped` (commit `4e14995e183ea64c4e008469d7384a415dd2ece2`); do not refer to the older `feat/chat-send-scope` branch as the deployment source. The immutable image is `ghcr.io/alex-jienexa/foundryvtt-rest-api-relay:sha-4e14995e183ea64c4e008469d7384a415dd2ece2`. `chat:send` grants POST `/chat` only; `chat:subscribe` grants GET `/chat/subscribe` only and enforces client+user scoping. The bridge write key must be restricted to one client and available only to the backend. The SSE key must have only `chat:subscribe` and be restricted to the same client. The bot must explicitly request `publicOnly=true`; no non-GM `scopedUserId` is required for this server-side public-only mode. `FOUNDRY_RELAY_CHAT_READ_USER_ID` may contain the GM User ID. The Relay workflow passed, but the main application's CI and manual DEV privacy/author acceptance are tracked separately. Never use broad `chat:write` for the bridge.
+- Relay deployment source: `deploy/v14-headless-scoped`, merge commit `1641b88e14bb2f3ae3000e033dabb1a27c42d081`; image: `ghcr.io/alex-jienexa/foundryvtt-rest-api-relay:sha-1641b88e14bb2f3ae3000e033dabb1a27c42d081`.
+- `chat:send` grants POST `/chat` only; `chat:subscribe` grants GET `/chat/subscribe` only. Both keys must be restricted to one client; write key is backend-only.
+- The bot explicitly requests `publicOnly=true`; no non-GM Foundry user or `scopedUserId` binding is required. `FOUNDRY_RELAY_CHAT_READ_USER_ID` may contain the GM User ID.
+- Never use broad `chat:write` for the bridge.
+- The SSE stream is not a durable queue; missed offline events are not replayed. Ambiguous Discord → Foundry POST timeouts are not retried automatically.
 
 ## Завершение — 2026-12-01
 
