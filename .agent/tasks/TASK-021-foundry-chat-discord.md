@@ -80,7 +80,7 @@ labels:
 1. **Discord → Foundry — implementation complete:** Gateway MessageCreate listener, one-guild/channel allow-list, backend re-validation, HTML escaping, dedicated Relay POST `/chat` client, public OOC-only payload, delivery ledger keyed by Discord message ID and no automatic retry after ambiguous timeout.
 2. **Foundry → Discord — public-only GM-compatible consumer:** bot requests `publicOnly=true`, validates the flattened allowlisted payload again, rejects missing privacy markers and Puffy echoes, and retains reconnect/deduplication behavior. No dedicated Non-GM Foundry user is required.
 3. **Relay dependency — published:** Relay branch `deploy/v14-headless-scoped` includes the explicit public-only SSE mode. The Relay key must be restricted to one client and `chat:subscribe` only; no `scopedUserId` is required for `publicOnly=true`. Production must use the immutable image SHA from the successful Relay image-publish workflow.
-4. **Acceptance remains open:** the Relay build passing does not prove this application's Go CI or the end-to-end bridge. Run the main repository CI after formatting fixes, then complete manual DEV acceptance for author Puffy, non-GM source-side privacy filtering, allow-list, duplicate/reconnect/no-echo and ambiguous timeout behavior.
+4. **Acceptance remains open:** the Relay build passing does not prove this application's Go CI or the end-to-end bridge. Run the main repository CI after formatting fixes, then complete manual DEV acceptance for author Puffy, Relay server-side publicOnly privacy filtering, allow-list, duplicate/reconnect/no-echo and ambiguous timeout behavior.
 
 ## Acceptance criteria
 
