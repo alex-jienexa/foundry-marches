@@ -99,7 +99,7 @@ func TestConsumeFoundryChatStreamRequestsRelayPublicOnlyMode(t *testing.T) {
 			t.Errorf("Accept = %q", r.Header.Get("Accept"))
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
-		_, _ = w.Write([]byte(": connected\\n\\n"))
+		_, _ = w.Write([]byte(": connected\n\n"))
 	}))
 	defer server.Close()
 
