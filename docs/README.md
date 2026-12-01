@@ -28,7 +28,9 @@
 | Оригиналы, хэши и карта переноса | [reference/README.md](reference/README.md) |
 | Анализ PAD и внесённые изменения | [repository-analysis.md](repository-analysis.md) |
 | Эксплуатация Production, backup/restore и мониторинг | [operations/production.md](operations/production.md) |
-| Реальные результаты проверок | [verification.md](verification.md), [Production smoke checks 2026-11-25](verification/production-2026-11-25.md) |
+| Реальные результаты проверок | [verification.md](verification.md), [Production smoke checks 2026-11-25](verification/production-2026-11-25.md), [Relay scoped chat bridge 2026-11-30](verification/relay-scoped-chat-bridge-2026-11-30.md) |
+| Foundry Chat ↔ Discord: итоговая приёмка | [Отчёт 2026-12-01](verification/chat-bridge-2026-12-01.md), [инструкции бота](integrations/discord-bot.md) |
+| Черновик релизных заметок чата | [chat-bridge-draft.md](release/chat-bridge-draft.md) |
 
 ## Диаграммы (проектное решение, не запущенная система)
 

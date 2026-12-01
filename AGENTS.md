@@ -8,7 +8,7 @@ Read this file before acting. The durable project instructions live in `.agent/`
 2. Follow `.agent/protocols/SESSION_START.md`.
 3. Inspect `git status --short --branch`, `git log -5 --oneline`, and relevant diffs.
 4. Read the assigned task, linked requirements, and relevant ADRs.
-5. Read `.agent/protocols/COMMIT_CONVENTIONS.md` before creating or proposing commits.
+5. Read `.agent/context/COMMIT_CONVENTIONS.md` before creating or proposing commits.
 6. Confirm scope and acceptance criteria before changing files.
 
 ## Safety
@@ -27,7 +27,8 @@ Read this file before acting. The durable project instructions live in `.agent/`
 - Run relevant tests and report exact commands and outcomes.
 - Use isolated branches/worktrees for parallel agents.
 - Make logical checkpoints; do not commit every trivial edit.
-- **Every new commit must follow Conventional Commits 1.0.0** as specified in `.agent/protocols/COMMIT_CONVENTIONS.md`. This applies to all agents and contributors. Never create generic or unstructured commit messages. If no commit is requested, do not create one; when proposing a commit, provide a compliant subject.
+- Every new commit must follow Conventional Commits 1.0.0 as specified in `.agent/context/COMMIT_CONVENTIONS.md`.
+- Commit descriptions and commit bodies must be written in Russian. Keep only the Conventional Commit type, optional scope, identifiers and technical names in their standard form.
 - Do not rewrite historical commit messages merely to normalize them.
 
 ## Finish
@@ -57,3 +58,10 @@ Update `.agent/state/HANDOFF.md` with completed work, current state, blockers, a
 6. Foundry manual edits flow into the application through synchronization. The application must not overwrite Foundry state.
 7. Application-owned campaign data may be changed in PostgreSQL under its own authorization/audit rules; this does not grant permission to write Foundry.
 8. Historical imported documents may contain superseded write proposals. ADR-0003 and current task/requirement definitions take precedence.
+
+## Language policy
+
+- The project's primary language is Russian, as declared in `pad.yaml`.
+- New agent instructions, task updates, project documentation, commit descriptions and release notes must be written in Russian.
+- User-facing Discord text and errors must be Russian unless a third-party protocol requires otherwise.
+- Preserve technical identifiers and upstream names where translation would make them ambiguous.

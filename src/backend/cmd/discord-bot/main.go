@@ -25,27 +25,30 @@ import (
 )
 
 const (
-	RegisterPath          = "/api/internal/discord/register"
-	ActorsPath            = "/api/internal/discord/actors"
-	CharactersPath        = "/api/internal/discord/characters"
-	PreviewPath           = "/api/internal/discord/link/preview"
-	LinkPath              = "/api/internal/discord/link"
-	UnlinkPath            = "/api/internal/discord/unlink"
-	GrantRolePath         = "/api/internal/discord/roles/grant"
-	MapRolePath           = "/api/internal/discord/roles/map"
-	RevokeRolePath        = "/api/internal/discord/roles/revoke"
-	UnmapRolePath         = "/api/internal/discord/roles/unmap"
-	DraftCharacterPath    = "/api/internal/discord/characters/draft"
-	CharacterCreatePath   = "/api/internal/discord/characters/create"
-	CharacterSearchPath   = "/api/internal/discord/characters/search"
-	CharacterDetailPath   = "/api/internal/discord/characters/detail"
-	MyCharactersPath      = "/api/internal/discord/characters/mine"
-	ConnectActorsPath     = "/api/internal/discord/characters/connect/actors"
-	ConnectActorPath      = "/api/internal/discord/characters/connect"
-	UndoConnectPath       = "/api/internal/discord/characters/connect/undo"
-	FoundrySyncPath       = "/api/internal/discord/foundry-sync"
-	IntegrationStatusPath = "/api/internal/discord/integration-status"
-	HelpStatusPath        = "/api/internal/discord/help-status"
+	RegisterPath           = "/api/internal/discord/register"
+	ActorsPath             = "/api/internal/discord/actors"
+	CharactersPath         = "/api/internal/discord/characters"
+	PreviewPath            = "/api/internal/discord/link/preview"
+	LinkPath               = "/api/internal/discord/link"
+	UnlinkPath             = "/api/internal/discord/unlink"
+	GrantRolePath          = "/api/internal/discord/roles/grant"
+	MapRolePath            = "/api/internal/discord/roles/map"
+	RevokeRolePath         = "/api/internal/discord/roles/revoke"
+	UnmapRolePath          = "/api/internal/discord/roles/unmap"
+	DraftCharacterPath     = "/api/internal/discord/characters/draft"
+	CharacterCreatePath    = "/api/internal/discord/characters/create"
+	CharacterSearchPath    = "/api/internal/discord/characters/search"
+	CharacterDetailPath    = "/api/internal/discord/characters/detail"
+	MyCharactersPath       = "/api/internal/discord/characters/mine"
+	ConnectActorsPath      = "/api/internal/discord/characters/connect/actors"
+	ConnectActorPath       = "/api/internal/discord/characters/connect"
+	UndoConnectPath        = "/api/internal/discord/characters/connect/undo"
+	CharacterReviewPath    = "/api/internal/discord/characters/connect/review"
+	CharacterLifecyclePath = "/api/internal/discord/characters/lifecycle"
+	FoundrySyncPath        = "/api/internal/discord/foundry-sync"
+	IntegrationStatusPath  = "/api/internal/discord/integration-status"
+	HelpStatusPath         = "/api/internal/discord/help-status"
+	ChatMessagePath        = "/api/internal/discord/chat/message"
 )
 
 type bot struct {
@@ -53,6 +56,12 @@ type bot struct {
 	foundryPublicBaseURL      string
 	campaignRoleID            string
 	adminChannelID            string
+	chatChannelID             string
+	relayBaseURL              string
+	relayClientID             string
+	relayChatReadAPIKey       string
+	relayChatReadUserID       string
+	headlessUserID            string
 	healthInterval            time.Duration
 	client                    *http.Client
 	syncClient                *http.Client
@@ -266,6 +275,15 @@ func main() {
 	token, appID := requiredEnv("DISCORD_BOT_TOKEN"), requiredEnv("DISCORD_APPLICATION_ID")
 	guildID, apiToken := requiredEnv("DISCORD_GUILD_ID"), requiredEnv("DISCORD_BOT_API_TOKEN")
 	adminChannelID := strings.TrimSpace(os.Getenv("DISCORD_ADMIN_CHANNEL_ID"))
+	chatChannelID := strings.TrimSpace(os.Getenv("DISCORD_CHAT_CHANNEL_ID"))
+	relayBaseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_BASE_URL")), "/")
+	relayClientID := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CLIENT_ID"))
+	relayChatReadAPIKey := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CHAT_READ_API_KEY"))
+	relayChatReadUserID := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CHAT_READ_USER_ID"))
+	headlessUserID := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_HEADLESS_USER_ID"))
+	if err := validateRelayChatReadConfig(relayChatReadAPIKey, relayChatReadUserID, headlessUserID, relayBaseURL, relayClientID); err != nil {
+		log.Fatal(err)
+	}
 	campaignRoleID := strings.TrimSpace(os.Getenv("DISCORD_CAMPAIGN_ROLE_ID"))
 	foundryPublicBaseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("FOUNDRY_PUBLIC_BASE_URL")), "/")
 	healthInterval := 60 * time.Second
@@ -277,7 +295,8 @@ func main() {
 		healthInterval = time.Duration(seconds) * time.Second
 	}
 	b := &bot{apiURL: strings.TrimRight(requiredEnv("BACKEND_INTERNAL_URL"), "/"), apiToken: apiToken,
-		guildID: guildID, foundryPublicBaseURL: foundryPublicBaseURL, campaignRoleID: campaignRoleID, adminChannelID: adminChannelID, healthInterval: healthInterval,
+		guildID: guildID, foundryPublicBaseURL: foundryPublicBaseURL, campaignRoleID: campaignRoleID, adminChannelID: adminChannelID, chatChannelID: chatChannelID,
+		relayBaseURL: relayBaseURL, relayClientID: relayClientID, relayChatReadAPIKey: relayChatReadAPIKey, relayChatReadUserID: relayChatReadUserID, headlessUserID: headlessUserID, healthInterval: healthInterval,
 		client: &http.Client{Timeout: 12 * time.Second}, syncClient: &http.Client{Timeout: 10 * time.Minute}, pending: make(map[string]pendingLink), pendingUnlinks: make(map[string]pendingUnlink),
 		flows: make(map[string]*selectionFlow), reportedErrors: make(map[string]time.Time)}
 	if len(apiToken) < 32 {
@@ -290,6 +309,13 @@ func main() {
 	s.Identify.Intents = discordgo.IntentsGuilds
 	b.session = s
 	s.AddHandler(b.handle)
+	if chatChannelID != "" {
+		s.Identify.Intents |= discordgo.IntentsGuildMessages | discordgo.IntentsMessageContent
+		s.AddHandler(b.handleChatMessage)
+		log.Printf("Discord → Foundry chat bridge enabled for channel=%s", chatChannelID)
+	} else {
+		log.Printf("DISCORD_CHAT_CHANNEL_ID is not set; Discord → Foundry chat bridge is disabled")
+	}
 	if err := s.Open(); err != nil {
 		log.Fatal(err)
 	}
@@ -298,6 +324,11 @@ func main() {
 	defer stop()
 	if err := registerCommands(s, appID, guildID); err != nil {
 		log.Fatal(err)
+	}
+	if chatChannelID != "" && relayChatReadAPIKey != "" {
+		go b.runFoundryChatStream(ctx, s)
+	} else if chatChannelID != "" {
+		log.Printf("Foundry → Discord chat stream is disabled; FOUNDRY_RELAY_CHAT_READ_API_KEY is not configured")
 	}
 	log.Printf("FoundryMarches bot connected; guild=%s", guildID)
 	var monitorDone chan struct{}
@@ -329,6 +360,8 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 		{Name: "characters", Description: "Показать список персонажей приложения"},
 		{Name: "character-unlink", Description: "Отвязать Foundry Actor; можно явно переназначить владельца", Options: []*discordgo.ApplicationCommandOption{{Name: "name", Description: "Имя или часть имени персонажа", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "owner", Description: "Новый владелец (необязательно; иначе текущий сохраняется)", Type: discordgo.ApplicationCommandOptionUser, Required: false}}},
 		{Name: "character-link", Description: "Связать Foundry Actor с персонажем и назначить владельца", Options: []*discordgo.ApplicationCommandOption{{Name: "owner", Description: "Владелец персонажа (обязательно)", Type: discordgo.ApplicationCommandOptionUser, Required: true}}},
+		{Name: "character-npc", Description: "Перевести персонажа в NPC", Options: []*discordgo.ApplicationCommandOption{{Name: "actor_uuid", Description: "UUID связанного Foundry Actor", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "wiki_page_id", Description: "UUID страницы NPC в Wiki (необязательно)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "reason", Description: "Причина перевода (необязательно)", Type: discordgo.ApplicationCommandOptionString, Required: false}}},
+		{Name: "character-restore", Description: "Вернуть NPC игроку", Options: []*discordgo.ApplicationCommandOption{{Name: "actor_uuid", Description: "UUID связанного Foundry Actor", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "owner", Description: "Новый владелец", Type: discordgo.ApplicationCommandOptionUser, Required: true}, {Name: "reason", Description: "Причина назначения (необязательно)", Type: discordgo.ApplicationCommandOptionString, Required: false}}},
 		{Name: "character-create", Description: "Создать черновик персонажа для себя или игрока", Options: []*discordgo.ApplicationCommandOption{{Name: "name", Description: "Имя персонажа", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "owner", Description: "Владелец персонажа (для мастера)", Type: discordgo.ApplicationCommandOptionUser, Required: false}}},
 		{Name: "character-draft", Description: "Создать черновик персонажа из выбранного Foundry Actor"},
 		{Name: "character", Description: "Найти персонажа по имени (GM видит всех)", Options: []*discordgo.ApplicationCommandOption{{Name: "name", Description: "Имя или часть имени персонажа", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
@@ -469,6 +502,38 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	case "character-link":
 		o := commandOptions(i.ApplicationCommandData().Options)
 		b.startSelection(s, i, id, u, "link", o["owner"])
+	case "character-npc":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		var result map[string]string
+		payload := struct {
+			identity
+			ActorUUID     string `json:"actor_uuid"`
+			TargetStatus  string `json:"target_status"`
+			NPCWikiPageID string `json:"npc_wiki_page_id,omitempty"`
+			Reason        string `json:"reason,omitempty"`
+		}{id, o["actor_uuid"], "npc", o["wiki_page_id"], o["reason"]}
+		if err := b.post(CharacterLifecyclePath, payload, &result); err != nil {
+			log.Printf("Discord character NPC conversion failed: %v", err)
+			b.edit(s, i, "Не удалось перевести персонажа в NPC. Проверь UUID Actor, права мастера и отсутствие активных заявок или экспедиций.", nil)
+			return
+		}
+		b.edit(s, i, "Персонаж переведён в NPC. Прежний владелец сохранён в истории передач; Foundry Actor не изменялся.", nil)
+	case "character-restore":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		var result map[string]string
+		payload := struct {
+			identity
+			ActorUUID         string `json:"actor_uuid"`
+			TargetStatus      string `json:"target_status"`
+			NewOwnerDiscordID string `json:"new_owner_discord_id"`
+			Reason            string `json:"reason,omitempty"`
+		}{id, o["actor_uuid"], "active", o["owner"], o["reason"]}
+		if err := b.post(CharacterLifecyclePath, payload, &result); err != nil {
+			log.Printf("Discord character NPC restoration failed: %v", err)
+			b.edit(s, i, "Не удалось вернуть NPC игроку. Проверь, что владелец зарегистрирован, имеет свободный слот, а у персонажа нет активных заявок или экспедиций.", nil)
+			return
+		}
+		b.edit(s, i, fmt.Sprintf("NPC снова стал активным персонажем игрока <@%s>. Передача владельца сохранена в истории.", o["owner"]), nil)
 	case "character-unlink":
 		o := commandOptions(i.ApplicationCommandData().Options)
 		b.startCharacterLookup(s, i, id, u, o["name"], "unlink:"+o["owner"])
@@ -689,7 +754,7 @@ func (b *bot) startMyCharacterLookup(s *discordgo.Session, i *discordgo.Interact
 
 func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	data := i.MessageComponentData()
-	if strings.HasPrefix(data.CustomID, "fm-link:") || strings.HasPrefix(data.CustomID, "fm-unlink-confirm:") || strings.HasPrefix(data.CustomID, "fm-connect-undo:") {
+	if strings.HasPrefix(data.CustomID, "fm-link:") || strings.HasPrefix(data.CustomID, "fm-unlink-confirm:") || strings.HasPrefix(data.CustomID, "fm-connect-undo:") || strings.HasPrefix(data.CustomID, "fm-character-review:") {
 		b.handleButton(s, i)
 		return
 	}
@@ -808,7 +873,7 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 				return
 			}
 			auditSent := b.sendConnectAudit(s, u, chosen.Name, result)
-			message := fmt.Sprintf("✅ **Персонаж привязан!**\n\n**%s** теперь связан с твоим аккаунтом и сразу занимает один из двух активных слотов.\n\nПосмотреть всех своих персонажей и свободные слоты: `/my-characters`. Карточка персонажа: `/my-character`.", result.Character.Name)
+			message := fmt.Sprintf("✅ **Заявка на персонажа отправлена мастеру.**\n\n**%s** связан с твоим аккаунтом и занимает слот до решения мастера. После одобрения персонаж станет активным. Статус можно проверить командой `/my-characters`.", result.Character.Name)
 			if !auditSent {
 				message += "\n\n⚠️ Не удалось отправить уведомление в мастер-чат. Сообщи мастеру об этой привязке."
 			}
@@ -1144,6 +1209,10 @@ func (b *bot) handleButton(s *discordgo.Session, i *discordgo.InteractionCreate)
 		b.handleConnectUndoButton(s, i)
 		return
 	}
+	if strings.HasPrefix(data.CustomID, "fm-character-review:") {
+		b.handleCharacterReviewButton(s, i)
+		return
+	}
 	if strings.HasPrefix(data.CustomID, "fm-unlink-confirm:") {
 		b.handleUnlinkButton(s, i)
 		return
@@ -1182,6 +1251,83 @@ func (b *bot) handleButton(s *discordgo.Session, i *discordgo.InteractionCreate)
 	}
 }
 
+func (b *bot) handleCharacterReviewButton(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	parts := strings.Split(i.MessageComponentData().CustomID, ":")
+	if len(parts) != 3 || (parts[1] != "approve" && parts[1] != "reject") {
+		b.reply(s, i, "Неизвестное действие проверки персонажа.", nil)
+		return
+	}
+	u := interactionUser(i)
+	if u == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return
+	}
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseDeferredChannelMessageWithSource,
+		Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral},
+	}); err != nil {
+		return
+	}
+	var result struct {
+		Status          string `json:"status"`
+		CharacterStatus string `json:"character_status"`
+	}
+	payload := struct {
+		identity
+		ActionID string `json:"action_id"`
+		Decision string `json:"decision"`
+	}{b.identity(i, u), parts[2], parts[1]}
+	if err := b.post(CharacterReviewPath, payload, &result); err != nil {
+		log.Printf("Discord character review failed: %v", err)
+		b.edit(s, i, "Не удалось обработать заявку. Проверь, что она ещё ожидает решения и у тебя есть право одобрять персонажей.", nil)
+		return
+	}
+	if i.Message != nil {
+		components := connectReviewComponents(parts[2], parts[1])
+		edit := &discordgo.MessageEdit{ID: i.Message.ID, Channel: i.ChannelID, Components: &components}
+		if len(i.Message.Embeds) > 0 && i.Message.Embeds[0] != nil {
+			embed := *i.Message.Embeds[0]
+			fields := make([]*discordgo.MessageEmbedField, len(embed.Fields))
+			for n, field := range embed.Fields {
+				if field == nil {
+					continue
+				}
+				copyField := *field
+				if copyField.Name == "Статус" {
+					if parts[1] == "approve" {
+						copyField.Value = "Одобрено · активен"
+					} else {
+						copyField.Value = "Отклонено · черновик"
+					}
+				}
+				fields[n] = &copyField
+			}
+			embed.Fields = fields
+			if parts[1] == "approve" {
+				embed.Title = "Заявка одобрена"
+				embed.Description = "Мастер одобрил заявку игрока. Персонаж активирован."
+			} else {
+				embed.Title = "Заявка отклонена"
+				embed.Description = "Мастер отклонил заявку. Персонаж сохранён как черновик, слот освобождён."
+			}
+			embeds := []*discordgo.MessageEmbed{&embed}
+			edit.Embeds = &embeds
+		}
+		if _, editErr := s.ChannelMessageEditComplex(edit); editErr != nil {
+			log.Printf("Discord character review message update failed: %v", editErr)
+		}
+	}
+	verb := "одобрена"
+	if parts[1] == "reject" {
+		verb = "отклонена"
+	}
+	if result.Status == "already_reviewed" {
+		b.edit(s, i, "Заявка уже обработана. Текущий статус персонажа: "+characterStatusLabel(result.CharacterStatus)+".", nil)
+		return
+	}
+	b.edit(s, i, "Заявка "+verb+". Статус персонажа: "+characterStatusLabel(result.CharacterStatus)+".", nil)
+}
+
 func unlinkConfirmationComponents(key string) []discordgo.MessageComponent {
 	return []discordgo.MessageComponent{
 		discordgo.ActionsRow{Components: []discordgo.MessageComponent{
@@ -1196,18 +1342,20 @@ func (b *bot) sendConnectAudit(s *discordgo.Session, player *discordgo.User, act
 		return false
 	}
 	embed := &discordgo.MessageEmbed{
-		Title:       "Новая привязка персонажа",
-		Description: fmt.Sprintf("Игрок <@%s> самостоятельно привязал персонажа из Foundry. Если мастер против этой привязки, её можно отменить кнопкой ниже.", player.ID),
+		Title:       "Новая заявка на персонажа",
+		Description: fmt.Sprintf("Игрок <@%s> выбрал персонажа из Foundry. Проверь заявку и одобри или отклони её. Отмена привязки доступна отдельно.", player.ID),
 		Color:       0xFEE75C,
 		Fields: []*discordgo.MessageEmbedField{
 			{Name: "Персонаж", Value: result.Character.Name, Inline: true},
 			{Name: "Foundry Actor", Value: actorName, Inline: true},
-			{Name: "Статус", Value: "Активен · занимает слот", Inline: true},
+			{Name: "Статус", Value: "Ожидает одобрения · слот зарезервирован", Inline: true},
 		},
 		Footer:    &discordgo.MessageEmbedFooter{Text: "Действие сохраняется в журнале; отмена не удаляет историю"},
 		Timestamp: time.Now().UTC().Format(time.RFC3339),
 	}
 	components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{CustomID: "fm-character-review:approve:" + result.ActionID, Label: "Одобрить", Style: discordgo.SuccessButton},
+		discordgo.Button{CustomID: "fm-character-review:reject:" + result.ActionID, Label: "Отклонить", Style: discordgo.SecondaryButton},
 		discordgo.Button{CustomID: "fm-connect-undo:" + result.ActionID, Label: "Отменить привязку", Style: discordgo.DangerButton},
 	}}}
 	if _, err := s.ChannelMessageSendComplex(b.adminChannelID, &discordgo.MessageSend{Embeds: []*discordgo.MessageEmbed{embed}, Components: components}); err != nil {
@@ -1215,6 +1363,27 @@ func (b *bot) sendConnectAudit(s *discordgo.Session, player *discordgo.User, act
 		return false
 	}
 	return true
+}
+
+func connectReviewComponents(actionID, decision string) []discordgo.MessageComponent {
+	if decision != "approve" {
+		// Rejection already detaches the Actor; an undo control would be misleading.
+		return []discordgo.MessageComponent{}
+	}
+	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{CustomID: "fm-connect-undo:" + actionID, Label: "Отменить привязку", Style: discordgo.DangerButton},
+	}}}
+}
+
+func connectUndoResponse(status, characterName string) (string, bool) {
+	switch status {
+	case "already_undone":
+		return "Эта привязка уже была отменена ранее.", true
+	case "already_rejected":
+		return "Заявка уже отклонена. Actor отвязан, дополнительная отмена не требуется.", true
+	default:
+		return fmt.Sprintf("✅ Привязка **%s** отменена. Actor снова доступен для привязки, персонаж приложения сохранён как черновик без владельца, слот освобождён.", characterName), true
+	}
 }
 
 func (b *bot) handleConnectUndoButton(s *discordgo.Session, i *discordgo.InteractionCreate) {
@@ -1243,18 +1412,15 @@ func (b *bot) handleConnectUndoButton(s *discordgo.Session, i *discordgo.Interac
 		b.edit(s, i, "Отмена привязки не выполнена: "+err.Error(), nil)
 		return
 	}
-	if result.Status == "already_undone" {
-		b.edit(s, i, "Эта привязка уже была отменена ранее.", nil)
-		return
-	}
-	if i.Message != nil {
+	message, removeComponents := connectUndoResponse(result.Status, result.CharacterName)
+	if removeComponents && i.Message != nil {
 		components := []discordgo.MessageComponent{}
 		_, editErr := s.ChannelMessageEditComplex(&discordgo.MessageEdit{ID: i.Message.ID, Channel: i.ChannelID, Components: &components})
 		if editErr != nil {
-			log.Printf("Discord self-connect audit message update failed: %v", editErr)
+			log.Printf("Discord self-connect undo message update failed: %v", editErr)
 		}
 	}
-	b.edit(s, i, fmt.Sprintf("✅ Привязка **%s** отменена. Actor снова доступен для привязки, персонаж приложения сохранён как черновик без владельца, слот освобождён.", result.CharacterName), nil)
+	b.edit(s, i, message, nil)
 }
 
 func myCharactersEmbeds(result myCharactersResult, _ string) []*discordgo.MessageEmbed {

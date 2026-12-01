@@ -20,35 +20,39 @@ import (
 )
 
 const (
-	RegisterPath        = "/api/internal/discord/register"
-	ActorsPath          = "/api/internal/discord/actors"
-	CharactersPath      = "/api/internal/discord/characters"
-	CharacterCreatePath = "/api/internal/discord/characters/create"
-	PreviewPath         = "/api/internal/discord/link/preview"
-	LinkPath            = "/api/internal/discord/link"
-	UnlinkPath          = "/api/internal/discord/unlink"
-	GrantRolePath       = "/api/internal/discord/roles/grant"
-	MapRolePath         = "/api/internal/discord/roles/map"
-	RevokeRolePath      = "/api/internal/discord/roles/revoke"
-	UnmapRolePath       = "/api/internal/discord/roles/unmap"
-	DraftCharacterPath  = "/api/internal/discord/characters/draft"
-	CharacterSearchPath = "/api/internal/discord/characters/search"
-	CharacterDetailPath = "/api/internal/discord/characters/detail"
-	MyCharactersPath    = "/api/internal/discord/characters/mine"
-	ConnectActorsPath   = "/api/internal/discord/characters/connect/actors"
-	ConnectActorPath    = "/api/internal/discord/characters/connect"
-	UndoConnectPath     = "/api/internal/discord/characters/connect/undo"
-	HelpStatusPath      = "/api/internal/discord/help-status"
-	FoundrySyncPath     = "/api/internal/discord/foundry-sync"
+	RegisterPath           = "/api/internal/discord/register"
+	ActorsPath             = "/api/internal/discord/actors"
+	CharactersPath         = "/api/internal/discord/characters"
+	CharacterCreatePath    = "/api/internal/discord/characters/create"
+	PreviewPath            = "/api/internal/discord/link/preview"
+	LinkPath               = "/api/internal/discord/link"
+	UnlinkPath             = "/api/internal/discord/unlink"
+	GrantRolePath          = "/api/internal/discord/roles/grant"
+	MapRolePath            = "/api/internal/discord/roles/map"
+	RevokeRolePath         = "/api/internal/discord/roles/revoke"
+	UnmapRolePath          = "/api/internal/discord/roles/unmap"
+	DraftCharacterPath     = "/api/internal/discord/characters/draft"
+	CharacterSearchPath    = "/api/internal/discord/characters/search"
+	CharacterDetailPath    = "/api/internal/discord/characters/detail"
+	MyCharactersPath       = "/api/internal/discord/characters/mine"
+	ConnectActorsPath      = "/api/internal/discord/characters/connect/actors"
+	ConnectActorPath       = "/api/internal/discord/characters/connect"
+	UndoConnectPath        = "/api/internal/discord/characters/connect/undo"
+	CharacterReviewPath    = "/api/internal/discord/characters/connect/review"
+	CharacterLifecyclePath = "/api/internal/discord/characters/lifecycle"
+	HelpStatusPath         = "/api/internal/discord/help-status"
+	FoundrySyncPath        = "/api/internal/discord/foundry-sync"
 )
 
 type Handler struct {
-	db           *sql.DB
-	foundry      *characters.FoundryRepository
-	guildID      string
-	worldID      string
-	adminUserIDs map[string]struct{}
-	syncer       interface {
+	db            *sql.DB
+	foundry       *characters.FoundryRepository
+	guildID       string
+	worldID       string
+	adminUserIDs  map[string]struct{}
+	chatChannelID string
+	chatSender    PublicChatSender
+	syncer        interface {
 		SyncAll(context.Context) (foundrysync.SyncReport, error)
 	}
 }
@@ -117,12 +121,18 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.connectActor(w, r)
 	case UndoConnectPath:
 		h.undoCharacterConnect(w, r)
+	case CharacterReviewPath:
+		h.reviewCharacterConnect(w, r)
+	case CharacterLifecyclePath:
+		h.characterLifecycle(w, r)
 	case HelpStatusPath:
 		h.helpStatus(w, r)
 	case CharacterDetailPath:
 		h.foundryCharacterDetails(w, r)
 	case FoundrySyncPath:
 		h.syncFoundryWorld(w, r)
+	case ChatMessagePath:
+		h.forwardDiscordChatMessage(w, r)
 	default:
 		http.NotFound(w, r)
 	}
@@ -537,7 +547,7 @@ SELECT fa.actor_uuid, c.id::text, c.name, c.portrait_url, c.level, c.xp,
 FROM foundry_actors fa
 JOIN characters c ON c.id = fa.character_id
 WHERE fa.world_id = $1 AND c.owner_user_id = $2
-  AND c.status IN ('draft', 'pending_approval', 'active', 'unavailable')
+  AND c.status IN ('active', 'unavailable')
   AND fa.owner_confirmed_at IS NOT NULL
   AND fa.owner_confirmed_at > COALESCE(
     (SELECT MAX(ct.created_at) FROM character_transfers ct WHERE ct.character_id = c.id),
@@ -577,9 +587,39 @@ ORDER BY c.name, fa.actor_uuid LIMIT 25
 	var activeSlots, maxSlots int
 	err = h.db.QueryRowContext(r.Context(), `
 SELECT
-  (SELECT count(*) FROM characters WHERE owner_user_id = $1 AND status IN ('pending_approval', 'active', 'unavailable')),
-  COALESCE((SELECT (value #>> '{}')::integer FROM campaign_settings WHERE key = 'max_characters_per_player'), 2)
-`, userID).Scan(&activeSlots, &maxSlots)
+  (
+    SELECT count(*)
+    FROM characters c
+    WHERE c.owner_user_id = $1
+      AND c.status IN ('pending_approval', 'active', 'unavailable')
+      AND EXISTS (
+        SELECT 1
+        FROM foundry_actors fa
+        WHERE fa.character_id = c.id
+          AND fa.world_id = $2
+          AND fa.actor_uuid IS NOT NULL
+          AND fa.actor_uuid <> ''
+          AND fa.owner_confirmed_at IS NOT NULL
+          AND fa.owner_confirmed_at > COALESCE(
+            (
+              SELECT MAX(ct.created_at)
+              FROM character_transfers ct
+              WHERE ct.character_id = c.id
+            ),
+            fa.linked_at
+          )
+          AND fa.snapshot->>'type' = 'character'
+      )
+  ),
+  COALESCE(
+    (
+      SELECT (value #>> '{}')::integer
+      FROM campaign_settings
+      WHERE key = 'max_characters_per_player'
+    ),
+    2
+  )
+`, userID, h.worldID).Scan(&activeSlots, &maxSlots)
 	if err != nil {
 		log.Printf("Discord character slot lookup failed: %v", err)
 		writeError(w, 500, "could not determine active character slots")
@@ -652,6 +692,59 @@ func (h *Handler) connectActor(w http.ResponseWriter, r *http.Request) {
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	var configuredUserID, configuredReason string
+	if err = tx.QueryRowContext(r.Context(), `
+SELECT set_config('app.user_id', $1, true),
+       set_config('app.reason', 'Player submitted a Foundry character for GM approval', true)
+`, userID).Scan(&configuredUserID, &configuredReason); err != nil {
+		writeError(w, 500, "could not set character ownership audit context")
+		return
+	}
+
+	var characterID string
+	reuseDraft := false
+
+	// Find a reusable rejected draft without locking it. Row locks are acquired
+	// in the same order as GM undo/review: Character first, then Foundry Actor.
+	err = tx.QueryRowContext(r.Context(), `
+SELECT c.id::text
+FROM character_link_actions cla
+JOIN characters c ON c.id = cla.character_id
+WHERE cla.world_id = $1
+  AND cla.actor_uuid = $2
+  AND cla.owner_user_id = $3
+  AND cla.state = 'linked'
+  AND cla.review_decision = 'rejected'
+  AND c.owner_user_id = $3
+  AND c.status = 'draft'
+ORDER BY cla.created_at DESC
+LIMIT 1
+`, h.worldID, req.ActorUUID, userID).Scan(&characterID)
+
+	if err == nil {
+		err = tx.QueryRowContext(r.Context(), `
+SELECT id::text
+FROM characters
+WHERE id = $1 AND owner_user_id = $2 AND status = 'draft'
+FOR UPDATE
+`, characterID, userID).Scan(&characterID)
+		if errors.Is(err, sql.ErrNoRows) {
+			writeError(w, 409, "the rejected character draft changed; retry the connection")
+			return
+		}
+		if err != nil {
+			log.Printf("Discord self-connect draft lock failed: %v", err)
+			writeError(w, 500, "could not lock reusable character draft")
+			return
+		}
+		reuseDraft = true
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		log.Printf("Discord self-connect draft lookup failed: %v", err)
+		writeError(w, 500, "could not find reusable character draft")
+		return
+	}
+
+	// Lock the Actor only after any reusable Character row has been locked.
 	var snapshot []byte
 	err = tx.QueryRowContext(r.Context(), `
 SELECT snapshot FROM foundry_actors
@@ -675,19 +768,66 @@ FOR UPDATE
 		writeError(w, 422, "Foundry Actor snapshot is not a valid character")
 		return
 	}
-	var characterID string
-	if err = tx.QueryRowContext(r.Context(), "SELECT gen_random_uuid()::text").Scan(&characterID); err != nil {
-		writeError(w, 500, "could not allocate character ID")
-		return
+	if !reuseDraft {
+		err = tx.QueryRowContext(r.Context(), "SELECT gen_random_uuid()::text").Scan(&characterID)
+		if err != nil {
+			writeError(w, 500, "could not allocate character ID")
+			return
+		}
 	}
-	record, err := characters.MapFoundryActor(characters.FoundrySyncInput{WorldID: h.worldID, CharacterID: characterID, ActorUUID: req.ActorUUID, Decoded: *decoded})
+
+	record, err := characters.MapFoundryActor(characters.FoundrySyncInput{
+		WorldID:     h.worldID,
+		CharacterID: characterID,
+		ActorUUID:   req.ActorUUID,
+		Decoded:     *decoded,
+	})
 	if err != nil {
 		log.Printf("Discord self-connect Actor mapping failed for %s: %v", req.ActorUUID, err)
 		writeError(w, 422, "Foundry character data cannot be mapped")
 		return
 	}
+
 	c := record.Character
-	_, err = tx.ExecContext(r.Context(), `
+
+	if reuseDraft {
+		var result sql.Result
+		result, err = tx.ExecContext(r.Context(), `
+UPDATE characters
+SET name = $2,
+    portrait_url = $3,
+    status = 'pending_approval',
+    approved_by = NULL,
+    approved_at = NULL,
+    ancestry = $4,
+    heritage = $5,
+    background = $6,
+    class = $7,
+    level = COALESCE($8, 1),
+    xp = COALESCE($9, 0),
+    hp_current = $10,
+    hp_max = $11,
+    attributes = $12::jsonb,
+    skills = $13::jsonb,
+    updated_at = now()
+WHERE id = $1
+  AND owner_user_id = $14
+  AND status = 'draft'
+`, characterID, c.Name, nullableStringValue(c.PortraitURL),
+			nullableStringValue(c.Ancestry), nullableStringValue(c.Heritage),
+			nullableStringValue(c.Background), nullableStringValue(c.Class),
+			nullableIntValue(c.Level), nullableIntValue(c.XP),
+			nullableIntValue(c.HPCurrent), nullableIntValue(c.HPMax),
+			string(c.Attributes), string(c.Skills), userID)
+		if err == nil {
+			var affected int64
+			affected, err = result.RowsAffected()
+			if err == nil && affected != 1 {
+				err = errors.New("reusable character draft was not updated")
+			}
+		}
+	} else {
+		_, err = tx.ExecContext(r.Context(), `
 INSERT INTO characters (
   id, owner_user_id, name, portrait_url, status, ancestry, heritage, background, class,
   level, xp, hp_current, hp_max, attributes, skills
@@ -695,27 +835,22 @@ INSERT INTO characters (
   $1, $2, $3, $4, 'pending_approval', $5, $6, $7, $8,
   COALESCE($9, 1), COALESCE($10, 0), $11, $12, $13::jsonb, $14::jsonb
 )
-`, characterID, userID, c.Name, nullableStringValue(c.PortraitURL), nullableStringValue(c.Ancestry),
-		nullableStringValue(c.Heritage), nullableStringValue(c.Background), nullableStringValue(c.Class),
-		nullableIntValue(c.Level), nullableIntValue(c.XP), nullableIntValue(c.HPCurrent), nullableIntValue(c.HPMax),
-		string(c.Attributes), string(c.Skills))
+`, characterID, userID, c.Name, nullableStringValue(c.PortraitURL),
+			nullableStringValue(c.Ancestry), nullableStringValue(c.Heritage),
+			nullableStringValue(c.Background), nullableStringValue(c.Class),
+			nullableIntValue(c.Level), nullableIntValue(c.XP),
+			nullableIntValue(c.HPCurrent), nullableIntValue(c.HPMax),
+			string(c.Attributes), string(c.Skills))
+	}
+
 	if err != nil {
 		var pgErr *pq.Error
 		if errors.As(err, &pgErr) && pgErr.Code == "23514" && strings.Contains(pgErr.Message, "character slot limit") {
 			writeError(w, 409, "the active character limit has been reached (2 of 2 slots occupied)")
 			return
 		}
-		log.Printf("Discord self-connect character creation failed: %v", err)
-		writeError(w, 500, "could not create application character")
-		return
-	}
-
-	// The state machine requires a new character to enter pending_approval first.
-	// Self-connect is immediately approved within this transaction; the intermediate
-	// state is never visible outside the transaction.
-	if _, err = tx.ExecContext(r.Context(), "UPDATE characters SET status = 'active', updated_at = now() WHERE id = $1", characterID); err != nil {
-		log.Printf("Discord self-connect character activation failed: %v", err)
-		writeError(w, 500, "could not activate application character")
+		log.Printf("Discord self-connect character save failed: %v", err)
+		writeError(w, 500, "could not save application character")
 		return
 	}
 
@@ -735,17 +870,6 @@ WHERE world_id = $1 AND actor_uuid = $2 AND character_id IS NULL
 		return
 	}
 
-	if _, err = tx.ExecContext(r.Context(), `
-INSERT INTO character_status_history (character_id, from_status, to_status, changed_by, reason)
-VALUES
-  ($1, NULL, 'pending_approval', $2, 'Player connected a Foundry character'),
-  ($1, 'pending_approval', 'active', $2, 'Self-service connection is immediately approved')
-`, characterID, userID); err != nil {
-		log.Printf("Discord self-connect status history insert failed: %v", err)
-		writeError(w, 500, "could not write character status history")
-		return
-	}
-
 	var actionID string
 	err = tx.QueryRowContext(r.Context(), `
 INSERT INTO character_link_actions (world_id, actor_uuid, character_id, owner_user_id, linked_by_user_id)
@@ -758,8 +882,8 @@ VALUES ($1, $2, $3, $4, $4) RETURNING id::text
 	}
 	_, err = tx.ExecContext(r.Context(), `
 INSERT INTO audit_log (actor_user_id, actor_kind, action, entity_type, entity_id, old_value, new_value)
-VALUES ($1, 'user', 'foundry.actor.self_linked', 'foundry_actor', $2,
-        jsonb_build_object('character_id', NULL),
+VALUES ($1, 'user', 'character.approval.requested', 'character', $4,
+        jsonb_build_object('status', 'pending_approval'),
         jsonb_build_object('world_id', $3::text, 'actor_uuid', $2::text,
                            'character_id', $4::text, 'owner_user_id', ($1::uuid)::text, 'link_action_id', $5::text))
 `, userID, req.ActorUUID, h.worldID, characterID, actionID)
@@ -773,7 +897,7 @@ VALUES ($1, 'user', 'foundry.actor.self_linked', 'foundry_actor', $2,
 		return
 	}
 	writeJSON(w, 201, map[string]any{
-		"action_id": actionID, "character": map[string]any{"id": characterID, "name": c.Name, "status": "active"},
+		"action_id": actionID, "character": map[string]any{"id": characterID, "name": c.Name, "status": "pending_approval"},
 		"actor_uuid": req.ActorUUID, "owner_user_id": userID,
 	})
 }
@@ -799,10 +923,11 @@ func (h *Handler) undoCharacterConnect(w http.ResponseWriter, r *http.Request) {
 	defer func() { _ = tx.Rollback() }()
 
 	var worldID, actorUUID, characterID, ownerID, state string
+	var reviewDecision sql.NullString
 	err = tx.QueryRowContext(r.Context(), `
-SELECT world_id::text, actor_uuid, character_id::text, owner_user_id::text, state
+SELECT world_id::text, actor_uuid, character_id::text, owner_user_id::text, state, review_decision
 FROM character_link_actions WHERE id = $1 FOR UPDATE
-`, req.ActionID).Scan(&worldID, &actorUUID, &characterID, &ownerID, &state)
+`, req.ActionID).Scan(&worldID, &actorUUID, &characterID, &ownerID, &state, &reviewDecision)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, 404, "link action was not found")
 		return
@@ -824,6 +949,17 @@ FROM character_link_actions WHERE id = $1 FOR UPDATE
 		writeError(w, 409, "link action belongs to another Foundry world")
 		return
 	}
+	if linkActionWasRejected(reviewDecision) {
+		if err = tx.Commit(); err != nil {
+			writeError(w, 500, "could not finish rejected link lookup")
+			return
+		}
+		writeJSON(w, 200, map[string]string{
+			"status":     "already_rejected",
+			"actor_uuid": actorUUID,
+		})
+		return
+	}
 
 	// Keep the same lock order as the GM link path: Character first, then Actor.
 	var currentOwnerID sql.NullString
@@ -833,7 +969,7 @@ FROM character_link_actions WHERE id = $1 FOR UPDATE
 		writeError(w, 409, "the character owner has changed since this action; automatic undo is unsafe")
 		return
 	}
-	if currentStatus != "active" {
+	if currentStatus != "active" && currentStatus != "pending_approval" && currentStatus != "draft" {
 		writeError(w, 409, "the character status has changed since this action; automatic undo is unsafe")
 		return
 	}
@@ -845,28 +981,32 @@ SELECT character_id::text FROM foundry_actors WHERE world_id = $1 AND actor_uuid
 		writeError(w, 409, "the Actor link has changed since this action; automatic undo is unsafe")
 		return
 	}
-	var configuredUserID, configuredReason string
+	var configuredUserID, configuredReason, configuredUndo string
 	if err = tx.QueryRowContext(r.Context(), `
 SELECT set_config('app.user_id', $1, true),
-       set_config('app.reason', 'GM reversed a self-service Foundry character connection', true)
-`, masterID).Scan(&configuredUserID, &configuredReason); err != nil {
+       set_config('app.reason', 'GM reversed a self-service Foundry character connection', true),
+       set_config('app.character_link_undo', 'on', true)
+`, masterID).Scan(&configuredUserID, &configuredReason, &configuredUndo); err != nil {
 		writeError(w, 500, "could not set undo audit context")
 		return
 	}
 	if _, err = tx.ExecContext(r.Context(), "UPDATE characters SET owner_user_id = NULL, status = 'draft', updated_at = now() WHERE id = $1", characterID); err != nil {
-		log.Printf("Discord character link undo owner release failed: %v", err)
-		writeError(w, 409, "the character cannot be released safely (it may have an active signup or expedition)")
+		if message := characterReleaseConflictMessage(err); message != "" {
+			log.Printf("Discord character link undo blocked by a campaign guard: %v", err)
+			writeError(w, http.StatusConflict, message)
+			return
+		}
+		var pgErr *pq.Error
+		if errors.As(err, &pgErr) {
+			log.Printf("Discord character link undo owner release failed (SQLSTATE %s): %v", pgErr.Code, err)
+		} else {
+			log.Printf("Discord character link undo owner release failed: %v", err)
+		}
+		writeError(w, http.StatusInternalServerError, "could not release character owner")
 		return
 	}
 	if _, err = tx.ExecContext(r.Context(), "UPDATE foundry_actors SET character_id = NULL, owner_confirmed_at = NULL, updated_at = now() WHERE world_id = $1 AND actor_uuid = $2 AND character_id = $3", worldID, actorUUID, characterID); err != nil {
 		writeError(w, 500, "could not detach Foundry Actor")
-		return
-	}
-	if _, err = tx.ExecContext(r.Context(), `
-INSERT INTO character_status_history (character_id, from_status, to_status, changed_by, reason)
-VALUES ($1, $2, 'draft', $3, 'GM reversed self-service Foundry connection')
-`, characterID, currentStatus, masterID); err != nil {
-		writeError(w, 500, "could not write undo status history")
 		return
 	}
 	if _, err = tx.ExecContext(r.Context(), "UPDATE character_link_actions SET state = 'undone', undone_at = now(), undone_by_user_id = $2 WHERE id = $1 AND state = 'linked'", req.ActionID, masterID); err != nil {
@@ -887,6 +1027,10 @@ VALUES ($1, 'user', 'foundry.actor.self_link_undone', 'foundry_actor', $2,
 		return
 	}
 	writeJSON(w, 200, map[string]any{"status": "undone", "actor_uuid": actorUUID, "character_name": characterName})
+}
+
+func linkActionWasRejected(decision sql.NullString) bool {
+	return decision.Valid && decision.String == "rejected"
 }
 
 func nullableStringValue(value *string) any {

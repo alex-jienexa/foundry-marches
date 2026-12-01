@@ -100,13 +100,13 @@ The API must be healthy. The bot log should report that it connected and registe
 
 ## Player character connection and roster
 
-- A registered player uses `/character-connect`, selects an unlinked character Actor from the latest Foundry sync, and immediately creates/links an active application character owned by their account.
+- A registered player uses `/character-connect` and selects an unlinked character Actor from the latest Foundry sync. The application creates and links a `pending_approval` character owned by that player; the character becomes active only after a GM approves it in the master audit channel.
 - Each active, pending-approval or unavailable character consumes one of the two active-character slots. PostgreSQL enforces the limit transactionally; simultaneous requests cannot claim a third slot.
-- The configured `DISCORD_ADMIN_CHANNEL_ID` is also the master audit chat. Each self-connection posts the player, Actor and character with a persistent **Отменить привязку** button. Only a user with the backend `foundry.manage` permission can use it.
+- The configured `DISCORD_ADMIN_CHANNEL_ID` is also the master audit chat. Each self-connection posts the player, Actor and character with persistent **Одобрить**, **Отклонить** and **Отменить привязку** buttons. Approval/rejection requires the backend `characters.approve` permission; undo requires `foundry.manage`.
 - Undo detaches the Actor, releases the owner and changes the application record to an unowned draft. It does not delete the character or audit history. If the character has an active signup/expedition or its ownership/link has since changed, the backend refuses an unsafe automatic undo.
 - `/my-characters` shows the player's linked characters with name, level, XP, ancestry, class, status and occupied/free active slots. `/my-character` continues to open the selected character card.
 
-This self-service flow intentionally does not verify the Foundry account identity. The player claims an unlinked Actor; the master can review the claim and reverse it from the audit chat. Do not treat the claim as proof of Foundry-side ownership.
+This self-service flow intentionally does not verify the Foundry account identity. Selecting an unlinked Actor is an application ownership claim, not proof of Foundry login identity. The character remains `pending_approval` until a GM approves it. Rejection returns the character to an owned `draft`, clears `foundry_actors.character_id` and `owner_confirmed_at`, and releases the active slot. The unlinked Actor can then be claimed again; the latest rejected draft for the same player and Actor is reused and refreshed from the current Foundry snapshot. A rejected action is already detached and is not a second undo operation.
 
 ## Character card navigation
 
@@ -115,23 +115,24 @@ Use `/character name:<имя>` to open a character card. The card provides separ
 Ability scores are read from Actor values when present. When Actor ability values are absent, the decoder reconstructs them only from complete ancestry/background/class selections and level-based boosts; the card labels the missing values as calculated rather than persisted Actor data. Prepared spellcasters show spells placed in `spellcastingEntry.system.slots.slot0..slot11.prepared` separately from spells that remain in their preparation list.
 
 
-## 7. Test player self-connection
+## 7. Проверка самостоятельной привязки и одобрения персонажа
 
-1. Synchronize the Foundry world after any PF2e system update. The self-connect command reads the latest Actor snapshots stored in PostgreSQL.
-2. Have a registered player run `/character-connect`.
-3. The player selects an unlinked Actor. The backend creates an active application character, assigns it to that Discord account and links the Actor in one transaction.
-4. Confirm the player receives the success message and the master audit channel configured by `DISCORD_ADMIN_CHANNEL_ID` receives a notification with **Отменить привязку**.
-5. Run `/my-characters` as that player. Confirm the roster shows the name, level, XP, ancestry, class and slot usage.
-6. With two counted characters already owned by the same player, try to connect a third. PostgreSQL must reject the operation with the two-slot limit message; no partial character or Actor link should remain.
-7. In the master audit channel, click **Отменить привязку** as a user with `foundry.manage`. Confirm the Actor becomes available again, the application character becomes an unowned draft, the slot is freed, and the audit/action history records the undo.
-8. Try the same button as a player without `foundry.manage`. The backend must reject the action.
-9. Repeat the undo button after a successful undo. The backend should report that the action was already undone without changing data again.
+1. Синхронизировать мир Foundry после обновления PF2e; команда использует снимки Actor из PostgreSQL.
+2. Зарегистрированный игрок запускает `/character-connect` и выбирает несвязанного Actor.
+3. Backend в одной транзакции создаёт персонажа со статусом `pending_approval`, назначает владельца, связывает Actor и резервирует слот.
+4. Игрок получает сообщение об ожидании решения; мастер-чат получает карточку с кнопками **Одобрить**, **Отклонить** и **Отменить привязку**.
+5. Мастер с `characters.approve` одобряет заявку. Статус становится `active`, слот остаётся занятым, история статусов и audit log содержат решение.
+6. На отдельной тестовой заявке мастер отклоняет заявку. Персонаж возвращается в `draft`, остаётся у игрока как черновик, слот освобождается; `foundry_actors.character_id` и `owner_confirmed_at` очищаются, Actor снова доступен для подключения. После отклонения кнопка «Отменить привязку» убирается из карточки.
+7. Повторное нажатие той же кнопки не создаёт повторных записей истории или аудита и возвращает `already_reviewed`.
+8. Два занятых слота должны блокировать третью заявку без частичной записи персонажа или связи Actor.
+9. Мастер с `foundry.manage` может отменить привязку; Actor снова становится доступен, персонаж сохраняется как черновик без владельца, слот освобождается.
+10. Игрок без `characters.approve` не может одобрить/отклонить заявку; пользователь без `foundry.manage` не может отменить привязку.
 
 The player self-claim intentionally does not verify Foundry login identity. It is a claim against an unlinked Actor, visible to the master in the audit channel and reversible there. Do not treat the claim as proof of Foundry-side ownership.
 
 ### Existing GM maintenance commands
 
-The GM-only `/character-draft`, `/character-create`, `/character-link` and `/character-unlink` commands remain available for administrative maintenance and legacy application characters. The regular player flow should use `/character-connect`; manual GM linking still requires explicit owner selection and never silently transfers an existing owner.
+The GM-only `/character-draft`, `/character-create`, `/character-link` and `/character-unlink` commands remain available for administrative maintenance and legacy application characters. The GM-only `/character-npc` and `/character-restore` commands manage the application-side NPC lifecycle without writing to Foundry. The regular player flow should use `/character-connect`; manual GM linking still requires explicit owner selection and never silently transfers an existing owner.
 
 After a successful connection, Foundry sync refreshes the linked character and inventory projection. Sync does not create application characters on its own and does not write to Foundry.
 
@@ -166,6 +167,24 @@ Access is enforced by the backend, not only by Discord command visibility:
 
 Character ownership is assigned when a player claims an unlinked Actor through /character-connect, or explicitly by a GM through /character-link. The backend does not infer ownership from Foundry Actor names, Discord nicknames or other indirect signals. A self-claim is not proof of Foundry account identity and can be reversed by a GM from the audit chat.
 
+## NPC lifecycle
+
+- \`/character-npc actor_uuid:<uuid> [wiki_page_id:<uuid>]\` changes an active or unavailable linked application character to \`npc\`. The player owner is cleared, the previous owner is preserved in \`former_owner_user_id\` and the append-only \`character_transfers\` history, and the optional Wiki page is associated with the NPC. The Foundry Actor and its permissions/data are not modified.
+- \`/character-restore actor_uuid:<uuid> owner:@player\` restores an unowned NPC to an active character. The target must be a registered active player with \`characters.create\`; the normal two-slot limit applies. The former owner is preserved and the transfer is recorded.
+- PostgreSQL blocks conversion/restoration while the character has open adventure signups or active expedition membership. The API requires \`characters.retire\` and writes status history/audit in the same transaction.
+- These commands change only application ownership/status and Foundry link confirmation metadata. They do not call any Foundry write endpoint.
+
+### Проверка NPC lifecycle в dev
+
+1. Выбрать активного тестового персонажа и записать его Actor UUID и текущего владельца.
+2. Выполнить `/character-npc actor_uuid:<uuid>`; при необходимости передать `wiki_page_id`.
+3. Проверить, что статус стал `npc`, `owner_user_id` очищен, `former_owner_user_id` сохранил прежнего игрока, слот освободился, а в `character_transfers` появилась запись с пустым `to_user_id`.
+4. Убедиться, что Foundry Actor, его permissions и snapshot не изменились.
+5. Выполнить `/character-restore actor_uuid:<uuid> owner:@player` для зарегистрированного игрока со свободным слотом.
+6. Проверить статус `active`, нового владельца, восстановленный `owner_confirmed_at` и новую запись передачи. `former_owner_user_id` должен сохранить исходного владельца.
+7. Повторить восстановление для игрока с двумя занятыми слотами и для персонажа с открытой заявкой/активной экспедицией; PostgreSQL должен отклонить операцию без частичных изменений.
+8. Повторить команды от игрока без `characters.retire`; backend должен отказать.
+
 The /integration-status command performs an on-demand check of PostgreSQL, the Relay HTTP service and the Foundry connection. When DISCORD_ADMIN_CHANNEL_ID is configured, the bot also runs the same check periodically (60 seconds by default) and posts a message only when one or more component states change. Relay reachability is tested separately from a real authenticated Foundry Actor search through Relay.
 
 The admin channel receives:
@@ -195,10 +214,12 @@ Then test:
 | `/characters` | Show a readable list of application characters | `foundry.manage` |
 | `/character-create` | Create a draft for yourself, or as GM for a mentioned player | `characters.create` for self; `foundry.manage` for another player |
 | `/character-draft` | Create a draft from a selected Foundry Actor | `foundry.manage` |
-| `/character-connect` | Player selects an unlinked Foundry Actor; create and link an active character | `characters.create` or `foundry.manage` |
+| `/character-connect` | Player submits an unlinked Foundry Actor for GM approval | `characters.create` or `foundry.manage` |
 | `/my-characters` | Show the caller's roster and active-slot usage | `characters.create` or `foundry.manage` |
 | `/character-link owner:@player` | GM-only manual Actor/application-character link and owner assignment | `foundry.manage` |
 | `/character-unlink name:<имя> [owner:@player]` | Select an Actor, then confirm the unlink. Optionally explicitly reassign the application character owner. Without owner, the current owner is preserved. Transfer history is retained. | `foundry.manage` |
+| `/character-npc actor_uuid:<uuid> [wiki_page_id:<uuid>]` | Convert an active/unavailable linked character to an NPC, clear player ownership and retain transfer history; optional Wiki page association | `characters.retire` |
+| `/character-restore actor_uuid:<uuid> owner:@player` | Restore an unowned NPC to an active player character; requires a registered player with a free slot and records the transfer | `characters.retire` |
 | `/foundry-sync` | Refresh all Actor snapshots immediately | `foundry.manage` |
 | `/character` | Search and display character data; GM sees all, players see only their own linked and owner-confirmed drafts, pending approvals and active characters | `characters.create` for own characters; `foundry.manage` for global access |
 | `/my-character` | Open a character card from the caller's linked characters | `characters.create` or `foundry.manage` |
@@ -215,4 +236,60 @@ Then test:
 - Link and unlink confirmation buttons expire after 10 minutes and are bound to the Discord user and guild that initiated them. A bot restart invalidates pending confirmations.
 - Do not grant privileged Discord roles to untrusted users. A role mapping intentionally grants the corresponding application role to every member who has that Discord role.
 - Select menus show up to 25 entries per page; navigation buttons paginate longer Actor/character lists. Selection flows expire after 10 minutes and are bound to the initiating Discord user and guild. A bot restart invalidates them.
-- The current implementation covers registration, automatic campaign Discord-role assignment, RBAC checks, role assignment/mapping, player/GM character draft creation, explicit owner assignment during Foundry linking, owner-aware character directory output, personal character lookup, categorized character cards, inventory and spell views, confirmed Actor unlinking/explicit owner reassignment with audit history, API-owned initial/periodic and manual Foundry sync coordinated by a PostgreSQL advisory lock, and integration health alerts. Maximum HP is derived only when all required source inputs are present; missing inputs remain explicitly unknown. Web OAuth2/browser sessions and character approval remain separate work.
+- The current implementation covers registration, automatic campaign Discord-role assignment, RBAC checks, role assignment/mapping/revocation, player/GM character draft creation, explicit owner assignment during Foundry linking, player self-connection with GM approval/rejection, owner-aware character directory output, personal character lookup, categorized character cards, inventory and spell views, confirmed Actor unlinking/explicit owner reassignment with audit history, API-owned initial/periodic and manual Foundry sync coordinated by a PostgreSQL advisory lock, and integration health alerts. Maximum HP is derived only when all required source inputs are present; missing inputs remain explicitly unknown. Web OAuth2/browser sessions remain out of scope.
+
+
+
+## Foundry Chat bridge architecture
+
+The current implementation and setup are documented in the [automatic Discord ↔ Foundry text chat bridge section](#automatic-discord--foundry-text-chat-bridge), [TASK-021](../../.agent/tasks/TASK-021-foundry-chat-discord.md) and [ADR-0004](../../.agent/decisions/ADR-0004-foundry-discord-chat-bridge.md). There is no slash command: the configured channel itself is the allow-list. The bridge code is in feat/v0.3; owner-confirmed end-to-end acceptance is complete. Before enabling it in another environment, apply migration 0010, configure the separate client-bound keys and channel allow-list, and pass the deployment checks.
+
+Dice-roll forwarding/execution and Foundry Item/spell/action cards remain deferred.
+
+
+
+## Automatic Discord ↔ Foundry text chat bridge (TASK-021)
+
+The bridge uses one dedicated public Discord text channel. There is no slash command: every ordinary human-authored text message in the configured channel is forwarded to Foundry automatically.
+
+### Discord → Foundry (implemented and manually accepted)
+
+**Relay prerequisite:** необходимые scopes уже опубликованы из ветки [deploy/v14-headless-scoped](https://github.com/alex-jienexa/foundryvtt-rest-api-relay/tree/deploy/v14-headless-scoped), commit `1641b88e14bb2f3ae3000e033dabb1a27c42d081` (merged PR #13); immutable image: `ghcr.io/alex-jienexa/foundryvtt-rest-api-relay:sha-1641b88e14bb2f3ae3000e033dabb1a27c42d081`. Relay Go CI and image publication passed (workflow runs `46658431857` and `46658431669`). Scope `chat:send` разрешает только `POST /chat`, `chat:subscribe` — только `GET /chat/subscribe` с client scoping и server-side public-only privacy filtering; `userId` в query не даёт доступ к приватным сообщениям и не требует `scopedUserId` binding. Перед включением моста проверьте, что используется именно этот или более новый совместимый образ. Не заменяйте `chat:send` на `chat:write`: последний также разрешает удалять отдельные сообщения и очищать историю чата.
+
+1. Create a dedicated public campaign chat channel and copy its ID with Developer Mode. Do not reuse DISCORD_ADMIN_CHANNEL_ID; that channel is reserved for master audit/actions.
+2. In Discord Developer Portal → Bot → Privileged Gateway Intents, enable **Message Content Intent**. The bot requests Guild Messages and Message Content intents only when DISCORD_CHAT_CHANNEL_ID is configured.
+3. Give the bot View Channel and Send Messages access to the chat channel (plus Embed Links only if other bot features require it). Ordinary bot messages, webhook messages, system events, other channels and attachment-only messages are ignored.
+4. In the Relay dashboard, create a separate scoped API key with **chat:send only**, bound to the single configured Foundry clientId. Do not add entity:write, roll:execute or other write scopes. Keep this key separate from FOUNDRY_RELAY_API_KEY.
+5. Set the same channel ID in API and bot configuration:
+   - DISCORD_CHAT_CHANNEL_ID=the-dedicated-discord-channel-id
+   - FOUNDRY_RELAY_CHAT_API_KEY=the-client-bound-chat-send-key (API only)
+6. Apply migration 0010 to an existing DEV database before enabling the environment variables:
+   ```sh
+   docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 \
+     -U foundry_admin -d foundry_marches < docs/database/migrations/0010_discord_chat_bridge.sql
+   ```
+   The migration is included in fresh-volume Compose initialization. Existing volumes are not migrated automatically.
+7. Rebuild and restart only the DEV API and bot after configuring the DEV environment:
+   ```sh
+   docker compose config --quiet
+   docker compose up -d --build api discord-bot
+   docker compose logs --tail=100 api discord-bot
+   ```
+
+Messages appear in Foundry as `[Discord display name]: message`, formatted using escaped HTML, with the current Headless session user Puffy as author (confirmed during manual acceptance). The bridge sends only public OOC ChatMessages, an explicit empty whisper list, and no caller-controlled Foundry fields.
+
+The backend independently checks the configured guild and channel. It stores Discord message IDs and delivery status, but never stores message bodies. Relay POST requests are not retried automatically because an HTTP timeout can happen after Foundry has accepted the message. An ambiguous delivery is marked unknown and must be reconciled before any manual retry.
+
+### Foundry → Discord (implemented and manually accepted)
+
+1. In Relay, create a separate API key bound to the single configured Foundry `clientId` and grant **only** `chat:subscribe`. Do not grant `chat:write`, `chat:send`, or unrelated scopes. For this subscription mode, the key does not need a `scopedUserId` binding; the Relay enforces a strict server-side public-only event allowlist before writing SSE data.
+2. Set `FOUNDRY_RELAY_CHAT_READ_API_KEY` to this client-bound key, `FOUNDRY_RELAY_CHAT_READ_USER_ID` to the Foundry GM User ID, and `FOUNDRY_RELAY_HEADLESS_USER_ID` to Puffy's Foundry User ID. The GM ID may be the same as the headless session's user ID; the bot no longer rejects that configuration. These IDs are still required by the bot configuration, but the public-only Relay filter does not use the requested `userId` to authorize or expose private messages. The read key is never sent to Discord users.
+3. The bot subscribes to Relay GET `/chat/subscribe?clientId=<client-id>&userId=<gm-user-id>&publicOnly=true`. The `publicOnly=true` parameter is mandatory. For the observed Foundry V14 module payload, Relay accepts a newly created `type=base` message with an explicitly empty `whisper` array and empty `rolls`; V14 may omit the default `blind=false`, `isRoll=false` and presentation `style` fields. Relay rejects non-empty whisper lists (including GM-only, blind and self-only messages in the verified test sequence), explicit `blind=true`, rolls, non-base document types, updates/deletes, malformed visibility metadata and rich content. Only after this source-side check does Relay emit a normalized allowlisted payload with `blind=false` and `isRoll=false` for the bot's second validation layer.
+4. The bot independently fails closed unless the normalized event has a message ID, base type, empty `whisper`, `blind=false`, `isRoll=false`, a non-empty author ID, and is not authored by Puffy. It sends accepted text to the configured Discord channel with mentions disabled, strips HTML, and rejects Foundry UUID/Compendium item references and rich Item cards.
+5. For Foundry messages authored as a character, Relay formats the author as `[Character Name (User Name)]`, using the public `speaker.alias` and `author.name`; actor, scene and token identifiers are not forwarded.
+
+The Relay SSE stream is live rather than a durable queue: reconnect restores the subscription but does not replay events missed while the bot was offline. The bridge therefore guarantees bounded in-process deduplication, not offline catch-up or exactly-once delivery across process restarts.
+
+This design does not require a dedicated Non-GM Foundry user or a permanently active second Foundry session. The Relay's server-side public-only allowlist is the primary privacy boundary; the bot applies a second fail-closed validation layer. Owner-confirmed manual acceptance on 2026-12-01 verified the working chat flow and the public/private Foundry V14 message variants. For any new environment, repeat the deployment-specific checks after applying migration 0010 and configuring the two separate Relay keys.
+
+Dice-roll rendering/execution, Item/spell cards, attachments and message edit/delete synchronization are not part of this first text-only scope.

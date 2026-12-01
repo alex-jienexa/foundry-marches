@@ -29,7 +29,7 @@ related_tasks:
 
 - [x] Actor snapshots и реальные Actor.items синхронизируются без потери неизвестных полей, null и пустых объектов.
 - [ ] Явная привязка Actor реализована через Discord flow; полный approval/ownership lifecycle с подтверждением владельца, авторизацией и аудитом остаётся незавершённым.
-- [ ] Лимиты персонажей enforced transactionally.
+- [x] Лимиты персонажей enforced transactionally (PostgreSQL advisory lock/trigger; concurrency checks in schema_race_tests.sh).
 - [ ] NPC lifecycle не требует изменения Foundry Actor.
 - [ ] Background sync имеет retry/recovery и не перезаписывает Foundry.
 - [ ] Изменения, сделанные вручную в Foundry, появляются в приложении после sync.
@@ -47,4 +47,4 @@ XP/level progression write и синхронизация уровня обрат
 
 ## Implementation update — 2026-11-29
 
-Production world sync обнаруживает 18 Actors каждые 5 минут. Read-only Relay adapter, PF2e decoder, snapshot persistence, Item decoding и explicit Actor linking существуют. Полный approval/rejection, owner confirmation, slot limits, NPC lifecycle и durable sync job retry/recovery остаются открытыми. Requirement остаётся proposed до полного acceptance.
+Production world sync обнаруживает 18 Actors каждые 5 минут. Read-only Relay adapter, PF2e decoder, snapshot persistence, Item decoding и explicit Actor linking существуют. В `feat/v0.3` добавлен GM approve/reject flow с persistent review decision, audit и server-side permission; требуется CI/PostgreSQL/Discord dev verification. Owner claim фиксируется через явный выбор Actor, slot limits уже enforced PostgreSQL trigger/advisory lock и покрыты concurrency checks. В `feat/v0.3` также добавлены GM-команды `/character-npc` и `/character-restore`, ownership transfer history, optional Wiki association и migration 0007 для сохранения former owner. Нужны CI/DB/Discord dev tests. Sync runner уже реализует bounded Relay retries, восстановление interrupted runs, идемпотентную snapshot persistence и observable run history; полная outage/partial-failure acceptance matrix требует dev verification. Requirement остаётся proposed до полного acceptance.

@@ -59,9 +59,9 @@ labels:
 - [x] World sync and explicit Actor linking through Discord flow exist.
 - [x] Snapshot preservation tests cover unknown fields, nulls, empty objects and real Actor.items.
 - [ ] Character approval/rejection and owner confirmation are implemented with audit and authorization.
-- [ ] Character slot limits are enforced transactionally.
+- [x] Character slot limits are enforced transactionally (PostgreSQL advisory lock/trigger; concurrency checks in schema_race_tests.sh).
 - [ ] NPC lifecycle is represented without writing to Foundry.
-- [ ] Background sync jobs have retry, recovery, idempotency and observable states.
+- [x] Background sync has bounded Relay retries, interrupted-run recovery, idempotent snapshot persistence and observable run states/history (`foundry_sync_runs`); no generic integration_jobs worker is enabled.
 - [ ] A controlled manual Foundry Actor edit is confirmed visible in the application after sync; the application never writes Actor data back.
 - [x] Periodic read-only world sync is active in Production (18 Actors, every 5 minutes).
 - [ ] Forbidden Foundry writes (XP/level/coins/attributes/ownership/arbitrary Actor fields) are absent and covered by tests.
@@ -78,3 +78,5 @@ Unit and PostgreSQL integration tests for mapping, sync, linking, ownership, slo
 
 
 - 2026-11-29 — Production sync обнаруживает 18 Actors и запускается каждые 5 минут. Actor/Item read path остаётся read-only. Реализованы decoder/persistence и явная привязка Actor через Discord flow. Полный character approval/rejection, owner confirmation, slot limits, NPC lifecycle и durable job retry/recovery остаются открытыми; поэтому TASK-004 не закрыта.
+
+- 2026-11-29 — Добавлен GM review flow для self-connect: игрокская привязка создаёт `pending_approval`, GM с `characters.approve` одобряет (`active`) или отклоняет (сохранённый `draft`, слот освобождается). Решение выполняется транзакционно, проверяет неизменность ownership/Actor link, пишет status history и append-only audit; повторное одинаковое решение идемпотентно. Уведомление в мастер-канале содержит кнопки одобрения/отклонения/отмены. Unit coverage пока ограничена проверкой декодирования запроса; полный PostgreSQL/Discord integration test и CI run ещё нужны. Добавлена migration 0006 с сохранением решения мастера и минимальными UPDATE grants для lifecycle/review полей; CI migration/idempotency checks обновлены, но ещё не запускались. В ветке `feat/v0.3` также добавлены `/character-npc` и `/character-restore`: перевод в NPC/возврат игроку, optional Wiki page, ownership transfer history, GM authorization и слот/экспедиционные guards через PostgreSQL. Migration 0007 сохраняет former owner при возврате NPC. Эти сценарии требуют CI/DB/Discord dev verification; sync runner recovery/retry criteria now covered by existing runner/history and Relay retry tests; end-to-end outage/partial-failure acceptance still needs dev verification.

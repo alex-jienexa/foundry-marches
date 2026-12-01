@@ -24,20 +24,48 @@ func (r *FoundryRepository) UnlinkActor(ctx context.Context, worldID, actorUUID,
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	var characterID string
+	// Read the current link without locking, then acquire row locks in the
+	// global Character -> Actor order used by connect, review and undo.
+	var initialCharacterID sql.NullString
+	err = tx.QueryRowContext(ctx, `
+SELECT character_id::text
+FROM foundry_actors
+WHERE world_id = $1 AND actor_uuid = $2
+`, worldID, actorUUID).Scan(&initialCharacterID)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && !initialCharacterID.Valid) {
+		return ErrActorNotLinked
+	}
+	if err != nil {
+		return fmt.Errorf("read Foundry Actor link for unlink: %w", err)
+	}
+
+	characterID := initialCharacterID.String
 	var currentOwnerID sql.NullString
 	err = tx.QueryRowContext(ctx, `
-SELECT fa.character_id::text, c.owner_user_id::text
-FROM foundry_actors fa
-JOIN characters c ON c.id = fa.character_id
-WHERE fa.world_id = $1 AND fa.actor_uuid = $2
-FOR UPDATE OF fa, c
-`, worldID, actorUUID).Scan(&characterID, &currentOwnerID)
+SELECT owner_user_id::text
+FROM characters
+WHERE id = $1
+FOR UPDATE
+`, characterID).Scan(&currentOwnerID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrActorNotLinked
 	}
 	if err != nil {
-		return fmt.Errorf("lock Foundry Actor link for unlink: %w", err)
+		return fmt.Errorf("lock Character before Foundry Actor unlink: %w", err)
+	}
+
+	var lockedCharacterID sql.NullString
+	err = tx.QueryRowContext(ctx, `
+SELECT character_id::text
+FROM foundry_actors
+WHERE world_id = $1 AND actor_uuid = $2
+FOR UPDATE
+`, worldID, actorUUID).Scan(&lockedCharacterID)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && (!lockedCharacterID.Valid || lockedCharacterID.String != characterID)) {
+		return ErrActorNotLinked
+	}
+	if err != nil {
+		return fmt.Errorf("lock Foundry Actor after Character for unlink: %w", err)
 	}
 
 	if newOwnerUserID != "" && (!currentOwnerID.Valid || currentOwnerID.String != newOwnerUserID) {

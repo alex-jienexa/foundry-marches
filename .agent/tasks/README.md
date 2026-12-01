@@ -47,7 +47,7 @@ Copy `TASK_TEMPLATE.md` for new work. Use `created_at`, `updated_at`, `depends_o
 | Server validation / safe deployment | [TASK-018](TASK-018-production-deploy-gate.md) | backlog | TASK-014 |
 | GM Item add/remove exception | [TASK-019](TASK-019-gm-item-management.md) | backlog | TASK-004, TASK-015 |
 | Bot → API idle HTTP connections | [TASK-020](TASK-020-idle-http-connections.md) | backlog | TASK-003 |
-| Foundry Chat → Discord (read-only) | [TASK-021](TASK-021-foundry-chat-discord.md) | backlog | TASK-002, TASK-003 |
+| Foundry Chat ↔ Discord (public text bridge) | [TASK-021](TASK-021-foundry-chat-discord.md) | in_progress | TASK-002, TASK-003 |
 
 [TASK-001](TASK-001.md) — закрытый bootstrap: контекст и доступные проверки, не реализация основы приложения.
 

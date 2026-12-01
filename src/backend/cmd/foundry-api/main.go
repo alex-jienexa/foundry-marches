@@ -93,6 +93,22 @@ func run() error {
 	}
 	discordHandler.SetSyncService(syncRunner)
 
+	chatChannelID := strings.TrimSpace(os.Getenv("DISCORD_CHAT_CHANNEL_ID"))
+	chatAPIKey := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CHAT_API_KEY"))
+	if (chatChannelID == "") != (chatAPIKey == "") {
+		return errors.New("DISCORD_CHAT_CHANNEL_ID and FOUNDRY_RELAY_CHAT_API_KEY must either both be set or both be empty")
+	}
+	if chatChannelID != "" {
+		chatClient, err := relay.NewChatClient(relay.ChatConfig{
+			BaseURL: relayURL, ClientID: clientID, APIKey: chatAPIKey,
+		})
+		if err != nil {
+			return fmt.Errorf("configure Foundry chat bridge: %w", err)
+		}
+		discordHandler.SetChatBridge(chatChannelID, chatClient)
+		log.Printf("Discord → Foundry chat bridge enabled for configured channel")
+	}
+
 	mux := http.NewServeMux()
 	mux.Handle("/api/internal/discord/integration-status", discordapi.ServiceTokenMiddleware(discordBotToken, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		type componentStatus struct {

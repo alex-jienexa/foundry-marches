@@ -45,12 +45,13 @@
 
 ### Инженерный процесс
 
-В этой же feature-ветке добавлена обязательная политика Conventional Commits 1.0.0:
-- `.agent/protocols/COMMIT_CONVENTIONS.md` — формат, типы, scopes, breaking changes и правила для агентов/контрибьюторов;
-- `AGENTS.md` — обязательное чтение политики и требование для каждого нового commit;
-- `.agent/agents/IMPLEMENTER.md` — правила формирования commit messages для implementer.
+В проекте действует Conventional Commits 1.0.0:
+- `.agent/protocols/COMMIT_CONVENTIONS.md` сохранён как неизменяемая часть upstream PAD template;
+- `.agent/context/COMMIT_CONVENTIONS.md` содержит проектное правило: описания/тела коммитов и release notes — на русском языке;
+- `pad.yaml` задаёт русский как основной язык проекта;
+- `AGENTS.md` закрепляет язык для документации, коммитов и релизов.
 
-Политика подготовлена для будущей генерации release notes и SemVer. Генерация релизов и CD при этом ещё не включены.
+Генератор русскоязычных release notes и обновлённый tag workflow добавлены в `feat/v0.3`; dry-run/test-tag verification ещё требуется. Production CD не включён.
 
 ## Границы и незавершённые проверки
 
@@ -67,4 +68,4 @@
 
 ## Следующий релиз
 
-Первый релиз проекта планируется как **`v0.2.0`**, prerelease-метка — **`beta`** (предпочтительный Git tag: `v0.2.0-beta`). Не начинать историю релизов с `v1.0.0` или с более раннего номера без отдельного решения владельца.
+Production уже работает на **`v0.2.1`**. Следующий запланированный стабильный релиз — **`v0.2.2`** после проверки приключений; для проверки prerelease workflow можно использовать `v0.2.2-rc.1`. Не публиковать tag до owner review release notes.

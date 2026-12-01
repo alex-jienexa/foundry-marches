@@ -2,13 +2,15 @@
 version: "1.0"
 project:
   name: "FoundryMarches"
-  description: "Russian app for West Marches campaign in PF2e with FoundryVTT, Obsidian & Discord Bot integration."
+  description: "Русскоязычное приложение West Marches для PF2e с интеграцией FoundryVTT, Obsidian и Discord Bot."
   repository: "https://github.com/alex-jienexa/foundry-marches"
   default_branch: "main"
-  primary_language: "Not specified"
+  primary_language: "Russian"
   created_at: "2026-11-16"
 agent_policy:
-  autonomy: "controlled" # read_only | controlled | delegated
+  autonomy: "delegated" # read_only | controlled | delegated
+  commit_language: "Russian"
+  release_notes_language: "Russian"
   require_approval_for:
     - destructive_git_operations
     - dependency_major_updates
@@ -16,7 +18,7 @@ agent_policy:
     - production_deployments
     - secrets_or_permissions_changes
   allow_local_commits: true
-  allow_remote_push: false
+  allow_remote_push: true
 state:
   current_file: ".agent/state/current.yaml"
   handoff_file: ".agent/state/HANDOFF.md"

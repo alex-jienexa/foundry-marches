@@ -813,3 +813,53 @@ func TestCharacterSkillLinesUseProficiencyNamesAndIncludeUntrained(t *testing.T)
 		t.Errorf("untrained skills should follow trained skills: %q", joined)
 	}
 }
+
+func TestConnectReviewComponentsHideUndoAfterRejection(t *testing.T) {
+	rejected := connectReviewComponents("action-1", "reject")
+	if len(rejected) != 0 {
+		t.Fatalf("rejected review components = %d, want no buttons", len(rejected))
+	}
+
+	approved := connectReviewComponents("action-2", "approve")
+	if len(approved) != 1 {
+		t.Fatalf("approved review components = %d, want one undo row", len(approved))
+	}
+	row, ok := approved[0].(discordgo.ActionsRow)
+	if !ok || len(row.Components) != 1 {
+		t.Fatalf("approved review components = %#v, want one ActionsRow with one button", approved)
+	}
+	button, ok := row.Components[0].(discordgo.Button)
+	if !ok || button.CustomID != "fm-connect-undo:action-2" || button.Label != "Отменить привязку" {
+		t.Fatalf("approved undo button = %#v", row.Components[0])
+	}
+}
+
+func TestConnectUndoResponseRemovesStaleRejectedButton(t *testing.T) {
+	message, removeComponents := connectUndoResponse("already_rejected", "")
+	if !removeComponents {
+		t.Fatal("stale rejected-card button must be removed")
+	}
+	if message != "Заявка уже отклонена. Actor отвязан, дополнительная отмена не требуется." {
+		t.Fatalf("message = %q, want safe already-rejected response", message)
+	}
+}
+
+func TestConnectUndoResponseRemovesAlreadyUndoneButton(t *testing.T) {
+	message, removeComponents := connectUndoResponse("already_undone", "")
+	if !removeComponents {
+		t.Fatal("already-undone button must be removed")
+	}
+	if message != "Эта привязка уже была отменена ранее." {
+		t.Fatalf("message = %q, want idempotent already-undone response", message)
+	}
+}
+
+func TestConnectUndoResponseConfirmsSuccessfulUndo(t *testing.T) {
+	message, removeComponents := connectUndoResponse("undone", "Тестовый персонаж")
+	if !removeComponents {
+		t.Fatal("successful undo must remove the old button")
+	}
+	if !strings.Contains(message, "Тестовый персонаж") || !strings.Contains(message, "черновик без владельца") {
+		t.Fatalf("message = %q, want character name and final state", message)
+	}
+}

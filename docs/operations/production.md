@@ -134,7 +134,7 @@ Do not paste rendered Compose configuration into public logs: it may contain int
 
 ### 4. Existing database versus fresh installation
 
-For a fresh PostgreSQL volume, Compose mounts the baseline schema, bootstrap script, and migrations 0002/0003/0004/0005 into `/docker-entrypoint-initdb.d`. PostgreSQL executes these only during first initialization.
+For a fresh PostgreSQL volume, Compose mounts the baseline schema, bootstrap script, and migrations 0002-0008 into `/docker-entrypoint-initdb.d`. PostgreSQL executes these only during first initialization.
 
 For an existing database, take a backup first, then apply the incremental migrations in order if they have not already been applied:
 
@@ -158,6 +158,21 @@ docker compose --env-file .env.prod -p foundry-marches-prod \
   -f compose.yaml -f compose.production.yaml exec -T postgres \
   psql -X -v ON_ERROR_STOP=1 -U foundry_admin -d foundry_marches \
   < docs/database/migrations/0005_runtime_privilege_hardening.sql
+
+docker compose --env-file .env.prod -p foundry-marches-prod \
+  -f compose.yaml -f compose.production.yaml exec -T postgres \
+  psql -X -v ON_ERROR_STOP=1 -U foundry_admin -d foundry_marches \
+  < docs/database/migrations/0006_character_review.sql
+
+docker compose --env-file .env.prod -p foundry-marches-prod \
+  -f compose.yaml -f compose.production.yaml exec -T postgres \
+  psql -X -v ON_ERROR_STOP=1 -U foundry_admin -d foundry_marches \
+  < docs/database/migrations/0007_character_npc_owner_history.sql
+
+docker compose --env-file .env.prod -p foundry-marches-prod \
+  -f compose.yaml -f compose.production.yaml exec -T postgres \
+  psql -X -v ON_ERROR_STOP=1 -U foundry_admin -d foundry_marches \
+  < docs/database/migrations/0008_character_self_connect_insert_grants.sql
 
 # Read-only verification of foundry_api grants and append-only audit boundary:
 docker compose --env-file .env.prod -p foundry-marches-prod \
@@ -194,7 +209,7 @@ Development runs on the developer's workstation using the local source tree and 
 
 ## Backups
 
-The deployment bundle includes `scripts/backup-postgres.sh`, `scripts/verify-backup-restore.sh` and `scripts/production-health-report.sh`. The backup script creates a PostgreSQL custom-format dump, verifies that the archive can be listed, writes and checks a SHA-256 checksum, restricts backup file permissions, and applies a configurable local retention period.
+The deployment bundle includes `scripts/backup-postgres.sh`, `scripts/verify-backup-restore.sh` and `scripts/production-health-report.sh`. The backup script explicitly targets Compose project `foundry-marches-prod` by default (override with `COMPOSE_PROJECT_NAME` only for a separately intended environment). It creates a PostgreSQL custom-format dump, verifies that the archive can be listed, writes and checks a SHA-256 checksum, restricts backup file permissions, and applies a configurable local retention period.
 
 Run manually:
 

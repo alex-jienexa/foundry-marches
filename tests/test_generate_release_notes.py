@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Проверки русскоязычного генератора заметок релиза."""
+
+import importlib.util
+import unittest
+from pathlib import Path
+
+script_path = Path(__file__).resolve().parents[1] / "scripts" / "generate-release-notes.py"
+spec = importlib.util.spec_from_file_location("generate_release_notes", script_path)
+assert spec is not None and spec.loader is not None
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+render = module.render
+
+
+class ReleaseNotesTests(unittest.TestCase):
+    def test_groups_user_visible_changes_in_russian(self):
+        notes = render(
+            "v0.2.2",
+            "v0.2.1",
+            [
+                ("abcdef012345", "feat(discord): добавить одобрение персонажей", ""),
+                ("bcdefa012345", "fix(sync): восстановить повторную обработку задач", ""),
+                ("cdefab012345", "docs(api): обновить описание endpoint", ""),
+            ],
+        )
+        self.assertIn("# Релиз v0.2.2", notes)
+        self.assertIn("## Новые возможности", notes)
+        self.assertIn("## Исправления", notes)
+        self.assertIn("добавить одобрение персонажей", notes)
+        self.assertNotIn("обновить описание endpoint", notes)
+
+    def test_breaking_footer_is_included(self):
+        notes = render(
+            "v1.0.0",
+            "v0.9.0",
+            [("abcdef012345", "fix(api): изменить формат ответа", "BREAKING CHANGE: клиенты должны обновиться.")],
+        )
+        self.assertIn("## Несовместимые изменения", notes)
+        self.assertIn("## Исправления", notes)
+
+    def test_english_user_facing_subject_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "на русском"):
+            render("v0.2.2", "v0.2.1", [("abcdef012345", "feat(api): add new endpoint", "")])
+
+    def test_english_commit_body_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Тело коммита"):
+            render("v0.2.2", "v0.2.1", [("abcdef012345", "fix(api): исправить ответ", "This is an English body.")])
+
+    def test_non_conventional_commit_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Conventional Commits"):
+            render("v0.2.2", "v0.2.1", [("abcdef012345", "обновить API", "")])
+
+
+if __name__ == "__main__":
+    unittest.main()

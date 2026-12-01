@@ -1,4 +1,4 @@
-name: Publish production images
+name: Публикация образов и подготовка релиза
 
 on:
   push:
@@ -30,13 +30,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - name: Log in to GitHub Container Registry
+      - name: Войти в GitHub Container Registry
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Generate image tags and labels
+      - name: Сформировать теги и метки образов
         id: meta
         uses: docker/metadata-action@v5
         with:
@@ -45,7 +45,7 @@ jobs:
             type=sha,prefix=sha-,format=short
             type=ref,event=tag
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
-      - name: Build and publish linux/amd64 image
+      - name: Собрать и опубликовать linux/amd64 образ
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -62,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Assemble source-free deployment bundle
+      - name: Собрать архив развёртывания без исходного кода
         run: |
           mkdir -p deployment-bundle/docs/database/migrations deployment-bundle/docker/init deployment-bundle/scripts deployment-bundle/docs/operations deployment-bundle/deploy/systemd
           cp compose.yaml compose.production.yaml .env.prod.example deployment-bundle/
@@ -82,7 +82,7 @@ jobs:
           retention-days: 90
 
   draft-release:
-    name: Create draft GitHub Release
+    name: Создать черновик GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [publish, deployment-bundle]
     runs-on: ubuntu-latest
@@ -93,51 +93,55 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Validate release tag and ensure it points to main
+      - name: Проверить SemVer и принадлежность тега ветке main
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          if ! [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Expected a stable semantic version tag (for example v0.2.1), got: $RELEASE_TAG" >&2
+          if ! [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Ожидается тег SemVer, например v0.2.2 или v0.3.0-rc.1; получено: $RELEASE_TAG" >&2
             exit 1
           fi
           git fetch origin main --no-tags
           if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "Release tag $RELEASE_TAG does not point to a commit reachable from main." >&2
+            echo "Тег $RELEASE_TAG указывает на коммит, не входящий в main." >&2
             exit 1
           fi
-      - name: Download deployment bundle
+      - name: Скачать архив развёртывания
         uses: actions/download-artifact@v4
         with:
           name: foundry-marches-deployment-bundle-${{ github.sha }}
-      - name: Create draft release with generated notes
+      - name: Сформировать русскоязычные заметки релиза
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python3 scripts/generate-release-notes.py --tag "$RELEASE_TAG" --output release-notes.md
+          cat >> release-notes.md <<EOF
+
+          ## Образы приложения
+
+          - API: ghcr.io/alex-jienexa/foundry-marches-api:$RELEASE_TAG
+          - Discord-бот: ghcr.io/alex-jienexa/foundry-marches-bot:$RELEASE_TAG
+
+          Команды для загрузки (выполнять в терминале):
+
+          docker pull ghcr.io/alex-jienexa/foundry-marches-api:$RELEASE_TAG
+          docker pull ghcr.io/alex-jienexa/foundry-marches-bot:$RELEASE_TAG
+
+          Архив развёртывания приложен к этому релизу.
+          EOF
+      - name: Создать черновик релиза
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
+          prerelease_args=()
+          if [[ "$RELEASE_TAG" == *-* ]]; then
+            prerelease_args+=(--prerelease)
+          fi
           gh release create "$RELEASE_TAG" \
             --draft \
             --verify-tag \
-            --title "$RELEASE_TAG" \
-            --generate-notes \
+            --title "Релиз $RELEASE_TAG" \
+            "${prerelease_args[@]}" \
+            --notes-file release-notes.md \
             foundry-marches-deployment-bundle.tar.gz
-
-          gh release view "$RELEASE_TAG" --json body --jq .body > release-notes.md
-          cat >> release-notes.md <<'EOF'
-
-          ## Container images
-
-          - API image: __API_IMAGE__
-          - Discord Bot image: __BOT_IMAGE__
-
-          Pull commands:
-          __API_PULL__
-          __BOT_PULL__
-          EOF
-          sed -i \
-            -e "s|__API_IMAGE__|ghcr.io/alex-jienexa/foundry-marches-api:$RELEASE_TAG|" \
-            -e "s|__BOT_IMAGE__|ghcr.io/alex-jienexa/foundry-marches-bot:$RELEASE_TAG|" \
-            -e "s|__API_PULL__|docker pull ghcr.io/alex-jienexa/foundry-marches-api:$RELEASE_TAG|" \
-            -e "s|__BOT_PULL__|docker pull ghcr.io/alex-jienexa/foundry-marches-bot:$RELEASE_TAG|" \
-            release-notes.md
-          gh release edit "$RELEASE_TAG" --notes-file release-notes.md

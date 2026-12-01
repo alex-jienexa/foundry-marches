@@ -36,6 +36,7 @@ Foundry VTT with PF2e owns the authoritative Actor sheet and all PF2e-derived ch
 - Earlier proposed XP/level/currency/ownership write flows are removed from the implementation plan.
 - External edits in Foundry are ingested through snapshots/sync and must not be overwritten by the application.
 - Item management is a separate privileged capability and must not be generalized into a generic Relay proxy.
+- Proposed ADR-0004 describes a possible additional, narrowly scoped public ChatMessage creation operation for the Discord bridge. It is not accepted by ADR-0003 and is not authorized for implementation or credential issuance until separately approved after the Relay contract and privacy model are verified.
 - Read-after-write verification, durable audit and idempotency are mandatory for the exception.
 - Legacy architecture text below this decision is historical source material and must be interpreted through this ADR.
 
