@@ -328,7 +328,7 @@ func main() {
 	if chatChannelID != "" && relayChatReadAPIKey != "" {
 		go b.runFoundryChatStream(ctx, s)
 	} else if chatChannelID != "" {
-		log.Printf("Foundry → Discord chat stream is disabled; scoped player read key is not configured")
+		log.Printf("Foundry → Discord chat stream is disabled; FOUNDRY_RELAY_CHAT_READ_API_KEY is not configured")
 	}
 	log.Printf("FoundryMarches bot connected; guild=%s", guildID)
 	var monitorDone chan struct{}
