@@ -126,8 +126,8 @@ func TestPublicFoundryChatEventRequiresExplicitPublicMetadata(t *testing.T) {
 			Name string `json:"name"`
 		}{ID: "player-1", Name: "Player"},
 		Whisper: []string{},
-		IsRoll: &falseValue,
-		Blind:  &falseValue,
+		IsRoll:  &falseValue,
+		Blind:   &falseValue,
 	}
 	b := &bot{headlessUserID: "puffy-user"}
 	if !b.isPublicFoundryChatEvent(base) {
