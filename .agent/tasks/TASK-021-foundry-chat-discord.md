@@ -1,11 +1,11 @@
 ---
 id: TASK-021
 title: Двусторонний текстовый мост Foundry Chat ↔ Discord
-status: in_progress
+status: done
 priority: medium
 assignee: unassigned
 created_at: '2026-11-29'
-updated_at: '2026-11-30'
+updated_at: '2026-12-01'
 estimate: null
 parent: null
 depends_on:
@@ -78,13 +78,13 @@ labels:
 ## Этапы реализации
 
 1. **Discord → Foundry — implementation complete:** Gateway MessageCreate listener, one-guild/channel allow-list, backend re-validation, HTML escaping, dedicated Relay POST `/chat` client, public OOC-only payload, delivery ledger keyed by Discord message ID and no automatic retry after ambiguous timeout.
-2. **Foundry → Discord — public-only GM-compatible consumer:** bot requests `publicOnly=true`, validates the flattened allowlisted payload again, rejects missing privacy markers and Puffy echoes, and retains reconnect/deduplication behavior. No dedicated Non-GM Foundry user is required.
-3. **Relay dependency — published:** Relay branch `deploy/v14-headless-scoped` includes the explicit public-only SSE mode. The Relay key must be restricted to one client and `chat:subscribe` only; no `scopedUserId` is required for `publicOnly=true`. Production must use the immutable image SHA from the successful Relay image-publish workflow.
-4. **Acceptance remains open:** the Relay build passing does not prove this application's Go CI or the end-to-end bridge. Run the main repository CI after formatting fixes, then complete manual DEV acceptance for author Puffy, Relay server-side publicOnly privacy filtering, allow-list, duplicate/reconnect/no-echo and ambiguous timeout behavior.
+2. **Foundry → Discord — implemented:** bot requests `publicOnly=true`, validates the flattened allowlisted payload again, rejects missing privacy markers and Puffy echoes, and retains reconnect/deduplication behavior. No dedicated non-GM Foundry user is required.
+3. **Relay dependency — merged and manually verified:** `deploy/v14-headless-scoped` includes the public-only SSE mode and the Foundry V14 payload compatibility fix (PR #13, merge commit `1641b88`). It accepts the observed public V14 `type=base`, `whisper=[]` event even when `blind`/`style` are omitted, continues rejecting non-empty whisper lists, and formats character authors as `[Character Name (User Name)]`. The Relay key is restricted to one client and `chat:subscribe` only; no `scopedUserId` is required for `publicOnly=true`.
+4. **Acceptance — complete 2026-12-01:** owner confirmed that the chat bridge works end to end after the Foundry V14 Relay correction. Main repository Project checks run `46616968838` passed on branch HEAD `a8e81c1`; Relay PR #13 was merged. The verification record is `docs/verification/chat-bridge-2026-12-01.md`.
 
 ## Acceptance criteria
 
-- [ ] Все обычные пользовательские текстовые сообщения из настроенного Discord-канала появляются в Foundry от имени Puffy с подписью Discord display name.
+- [x] Все обычные пользовательские текстовые сообщения из настроенного Discord-канала появляются в Foundry от имени Puffy с подписью Discord display name.
 - [ ] Сообщения из других каналов/guild, боты, webhooks и system events не отправляются в Foundry.
 - [ ] В Foundry всегда создаётся только публичное OOC сообщение с пустым whisper list; пользователь не может влиять на Foundry author/type/speaker/whisper.
 - [ ] API повторно проверяет channel/guild IDs; Relay write key доступен только backend и имеет chat:send scope для одного clientId.
@@ -100,3 +100,13 @@ labels:
 ## Примечания
 
 Relay implementation is published from `deploy/v14-headless-scoped` (commit `4e14995e183ea64c4e008469d7384a415dd2ece2`); do not refer to the older `feat/chat-send-scope` branch as the deployment source. The immutable image is `ghcr.io/alex-jienexa/foundryvtt-rest-api-relay:sha-4e14995e183ea64c4e008469d7384a415dd2ece2`. `chat:send` grants POST `/chat` only; `chat:subscribe` grants GET `/chat/subscribe` only and enforces client+user scoping. The bridge write key must be restricted to one client and available only to the backend. The SSE key must have only `chat:subscribe` and be restricted to the same client. The bot must explicitly request `publicOnly=true`; no non-GM `scopedUserId` is required for this server-side public-only mode. `FOUNDRY_RELAY_CHAT_READ_USER_ID` may contain the GM User ID. The Relay workflow passed, but the main application's CI and manual DEV privacy/author acceptance are tracked separately. Never use broad `chat:write` for the bridge.
+
+## Завершение — 2026-12-01
+
+- Владелец подтвердил работоспособность чата после исправления фактического Foundry V14 event payload в Relay.
+- Для публичного сообщения V14 допускается отсутствие сериализованных `blind=false` и `style`, если документ имеет `type=base`, `whisper=[]`, а rolls отсутствуют/пусты. Relay формирует нормализованный allowlisted payload с `blind=false` и `isRoll=false`.
+- Сообщения с непустым `whisper` по-прежнему блокируются; в проверенной последовательности это включало сообщения только ГМу, вслепую и только себе.
+- Персонажные сообщения публикуются с автором `[Имя-Персонажа (Пользователь)]`; Relay передаёт только публичный alias и не раскрывает actor/scene/token identifiers.
+- Relay PR #13 merged: `1641b88e14bb2f3ae3000e033dabb1a27c42d081`.
+- Main repository Project checks: run [46616968838](https://github.com/alex-jienexa/foundry-marches/actions/runs/46616968838), success on `a8e81c1fadd06aead9d9f7e6445aa740449e1827`.
+- Remaining product release gates (TASK-014/TASK-018 and explicit deployment approval) are separate from completion of this feature.
