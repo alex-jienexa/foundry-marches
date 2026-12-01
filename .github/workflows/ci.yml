@@ -105,6 +105,8 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0011_world_calendar_clock.sql
           bash tests/database/character_connect_race_tests.sh
       - name: Verify runtime database role and append-only audit boundary
+        env:
+          PGDATABASE: foundry_marches_migration_test
         run: psql -X -v ON_ERROR_STOP=1 -f tests/database/operations_tests.sql
       - name: Rehearse custom-format backup restore in isolated PostgreSQL 18
         if: matrix.postgres == '18'
