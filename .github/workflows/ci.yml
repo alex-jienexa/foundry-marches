@@ -67,7 +67,7 @@ jobs:
       - name: Apply baseline on empty database
         run: psql -X -v ON_ERROR_STOP=1 -f docs/database/schema.sql
       - name: Run 166 schema checks
-        run: psql -X -v ON_ERROR_STOP=1 -f tests/database/schema_tests.sql
+        run: psql -X -v ON_ERROR_STOP=1 -c "BEGIN" -f tests/database/schema_tests.sql -c "ROLLBACK"
       - name: Run 9 concurrency checks
         run: bash tests/database/schema_race_tests.sh
       - name: Apply incremental migrations on a fresh baseline
