@@ -281,16 +281,8 @@ func main() {
 	relayChatReadAPIKey := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CHAT_READ_API_KEY"))
 	relayChatReadUserID := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CHAT_READ_USER_ID"))
 	headlessUserID := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_HEADLESS_USER_ID"))
-	readConfigSet := relayChatReadAPIKey != "" || relayChatReadUserID != "" || headlessUserID != ""
-	if readConfigSet && (relayChatReadAPIKey == "" || relayChatReadUserID == "" || headlessUserID == "") {
-		log.Fatal("FOUNDRY_RELAY_CHAT_READ_API_KEY, FOUNDRY_RELAY_CHAT_READ_USER_ID and FOUNDRY_RELAY_HEADLESS_USER_ID must either all be set or all be empty")
-	}
-	// With Relay publicOnly=true, this identity is retained for configuration
-	// compatibility/observability but is not used to authorize private chat.
-	// It may therefore identify the GM user, including the same account used
-	// by the Foundry headless session.
-	if relayChatReadAPIKey != "" && (relayBaseURL == "" || relayClientID == "") {
-		log.Fatal("FOUNDRY_RELAY_BASE_URL and FOUNDRY_RELAY_CLIENT_ID are required for Foundry → Discord chat")
+	if err := validateRelayChatReadConfig(relayChatReadAPIKey, relayChatReadUserID, headlessUserID, relayBaseURL, relayClientID); err != nil {
+		log.Fatal(err)
 	}
 	campaignRoleID := strings.TrimSpace(os.Getenv("DISCORD_CAMPAIGN_ROLE_ID"))
 	foundryPublicBaseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("FOUNDRY_PUBLIC_BASE_URL")), "/")
