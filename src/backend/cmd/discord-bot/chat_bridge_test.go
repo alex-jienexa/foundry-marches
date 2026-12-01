@@ -1,12 +1,12 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"testing"
-	"context"
 	"strings"
+	"testing"
 
 	"github.com/bwmarrin/discordgo"
 )
@@ -75,7 +75,6 @@ func TestHandleChatMessageIgnoresEmptyAndUnconfiguredMessages(t *testing.T) {
 	}
 }
 
-
 func TestConsumeFoundryChatStreamRequestsRelayPublicOnlyMode(t *testing.T) {
 	requests := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -123,12 +122,12 @@ func TestPublicFoundryChatEventRequiresExplicitPublicMetadata(t *testing.T) {
 	base := foundryChatEvent{
 		ID: "message-1", Type: "base", Content: "Hello",
 		Author: struct {
-			ID string `json:"id"`
+			ID   string `json:"id"`
 			Name string `json:"name"`
 		}{ID: "player-1", Name: "Player"},
 		Whisper: []string{},
 		IsRoll: &falseValue,
-		Blind: &falseValue,
+		Blind:  &falseValue,
 	}
 	b := &bot{headlessUserID: "puffy-user"}
 	if !b.isPublicFoundryChatEvent(base) {
@@ -136,7 +135,7 @@ func TestPublicFoundryChatEventRequiresExplicitPublicMetadata(t *testing.T) {
 	}
 
 	tests := []struct {
-		name string
+		name   string
 		mutate func(*foundryChatEvent)
 	}{
 		{name: "missing whisper", mutate: func(m *foundryChatEvent) { m.Whisper = nil }},
@@ -162,20 +161,19 @@ func TestPublicFoundryChatEventRequiresExplicitPublicMetadata(t *testing.T) {
 	}
 }
 
-
 func TestValidateRelayChatReadConfigAllowsGMIdentity(t *testing.T) {
 	tests := []struct {
-		name string
+		name                                                        string
 		apiKey, userID, headlessUserID, relayBaseURL, relayClientID string
-		wantErr bool
+		wantErr                                                     bool
 	}{
 		{
-			name: "GM reader distinct from headless",
+			name:   "GM reader distinct from headless",
 			apiKey: "read-key", userID: "gm-user", headlessUserID: "puffy-user",
 			relayBaseURL: "https://relay.example.test", relayClientID: "client-1",
 		},
 		{
-			name: "GM reader may equal headless session user",
+			name:   "GM reader may equal headless session user",
 			apiKey: "read-key", userID: "gm-user", headlessUserID: "gm-user",
 			relayBaseURL: "https://relay.example.test", relayClientID: "client-1",
 		},
@@ -183,11 +181,11 @@ func TestValidateRelayChatReadConfigAllowsGMIdentity(t *testing.T) {
 			name: "all reader settings omitted",
 		},
 		{
-			name: "partial reader settings rejected",
+			name:   "partial reader settings rejected",
 			apiKey: "read-key", userID: "gm-user", wantErr: true,
 		},
 		{
-			name: "missing Relay client rejected",
+			name:   "missing Relay client rejected",
 			apiKey: "read-key", userID: "gm-user", headlessUserID: "puffy-user",
 			relayBaseURL: "https://relay.example.test", wantErr: true,
 		},
