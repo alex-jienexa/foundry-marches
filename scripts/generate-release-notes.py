@@ -33,6 +33,17 @@ def git(*args: str) -> str:
     ).stdout.strip()
 
 
+def git_raw(*args: str) -> str:
+    """Return Git output without stripping control characters used as delimiters."""
+    return subprocess.run(
+        ["git", *args],
+        check=True,
+        text=True,
+        encoding="utf-8",
+        stdout=subprocess.PIPE,
+    ).stdout
+
+
 def previous_tag(tag: str) -> str | None:
     try:
         return git("describe", "--tags", "--abbrev=0", f"{tag}^")
@@ -40,19 +51,30 @@ def previous_tag(tag: str) -> str | None:
         return None
 
 
-def collect_commits(tag: str, previous: str | None) -> list[tuple[str, str, str]]:
-    revision = f"{previous}..{tag}" if previous else tag
-    raw = git("log", "--no-merges", f"--format=%H%x1f%s%x1f%b%x00", revision)
+def parse_commit_records(raw: str) -> list[tuple[str, str, str]]:
+    """Parse NUL-delimited Git records while preserving empty commit bodies."""
     commits = []
     for record in raw.split("\x00"):
-        record = record.strip()
+        # --format appends a newline after each record. Do not use str.strip():
+        # it also removes the unit-separator delimiter when the body is empty.
+        record = record.strip("\r\n")
         if not record:
             continue
         parts = record.split("\x1f", 2)
         if len(parts) != 3:
-            raise ValueError("Не удалось разобрать сообщение одного из коммитов")
+            sha = parts[0][:12] if parts else "<unknown>"
+            raise ValueError(
+                f"Не удалось разобрать сообщение коммита {sha}: "
+                f"ожидались SHA, тема и тело, получено полей: {len(parts)}"
+            )
         commits.append((parts[0], parts[1], parts[2]))
     return commits
+
+
+def collect_commits(tag: str, previous: str | None) -> list[tuple[str, str, str]]:
+    revision = f"{previous}..{tag}" if previous else tag
+    raw = git_raw("log", "--no-merges", "--format=%H%x1f%s%x1f%b%x00", revision)
+    return parse_commit_records(raw)
 
 
 def render(tag: str, previous: str | None, commits: list[tuple[str, str, str]]) -> str:
