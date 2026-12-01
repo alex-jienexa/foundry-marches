@@ -1,5 +1,7 @@
 # Проверка импорта — 2026-11-17
 
+> Актуальная итоговая приёмка Foundry Chat ↔ Discord (2026-12-01): [отчёт](verification/chat-bridge-2026-12-01.md). Project checks run [46616968838](https://github.com/alex-jienexa/foundry-marches/actions/runs/46616968838) — SUCCESS.
+
 ## Что не проверено / не реализовано
 
 Нет кода Go/SolidJS/бота, runtime Compose, goose-миграций и действующего OpenAPI. Не запускались production, live Foundry/PF2e/relay/WebDAV/Codex/Discord и remote GitHub Actions. Версии/тарифы/ссылки внешних интеграций из исходного плана отдельно не переисследовались. Отсутствующее ТЗ v1.0 не восстановлено. Положительные результаты ниже относятся к **переносу артефактов и baseline SQL**, не к готовому приложению.
