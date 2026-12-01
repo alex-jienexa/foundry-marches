@@ -123,6 +123,10 @@ func (b *bot) consumeFoundryChatStream(ctx context.Context, session *discordgo.S
 	query := baseURL.Query()
 	query.Set("clientId", b.relayClientID)
 	query.Set("userId", b.relayChatReadUserID)
+	// The Relay enforces a server-side public-text allowlist before it writes
+	// any event to this stream. This permits a GM identity without exposing
+	// whispers, blind messages, rolls, updates or rich content.
+	query.Set("publicOnly", "true")
 	baseURL.RawQuery = query.Encode()
 
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL.String(), nil)
@@ -220,14 +224,15 @@ func (b *bot) forwardFoundryChatEvent(session *discordgo.Session, raw []byte, se
 	}
 }
 
-// The Relay key must be bound to a non-GM Foundry user. That source-side
-// permission filter is the primary privacy boundary; these checks are defense-in-depth.
+// Relay publicOnly=true is the primary privacy boundary: it rejects private,
+// blind, roll, non-OOC and rich-content events before SSE delivery. These
+// client-side checks are defense-in-depth and fail closed on missing metadata.
 func (b *bot) isPublicFoundryChatEvent(message foundryChatEvent) bool {
 	return message.ID != "" &&
 		message.Type == "base" &&
 		message.IsRoll != nil && !*message.IsRoll &&
 		message.Whisper != nil && len(message.Whisper) == 0 &&
-		(message.Blind == nil || !*message.Blind) &&
+		message.Blind != nil && !*message.Blind &&
 		message.Author.ID != "" && message.Author.ID != b.headlessUserID
 }
 
