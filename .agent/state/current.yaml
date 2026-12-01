@@ -6,7 +6,7 @@ current_focus: TASK-014 Production recovery proof, TASK-003/004 hardening and re
 active_task: TASK-003+TASK-004+TASK-014
 active_branch: feat/v0.3
 last_checkpoint: '2026-12-01: TASK-021 Foundry ↔ Discord bridge accepted by owner; Foundry V14 public/private payload behavior and character author formatting verified; Relay PR #13 merged and image published; main-app Project checks passed on a8e81c1; release draft prepared, version/merge/deployment remain pending'
-last_verified_commit: 37fa963f5dbe94d1feb008e35e1f9ea33db2aa32
+last_verified_commit: a8e81c1fadd06aead9d9f7e6445aa740449e1827
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
