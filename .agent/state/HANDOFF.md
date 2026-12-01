@@ -209,3 +209,14 @@ Pending human/host verification:
 - Реализация использует существующий доменный пакет `internal/calendar`; не читает и не меняет игровые часы, не хранит события и не продвигает игровое время.
 - Добавлены unit tests преобразования и защита маршрута service-token middleware; документация контракта обновлена в `docs/development/north-calendar-design.md`.
 - Полный backend/CI прогон должен подтвердить GitHub Actions после коммита. PostgreSQL migration, world ownership, persisted clock/events и GM management остаются следующими вертикальными шагами.
+
+
+## TASK-022 — PostgreSQL календарь и GM game clock — в работе
+
+- Добавлена forward-only migration 0011_world_calendar_clock.sql: game_worlds, world ownership календарей, world-scoped game_clock, особые дни, исторические отметки, сезоны/родительные формы месяцев и расширенный anchor.
+- Seed Северного календаря сохраняет дату 3 Снеготая 2389 (absolute day 871712), 12 месяцев, 5 intercalary days и 7 historical markers с точностью year/month.
+- GM endpoint POST /api/internal/discord/calendar/clock/set требует calendar.manage, expected_current_day, absolute_day, reason; обновление с блокировкой строки, audit и append-only history атомарно. Устаревший expected day → HTTP 409.
+- POST /api/internal/discord/calendar/state возвращает persisted primary-world clock. Часы принудительно manual: mode=manual, time_ratio=0, last_auto_tick=NULL; DB trigger запрещает clock write без transaction-local authorization context.
+- В Compose bootstrap и CI добавляется migration 0011; SQL tests покрывают seed/RBAC/guard/history; race test проверяет два конкурентных GM set.
+- Статус до завершения CI: не считать PostgreSQL 15/16/18 и backend checks пройденными. Ручная DEV guild проверка ещё не выполнена. Production не изменять.
+- Следующий шаг после CI: проверить ошибки/исправить миграцию; затем проверить API authorization на реальном PostgreSQL, обновить task/state и провести DEV acceptance.

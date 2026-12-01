@@ -1,12 +1,12 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-12-01T17:20:00+03:00'
-current_focus: TASK-014 Production recovery proof, TASK-003/004 hardening and release readiness
-active_task: TASK-003+TASK-004+TASK-014
+updated_at: '2026-12-02T00:00:00+03:00'
+current_focus: PostgreSQL calendar integration and GM-controlled manual game clock
+active_task: TASK-022
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-01: TASK-021 accepted and documented; Relay PR #13 merged and immutable image published; final documentation/state commit 0c416fc passed main-app Project checks run 46663864543 (all jobs); chat release draft prepared, version/merge/deployment remain pending'
-last_verified_commit: 0c416fc6c2afdc8706d87192f6998d3a8b0ff526
+last_checkpoint: '2026-12-02: TASK-022 started — PostgreSQL world/calendar ownership, North calendar seed, manual GM clock API and concurrency guards; CI/DEV verification pending'
+last_verified_commit: 6d024fadcdf7a831f8a920d94139e47126cb0caf
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
@@ -22,6 +22,7 @@ open_blockers:
 - Foundry → Discord uses a client-bound chat:subscribe key and explicit publicOnly=true; a dedicated non-GM Foundry user/scopedUserId is not required
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
+- Завершить TASK-022: проверить migration 0011, PostgreSQL 15/16/18, race tests и backend; затем провести DEV guild acceptance; Production не менять
 - Продолжить DEV acceptance запретов character-connect при активных signup/expedition и полного sync outage/recovery matrix
 - Проверить migration 0009 на существующей DEV БД после резервной копии; Production не менять до отдельного одобрения релиза
 - Review migration 0006 upgrade path on existing disposable database; do not apply it to Production before the v0.2.2 deployment is approved
@@ -39,6 +40,7 @@ next_actions:
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - Implement TASK-019 GM-only Foundry Item add/remove only after separate security review
 recent_changes:
+- TASK-022 in progress: PostgreSQL model for game worlds/calendar versions/intercalary days/history and GM manual clock set API; DB-backed state, optimistic concurrency, append-only history/audit and migration tests being added
 - TASK-021: усилено Discord Markdown escaping для Foundry → Discord, добавлен unit test; обновлена Relay deployment ссылка и документировано отсутствие SSE replay после offline. Backend job passed на 37fa963f; полный Project checks на актуальном HEAD ещё queued.
 - Main repository Project checks run 46498255785 passed on commit e8f95baf after gofmt-only fixes: backend formatting/tests/vet, Compose, documentation, operations and PostgreSQL 15/16/18 checks passed
 - Relay branch deploy/v14-headless-scoped published immutable image sha-4e14995e183ea64c4e008469d7384a415dd2ece2; workflow 46495391283 passed Go tests and Docker publish; includes chat:send, chat:subscribe, client/user scoped SSE and serialized Chrome startup

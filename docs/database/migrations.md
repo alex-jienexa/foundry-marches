@@ -15,6 +15,7 @@
    - `0005_runtime_privilege_hardening.sql` removes legacy table-level DML grants from `foundry_api`, restores only the column-level Actor/snapshot/inventory sync and link writes required by the current code, and keeps `audit_log` append-only.
    - `0008_character_self_connect_insert_grants.sql` добавляет INSERT права в таблицу персонажей.
    - `0009_character_connect_undo_transition.sql` разрешает `active → draft` только в транзакции GM undo с выделенным transaction-local контекстом; общий автомат переходов не расширяется.\n   - `0010_discord_chat_bridge.sql` создаёт at-most-once журнал Discord message IDs без хранения тел сообщений и выдаёт `foundry_api` только SELECT/INSERT/UPDATE на эту таблицу.
+   - `0011_world_calendar_clock.sql` добавляет сущность игрового мира, привязывает календарь и игровые часы к миру, создаёт особые дни и исторические отметки Северного календаря, переводит часы на ручное управление и добавляет GM-only CAS endpoint. История изменения дня записывается DB trigger в append-only `game_clock_history`.
 7. Применение при старте (как в исходном плане) — одним контролируемым migrator/lock, не одновременно API и worker. Runtime-команды не должны получать повышенные права.
 8. Перед production: резервная копия и проверенное восстановление; для необратимого изменения — согласованный план восстановления, а не фиктивный откат DROP.
 

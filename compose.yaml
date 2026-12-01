@@ -27,6 +27,7 @@ services:
       - ./docs/database/migrations/0008_character_self_connect_insert_grants.sql:/docker-entrypoint-initdb.d/36-0008-character-self-connect-insert-grants.sql:ro
       - ./docs/database/migrations/0009_character_connect_undo_transition.sql:/docker-entrypoint-initdb.d/37-0009-character-connect-undo-transition.sql:ro
       - ./docs/database/migrations/0010_discord_chat_bridge.sql:/docker-entrypoint-initdb.d/38-0010-discord-chat-bridge.sql:ro
+      - ./docs/database/migrations/0011_world_calendar_clock.sql:/docker-entrypoint-initdb.d/39-0011-world-calendar-clock.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U foundry_admin -d foundry_marches"]
       interval: 5s

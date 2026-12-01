@@ -1,0 +1,93 @@
+---
+id: TASK-022
+title: Добавить хранение Северного календаря и GM-контроль игровых часов
+status: in_progress
+priority: high
+assignee: unassigned
+created_at: 2026-12-02
+updated_at: 2026-12-02
+estimate: null
+parent: null
+depends_on:
+  - TASK-003
+requirement_ids: []
+files_owned:
+  - docs/database/migrations/0011_world_calendar_clock.sql
+  - src/backend/internal/discordapi/calendar_clock.go
+  - tests/database/calendar_tests.sql
+  - tests/database/calendar_clock_race_tests.sh
+labels:
+  - calendar
+  - database
+  - discord-api
+---
+
+# Добавить хранение Северного календаря и GM-контроль игровых часов
+
+## Objective
+
+Перенести текущее игровое время из статической логики в PostgreSQL, связать календарь с самостоятельным игровым миром и разрешить мастеру вручную устанавливать игровой день через защищённый внутренний Discord API.
+
+## Context
+
+- Foundry world — только интеграционный endpoint, не игровой мир.
+- Северный календарь имеет 365 дней в году, 12 месяцев и 5 особых дней; текущая дата — 3 Снеготая 2389 года (absolute day 871712).
+- Игровое время не синхронизируется с реальным временем и не продвигается автоматически после приключений.
+- calendar.manage уже есть в permissions baseline, но GM role grant ранее отсутствовал.
+- Discord API использует bot service token и Discord identity; browser sessions/OAuth не входят в задачу.
+- Полный этап календаря TASK-009 зависит от TASK-008. Эта вертикальная инфраструктурная задача не закрывает TASK-009 и не отменяет её зависимость.
+
+## Scope
+
+### Included
+- Отдельная сущность game_worlds; calendar ownership и clock world-scoped.
+- Forward-only migration 0011 и North calendar seed, включая месяцы, сезоны, особые дни и historical markers с точностью year/month.
+- Manual-only game clock, GM permission calendar.manage, append-only clock history и audit.
+- Внутренние Discord API endpoints для чтения текущего состояния и GM установки абсолютного игрового дня с optimistic concurrency.
+- PostgreSQL functional/race tests, Compose bootstrap, CI и документация.
+
+### Excluded
+- Web API, OAuth2, browser sessions и public visibility endpoints.
+- Автоматическое продвижение игрового времени и часы внутри суток: доменная спецификация задаёт только игровые дни.
+- GM CRUD календарных событий, arbitrary DB-driven calendar engine и интеграция с adventures.
+- Изменения Foundry Actor или Relay.
+
+## Plan
+
+1. Сохранить legacy game clock и календарные данные при переводе singleton clock на world-scoped row.
+2. Seed Северного календаря и первичную дату.
+3. Ввести DB guard для ручных clock changes и history trigger.
+4. Реализовать state/set endpoints в существующем Discord API.
+5. Добавить SQL и Go tests, CI/Compose migration path и документацию.
+
+## Acceptance criteria
+
+- [ ] Migration 0011 повторно применима и проходит PostgreSQL 15, 16 и 18.
+- [ ] Северный мир и календарь seeded с current day 871712, 12 месяцами, 5 особыми днями и 7 historical markers.
+- [ ] GM получает calendar.manage, player не получает.
+- [ ] State endpoint читает игровой день из PostgreSQL.
+- [ ] Только GM-authorized clock set меняет день; старый expected day возвращает HTTP 409.
+- [ ] Clock update, append-only history и audit атомарны.
+- [ ] Автоматический режим времени запрещён на уровне БД.
+- [ ] PostgreSQL concurrency tests и Go tests проходят; DEV guild acceptance выполнена.
+- [ ] Production не затрагивается.
+
+## Verification
+
+- psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0011_world_calendar_clock.sql
+- psql -X -v ON_ERROR_STOP=1 -f tests/database/calendar_tests.sql
+- bash tests/database/calendar_clock_race_tests.sh
+- cd src/backend && go test ./... && go vet ./...
+- Full GitHub Actions matrix PostgreSQL 15/16/18 and backend.
+- Manual DEV guild checks: registered player can read state but cannot set clock; GM can set forward/backward day; stale expected day rejected.
+
+## Risks and rollback
+
+- Migration is forward-only. Apply only after a fresh verified backup in DEV first; do not apply to Production without explicit release approval.
+- Existing calendar rows are attached to the primary game world. Existing game clock day is preserved; if no clock exists, the North seed initializes 871712.
+- Calendar version sealing remains permanent after the clock reaches its effective day; future calendar changes require a new version.
+- API currently formats only the seeded North calendar; arbitrary DB-driven calendar rules remain future work.
+
+## Progress log
+
+- 2026-12-02 — Создана вертикальная задача по PostgreSQL persistence и GM clock API.

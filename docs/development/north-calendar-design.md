@@ -1,6 +1,6 @@
 # Северный календарь — спецификация и план реализации
 
-Статус: требования владельца согласованы. Доменная арифметика реализована в Go; добавлен первый read-only endpoint внутреннего Discord API для преобразования дат. Хранение календаря, игровые часы и события остаются следующими шагами.
+Статус: требования владельца согласованы. Доменная арифметика реализована в Go; добавлены PostgreSQL-модель игрового мира и Северного календаря, persisted game clock и GM-only endpoint ручного изменения игрового дня. Полноценный DB-driven calendar engine для произвольных календарей и API событий остаются следующими шагами.
 
 ## Владение и архитектура
 
@@ -76,11 +76,13 @@
 Первый read-only endpoint реализован в `src/backend/internal/discordapi`:
 
 - `POST /api/internal/discord/calendar/convert` — преобразует абсолютный игровой день в структурированную дату либо дату в абсолютный день.
+- `POST /api/internal/discord/calendar/state` — возвращает primary game world, календарь, активную версию, текущий absolute day и форматированную дату из PostgreSQL.
+- `POST /api/internal/discord/calendar/clock/set` — GM-only ручная установка игрового дня; обязательны `expected_current_day`, `absolute_day` и `reason`. Устаревшее ожидаемое значение возвращает HTTP 409.
 - Endpoint принимает стандартный Discord identity payload (`guild_id`, `discord_user_id`, `discord_role_ids`) и защищён отдельным `DISCORD_BOT_API_TOKEN` на границе bot-to-backend.
 - Backend проверяет настроенный guild и активную зарегистрированную Discord-учётную запись; Discord-команда не является границей безопасности.
 - `absolute_day` передаётся десятичной строкой. Для обратного преобразования передаётся объект `date` с `year`, `month`, `day` и необязательным `special_day`.
 - Ответ содержит абсолютный день строкой, русское форматирование, сезон, месяц/особый день и день недели (для особого дня — `null`).
-- Endpoint использует доменный пакет Северного календаря; он не читает и не изменяет `game_clock`, не создаёт события и не продвигает игровое время.
+- Endpoint преобразования использует доменный пакет Северного календаря. State endpoint читает persisted clock из PostgreSQL. Clock set атомарно блокирует строку мира, сравнивает ожидаемый день, изменяет `current_day`, пишет append-only history через DB trigger и audit log в одной транзакции. Автоматическое продвижение выключено на уровне DB constraint; Foundry Actor и Relay не затрагиваются.
 
 Пример запроса:
 
@@ -134,16 +136,12 @@
 
 ## Следующие действия
 
-1. Добавить независимую сущность игровых миров. Не использовать foundry_worlds как её замену.
-2. Перевести calendar ownership и game_clock на модель «мир → календарь → часы мира» с сохранением существующих DB-инвариантов.
-3. Добавить отдельную таблицу особых дней между месяцами и таблицу исторических отметок с точностью year/month/day.
-4. Создать forward-only миграцию 0011, согласовать её с baseline schema.sql, fresh-install Compose и DB tests.
-5. Seed календаря Северного мира и текущей даты 3 Снеготая 2389 года; исторические события с месячной точностью не округлять до дня.
-6. Реализовать PostgreSQL repository и read-only calendar service; изменения игровых часов — отдельная GM-authorized операция с audit/history.
-7. Подключить внутренние API routes и OpenAPI DTO. Публичные маршруты включать только после готовности CanSee и web auth.
-8. Связать приключения, хронику и calendar events через world_id и absolute day, не смешивая игровые даты с реальными timestamps.
-9. Добавить PostgreSQL functional/race tests, Go unit/property tests и HTTP authorization/contract tests.
+1. Обобщить Go calendar service на чтение правил конкретной `calendar_version` из PostgreSQL, чтобы поддержать несколько типов календарей без статической привязки к Северному.
+2. Добавить GM CRUD для calendar events и чтение событий по диапазону дней; сохранять visibility и calendar ownership.
+3. После реализации TASK-004/TASK-005 связать adventures, chronicles и events через игровой мир и absolute day, не смешивая игровые даты с реальными timestamps.
+4. Добавить API-level PostgreSQL integration tests с реальной Discord identity/RBAC и end-to-end проверку в DEV guild.
+5. Публичные Web API включать только после готовности CanSee и web auth.
 
 ## Ограничения текущей поставки
 
-Сейчас реализованы доменная арифметика Go и один read-only endpoint внутреннего Discord API для преобразования дат. SQL ownership игровых миров, миграция, seed, repository, игровые часы, события, управление календарём, публичная авторизация и UI ещё не реализованы. Этот документ не объявляет их готовыми.
+Сейчас реализованы доменная арифметика Северного календаря, внутренние Discord endpoints преобразования/state/GM clock set, SQL ownership игрового мира, seed календаря, особых дней и исторических отметок, ручные часы с optimistic concurrency, append-only history и audit. Произвольный DB-driven calendar engine, CRUD событий, интеграция с adventures, публичная авторизация и UI ещё не реализованы. Этот документ не объявляет их готовыми.
