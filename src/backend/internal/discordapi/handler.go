@@ -42,6 +42,7 @@ const (
 	CharacterLifecyclePath = "/api/internal/discord/characters/lifecycle"
 	HelpStatusPath         = "/api/internal/discord/help-status"
 	FoundrySyncPath        = "/api/internal/discord/foundry-sync"
+	CalendarConvertPath    = "/api/internal/discord/calendar/convert"
 )
 
 type Handler struct {
@@ -133,6 +134,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.syncFoundryWorld(w, r)
 	case ChatMessagePath:
 		h.forwardDiscordChatMessage(w, r)
+	case CalendarConvertPath:
+		h.convertCalendarDate(w, r)
 	default:
 		http.NotFound(w, r)
 	}
