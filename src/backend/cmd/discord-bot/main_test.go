@@ -875,3 +875,33 @@ func TestCommandOptionsReadCampaignAndCalendarManagementFields(t *testing.T) {
 		t.Fatalf("management command options = %#v", got)
 	}
 }
+
+
+func TestCommandOptionsReadIntegerValue(t *testing.T) {
+	options := []*discordgo.ApplicationCommandInteractionDataOption{
+		{Name: "seats", Type: discordgo.ApplicationCommandOptionInteger, Value: int64(4)},
+	}
+	if got := commandOptions(options)["seats"]; got != "4" {
+		t.Fatalf("integer option = %q, want 4", got)
+	}
+}
+
+func TestAdventureCommandsAreRegistered(t *testing.T) {
+	want := map[string]bool{
+		"adventures": false, "adventure-apply": false, "adventure-mine": false,
+		"adventure-withdraw": false, "adventure-offer": false, "adventure-create": false,
+		"adventure-manage": false, "adventure-reserve": false,
+	}
+	for _, command := range adventureCommands() {
+		if _, ok := want[command.Name]; !ok {
+			t.Errorf("unexpected adventure command %q", command.Name)
+			continue
+		}
+		want[command.Name] = true
+	}
+	for name, registered := range want {
+		if !registered {
+			t.Errorf("adventure command %q is missing", name)
+		}
+	}
+}

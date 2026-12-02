@@ -93,6 +93,8 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0015_campaign_creation_world_lookup.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0016_adventure_lifecycle.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0017_adventure_signup_queue.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0018_adventure_discord_outbox.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0018_adventure_discord_outbox.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/calendar_tests.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/campaign_tests.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/campaign_calendar_management_tests.sql

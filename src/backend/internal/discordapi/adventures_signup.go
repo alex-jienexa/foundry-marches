@@ -202,11 +202,16 @@ SELECT create_adventure_signup($1,$2)::text
 		writeError(w, http.StatusConflict, "не удалось подать заявку: проверьте регистрацию, персонажа и ограничения группы")
 		return
 	}
+	var state string
+	if err := tx.QueryRowContext(r.Context(), "SELECT state FROM adventure_signups WHERE id=$1", signupID).Scan(&state); err != nil {
+		writeError(w, http.StatusInternalServerError, "не удалось определить состояние заявки")
+		return
+	}
 	if err := tx.Commit(); err != nil {
 		writeError(w, http.StatusInternalServerError, "не удалось сохранить заявку")
 		return
 	}
-	writeJSON(w, http.StatusCreated, map[string]string{"status": "queued_or_offered", "signup_id": signupID})
+	writeJSON(w, http.StatusCreated, map[string]string{"status": state, "signup_id": signupID})
 }
 
 func (h *Handler) withdrawAdventureSignup(w http.ResponseWriter, r *http.Request, userID string, req adventureSignupRequest) {

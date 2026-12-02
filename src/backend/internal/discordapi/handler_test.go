@@ -266,3 +266,26 @@ func TestCharacterConnectionLockOrder(t *testing.T) {
 		t.Fatalf("reviewCharacterConnect must lock Character before Foundry Actor (character=%d actor=%d)", characterLock, actorLock)
 	}
 }
+
+
+func TestAdventureOutboxRequestDecoding(t *testing.T) {
+	t.Run("claim", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, AdventureOutboxClaimPath, strings.NewReader("{\"limit\":250}"))
+		rec := httptest.NewRecorder()
+		var decoded adventureOutboxClaimRequest
+		if !decodeRequest(rec, req, &decoded) || decoded.Limit != 250 {
+			t.Fatalf("claim request decode failed: status=%d body=%s decoded=%+v", rec.Code, rec.Body.String(), decoded)
+		}
+	})
+	t.Run("acknowledgement", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, AdventureOutboxAckPath, strings.NewReader("{\"event_id\":42,\"lease_token\":\"00000000-0000-4000-8000-000000000001\",\"delivered\":false,\"error\":\"DM закрыты\"}"))
+		rec := httptest.NewRecorder()
+		var decoded adventureOutboxAckRequest
+		if !decodeRequest(rec, req, &decoded) {
+			t.Fatalf("ack request decode failed: %s", rec.Body.String())
+		}
+		if decoded.EventID != 42 || decoded.LeaseToken != "00000000-0000-4000-8000-000000000001" || decoded.Delivered || decoded.Error != "DM закрыты" {
+			t.Fatalf("decoded acknowledgement = %+v", decoded)
+		}
+	})
+}

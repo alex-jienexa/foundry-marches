@@ -293,3 +293,43 @@ The Relay SSE stream is live rather than a durable queue: reconnect restores the
 This design does not require a dedicated Non-GM Foundry user or a permanently active second Foundry session. The Relay's server-side public-only allowlist is the primary privacy boundary; the bot applies a second fail-closed validation layer. Owner-confirmed manual acceptance on 2026-12-01 verified the working chat flow and the public/private Foundry V14 message variants. For any new environment, repeat the deployment-specific checks after applying migration 0010 and configuring the two separate Relay keys.
 
 Dice-roll rendering/execution, Item/spell cards, attachments and message edit/delete synchronization are not part of this first text-only scope.
+
+
+## Приключения (TASK-005)
+
+После применения миграций 0016–0018 бот регистрирует следующие guild slash-команды:
+
+| Команда | Назначение |
+|---|---|
+| `/adventures` | Опубликованные приключения активной кампании; показывает UUID и занятость мест |
+| `/adventure-apply` | Заявка с UUID приключения и UUID персонажа из `/my-characters` |
+| `/adventure-mine` | Собственные активные заявки, состояние, срок предложения и UUID заявки |
+| `/adventure-withdraw` | Отзыв только собственной заявки |
+| `/adventure-offer` | Принять или отклонить только собственное действующее предложение |
+| `/adventure-create` | Создать черновик (GM); опциональные дата/длительность и world slug |
+| `/adventure-manage` | Переход lifecycle, перенос, отмена готовности или полная отмена (GM) |
+| `/adventure-reserve` | Предварительно закрепить персонажа (GM); UUID персонажа доступен в `/characters` |
+
+Все ответы slash-команд ephemeral. Игроки получают личное DM только при появлении предложения места; действие выполняется slash-командой на сервере. Backend повторно проверяет Discord identity, guild allow-list, регистрацию, RBAC и принадлежность заявки пользователю. Discord role IDs берутся только из authenticated Gateway interaction.
+
+Для доставки бот использует защищённые service-token endpoints `/api/internal/discord/adventure/outbox/claim` и `/ack`. Миграция 0018 добавляет lease и retry metadata к event_outbox; миграция не меняет baseline `docs/database/schema.sql`. Уведомления доставляются по принципу at-least-once: если Discord принял DM, но процесс завершился до ACK, после окончания аренды возможно повторное сообщение.
+
+
+## Приключения (TASK-005)
+
+Перед включением интеграции в DEV сделай штатную резервную копию и примени forward-only миграции 0016_adventure_lifecycle.sql, 0017_adventure_signup_queue.sql и 0018_adventure_discord_outbox.sql строго по порядку из DEV Compose-контекста. Используй текущую DEV PostgreSQL БД и роль foundry_admin; не запускай эти миграции в Production. После применения перезапусти DEV API и Discord-бота. Дополнительные env-переменные для adventure DM не нужны: бот использует существующий DISCORD_BOT_API_TOKEN и Discord DM API.\n\nПосле применения миграций 0016–0018 бот регистрирует guild slash-команды:
+
+| Команда | Назначение |
+|---|---|
+| `/adventures` | Опубликованные приключения активной кампании; UUID, расписание и занятость мест |
+| `/adventure-apply` | Заявка с UUID приключения и UUID персонажа из `/my-characters` |
+| `/adventure-mine` | Собственные активные заявки, состояние, срок предложения и UUID заявки |
+| `/adventure-withdraw` | Отзыв только собственной заявки |
+| `/adventure-offer` | Принять или отклонить только собственное действующее предложение |
+| `/adventure-create` | Создать черновик (GM); опциональные дата/длительность и world slug |
+| `/adventure-manage` | Переход lifecycle, перенос, отмена готовности или полная отмена (GM) |
+| `/adventure-reserve` | Предварительно закрепить персонажа (GM); UUID персонажа доступен в `/characters` |
+
+Все ответы slash-команд ephemeral. Игрок получает личное DM только при появлении предложения места; решение выполняется slash-командой на сервере. Backend повторно проверяет Discord identity, guild allow-list, регистрацию, RBAC и принадлежность заявки пользователю. Discord role IDs поступают только из authenticated Gateway interaction.
+
+Для доставки бот использует защищённые service-token endpoints `/api/internal/discord/adventure/outbox/claim` и `/ack`. Миграция 0018 добавляет lease и retry metadata к event_outbox; baseline `docs/database/schema.sql` не меняется. Доставка имеет семантику at-least-once: если Discord принял DM, но процесс завершился до ACK, после окончания аренды возможно повторное сообщение.

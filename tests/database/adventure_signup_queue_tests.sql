@@ -17,10 +17,24 @@ DECLARE
   world uuid;
   state text;
   expires timestamptz;
+  notification record;
 BEGIN
   INSERT INTO users(id,display_name) VALUES
     (u1,'signup-queue-1'),(u2,'signup-queue-2'),(u3,'signup-queue-3')
   ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO discord_accounts(user_id,discord_id,username) VALUES
+    (u1,'discord-queue-1','signup-queue-1'),
+    (u2,'discord-queue-2','signup-queue-2'),
+    (u3,'discord-queue-3','signup-queue-3')
+  ON CONFLICT (user_id) DO UPDATE SET discord_id=EXCLUDED.discord_id, in_guild=true;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM role_permissions rp JOIN roles r ON r.id=rp.role_id
+    WHERE r.key='player' AND rp.permission_key='adventures.signup'
+  ) THEN
+    RAISE EXCEPTION 'player role is missing adventures.signup permission';
+  END IF;
 
   PERFORM set_config('app.user_id',u1::text,true);
   PERFORM set_config('app.reason','Подготовка теста очереди',true);
@@ -70,6 +84,12 @@ BEGIN
   END IF;
 
   PERFORM set_config('app.user_id',u2::text,true);
+  BEGIN
+    PERFORM create_adventure_signup(a,c1);
+    RAISE EXCEPTION 'a player must not submit another user character';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
   s2 := create_adventure_signup(a,c2);
   SELECT s.state INTO state FROM adventure_signups s WHERE s.id=s2;
   IF state <> 'queued' THEN
@@ -84,6 +104,14 @@ BEGIN
     RAISE EXCEPTION 'withdrawal did not promote the next queued signup';
   END IF;
 
+  PERFORM set_config('app.user_id',u3::text,true);
+  BEGIN
+    PERFORM decide_adventure_signup_offer(s2,'decline');
+    RAISE EXCEPTION 'a player must not decide another user offer';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
   PERFORM set_config('app.user_id',u2::text,true);
   state := decide_adventure_signup_offer(s2,'accept');
   IF state <> 'confirmed' THEN RAISE EXCEPTION 'offer acceptance did not confirm signup'; END IF;
@@ -97,6 +125,18 @@ BEGIN
   PERFORM withdraw_adventure_signup(s2,'Тест тайм-аута');
   SELECT s.state INTO state FROM adventure_signups s WHERE id=s3;
   IF state <> 'offered' THEN RAISE EXCEPTION 'queue did not offer the next participant'; END IF;
+
+  -- Claim only a live offer and resolve its recipient from the registered Discord account.
+  SELECT * INTO notification FROM claim_adventure_discord_notifications(10);
+  IF NOT FOUND OR notification.signup_id <> s3 OR notification.discord_user_id <> 'discord-queue-3' THEN
+    RAISE EXCEPTION 'outbox claim returned the wrong recipient or signup: %', row_to_json(notification);
+  END IF;
+  IF NOT complete_adventure_discord_notification(notification.event_id, notification.lease_token, false, 'test retry') THEN
+    RAISE EXCEPTION 'outbox retry acknowledgement failed';
+  END IF;
+  IF EXISTS (SELECT 1 FROM claim_adventure_discord_notifications(10)) THEN
+    RAISE EXCEPTION 'leased notification was claimed twice before retry window elapsed';
+  END IF;
 
   UPDATE adventure_signups SET offer_expires_at=now()-interval '1 second' WHERE id=s3;
   IF expire_adventure_signup_offers(100) <> 1 THEN

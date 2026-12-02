@@ -60,11 +60,14 @@ labels:
 Подробности текущей модели и внутренних операций: [модель и lifecycle приключений](../../docs/database/adventure-lifecycle.md).
 
 - 0016: защищённые переходы приключений через `transition_adventure()`, append-only `adventure_events`, GM reservations, неизменяемые снимки уровня и поддержка неизвестной даты.
-- Backend: создание/редактирование черновика, lifecycle actions и GM reservation endpoint. Discord slash-команды, player signup/queue и outbox остаются следующими частями TASK-005.
+- Backend: lifecycle API, GM reservation, player signup/withdraw/offer decisions, очередь и TTL expiry worker.
+- Discord: player slash-команды /adventures, /adventure-apply, /adventure-mine, /adventure-withdraw, /adventure-offer; GM slash-команды /adventure-create, /adventure-manage и /adventure-reserve.
+- Discord DM delivery: outbox offers are claimed with a DB lease token and acknowledged after sending. Предложения отправляются адресату в личные сообщения; предварительные GM reservations не порождают player-visible events. Stale offer events are filtered by the current expiry snapshot.
 
 ## Verification
 
-- Автоматическая проверка миграции 0017, race-сценариев очереди и API C/D ожидает CI после коммита; ручная DEV-приёмка всех частей отложена по решению владельца.
+- CI для частей C/D: run 46910972597 завершился успешно на commit 72df275d33deafed5a0d1705c024392191113e13 (backend, Compose, operations, docs, PostgreSQL 15/16/18).
+- Интеграция Discord для приключений добавлена в текущей работе; финальная CI-проверка и DEV-приёмка ожидают завершения этого слоя.
 - 2026-12-02 — GitHub Actions Project checks run `46904273877` (run 624) passed on commit `e01a3a131f97edfa5fc4a25bb4156909df3f5d72`: docs validation, Go format/tests/vet, Compose, operations, PostgreSQL 15/16/18 baseline checks, incremental migrations including 0016 and rerun, runtime grants/append-only boundary, adventure lifecycle fixture, Foundry persistence/sync integration tests and isolated PostgreSQL 18 restore rehearsal.
 - Manual DEV acceptance is not performed. Migration 0016 has not been applied to DEV or Production; no deployment was performed.
 
@@ -75,4 +78,4 @@ labels:
 - 2026-11-17 — Создана из полного этапа v0.3. Реализация не начата.
 - 2026-12-02 — Владелец утвердил правила предварительных GM reservations, snapshot уровня, переноса/отмены и неопределённой даты. Начата совместная реализация частей A и B.
 - 2026-12-02 — Project checks run 46904273877 passed; manual DEV acceptance remains pending.
-- 2026-12-02 — начата реализация частей C/D: migration 0017, player signup API, waitlist offers, TTL expiry worker и transactional outbox; тестирование будет выполнено после завершения всех этапов TASK-005.
+- 2026-12-02 — части C/D реализованы; run 46910972597 прошёл. Начата интеграция Discord-команд и доставки личных уведомлений из transactional outbox. Полная ручная DEV-приёмка остаётся после завершения всех частей TASK-005.

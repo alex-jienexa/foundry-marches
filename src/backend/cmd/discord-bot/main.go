@@ -56,6 +56,11 @@ const (
 	CampaignActivatePath   = "/api/internal/discord/campaign/activate"
 	CampaignCreatePath     = "/api/internal/discord/campaign/create"
 	CampaignEditPath       = "/api/internal/discord/campaign/edit"
+	AdventureManagePath    = "/api/internal/discord/adventure/manage"
+	AdventureReservePath   = "/api/internal/discord/adventure/reserve"
+	AdventureSignupPath    = "/api/internal/discord/adventure/signup"
+	AdventureOutboxClaimPath = "/api/internal/discord/adventure/outbox/claim"
+	AdventureOutboxAckPath   = "/api/internal/discord/adventure/outbox/ack"
 )
 
 type bot struct {
@@ -382,6 +387,7 @@ func main() {
 	if err := registerCommands(s, appID, guildID); err != nil {
 		log.Fatal(err)
 	}
+	go b.runAdventureNotificationWorker(ctx, s)
 	if chatChannelID != "" && relayChatReadAPIKey != "" {
 		go b.runFoundryChatStream(ctx, s)
 	} else if chatChannelID != "" {
@@ -472,6 +478,7 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 				{Name: "role_key", Description: "Роль приложения", Type: discordgo.ApplicationCommandOptionString, Required: true,
 					Choices: []*discordgo.ApplicationCommandOptionChoice{{Name: "Игрок", Value: "player"}, {Name: "Мастер", Value: "gm"}}}}},
 	}
+	commands = append(commands, adventureCommands()...)
 	for _, cmd := range commands {
 		if _, err := s.ApplicationCommandCreate(appID, guildID, cmd); err != nil {
 			return fmt.Errorf("register %s: %w", cmd.Name, err)
@@ -559,7 +566,7 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		}
 		lines := make([]string, 0, len(out.Characters))
 		for _, item := range out.Characters {
-			line := fmt.Sprintf("%s · %s", truncateLabel(item.Name), characterStatusLabel(item.Status))
+			line := fmt.Sprintf("%s · %s · ID: %s", truncateLabel(item.Name), characterStatusLabel(item.Status), item.ID)
 			if item.OwnerName != "" {
 				line += " · владелец: " + truncateLabel(item.OwnerName)
 			} else {
@@ -842,6 +849,9 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			},
 			Footer: &discordgo.MessageEmbedFooter{Text: "FoundryMarches · Изменение игровых часов"},
 		})
+	case "adventures", "adventure-apply", "adventure-mine", "adventure-withdraw", "adventure-offer",
+		"adventure-create", "adventure-manage", "adventure-reserve":
+		b.handleAdventureCommand(s, i, id)
 	case "integration-status":
 		b.showIntegrationStatus(s, i)
 	case "role-grant":
@@ -1701,6 +1711,7 @@ func myCharactersEmbeds(result myCharactersResult, _ string) []*discordgo.Messag
 		lines := []string{
 			fmt.Sprintf("Уровень **%d** · Опыт **%d XP**", character.Level, character.XP),
 			characterStatusLabel(character.Status),
+			"ID персонажа: "+character.ID,
 		}
 		if character.Ancestry != "" {
 			lines = append(lines, "**Родословная:** "+character.Ancestry)
@@ -2952,6 +2963,8 @@ func commandOptions(options []*discordgo.ApplicationCommandInteractionDataOption
 			if ok {
 				out[o.Name] = value
 			}
+		case discordgo.ApplicationCommandOptionInteger:
+			out[o.Name] = fmt.Sprint(o.Value)
 		}
 	}
 	return out
