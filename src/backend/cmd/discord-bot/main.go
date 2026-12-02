@@ -654,9 +654,9 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			campaigns = append(campaigns, campaign.Name+" (`"+campaign.Slug+"`)")
 		}
 		b.editEmbed(s, i, &discordgo.MessageEmbed{
-			Title: "Активная кампания",
+			Title:       "Активная кампания",
 			Description: "**" + state.ActiveCampaign.Name + "**",
-			Color: 0x5865F2,
+			Color:       0x5865F2,
 			Fields: []*discordgo.MessageEmbedField{
 				{Name: "Код кампании", Value: "`" + state.ActiveCampaign.Slug + "`", Inline: true},
 				{Name: "Игровые миры", Value: strings.Join(worlds, "\n"), Inline: false},
