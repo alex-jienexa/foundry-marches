@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS adventure_events (
 );
 CREATE INDEX IF NOT EXISTS adventure_events_history_idx
   ON adventure_events(adventure_id, created_at DESC, id DESC);
+DROP TRIGGER IF EXISTS trg_adventure_events_append_only ON adventure_events;
 CREATE TRIGGER trg_adventure_events_append_only
 BEFORE UPDATE OR DELETE ON adventure_events
 FOR EACH ROW EXECUTE FUNCTION forbid_mutation();

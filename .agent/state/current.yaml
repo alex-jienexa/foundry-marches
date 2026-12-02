@@ -15,7 +15,7 @@ open_blockers:
 - Ручная DEV-приёмка character-connect approve/reject/reconnect/undo пройдена; чат-мост TASK-021 принят владельцем 2026-12-01
 - NPC lifecycle реализован в коде feat/v0.3, но требует CI/DB/Discord dev verification
 - End-to-end outage/partial-failure acceptance matrix для sync ещё нужно проверить в dev; runner уже хранит статусы/interrupted runs, повторяет временные Relay ошибки и идемпотентно обновляет snapshots
-- TASK-005: parts A/B implementation in progress; migration 0016 and internal lifecycle API added in current work
+- "TASK-005: parts A/B implementation in progress; migration 0016 and internal lifecycle API added in current work"
 - TASK-006 economy remains unimplemented
 - WebDAV ETag/If-Match and Campaign Codex exports remain in TASK-007; typed SSE hook routing remains in TASK-021
 - GM Item add/remove exception is not implemented; do not enable general Relay write credentials before security review and owner approval
@@ -106,4 +106,3 @@ release_preparation:
     - Сначала согласовать merge feat/v0.3 в main: publish-images.yml отклоняет tags, не входящие в main
     - Выполнить TASK-014/TASK-018 release gate и получить явное подтверждение Production deployment
 
-- TASK-024 закрыта 2026-12-02 после DEV acceptance всех трёх новых Discord-команд и успешного Project checks run 46856482055 на deeaf691.

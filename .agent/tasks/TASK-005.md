@@ -57,6 +57,8 @@ labels:
 
 ## Реализация
 
+Подробности текущей модели и внутренних операций: [модель и lifecycle приключений](../../docs/database/adventure-lifecycle.md).
+
 - 0016: защищённые переходы приключений через `transition_adventure()`, append-only `adventure_events`, GM reservations, неизменяемые снимки уровня и поддержка неизвестной даты.
 - Backend: создание/редактирование черновика, lifecycle actions и GM reservation endpoint. Discord slash-команды, player signup/queue и outbox остаются следующими частями TASK-005.
 
