@@ -69,7 +69,7 @@ func TestCalendarRepositoryPostgresIntegrationLoadsAlternativeCalendar(t *testin
 
 	calendarID := calendarRepositoryTestUUID(t)
 	versionID := calendarRepositoryTestUUID(t)
-	const effectiveFrom int64 = 1_000_000
+	effectiveFrom := int64(1_000_000)
 	_, err := db.ExecContext(ctx, `
 INSERT INTO calendars (id, world_id, name, year_name, epoch_name, is_active)
 VALUES ($1, $2, 'Integration calendar', 'год', 'Epoch', false)

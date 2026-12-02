@@ -7,7 +7,7 @@
 - Добавлены unit tests для North date/weekday/format, leap year, intercalary month, year zero и anchor date. Полный PostgreSQL fixture для второго календаря пока не добавлен.
 - Первый CI run 46832396861 завершился failure на gofmt; форматирование исправлено. Project checks run 555 (commit c3c420b) завершился success по всем jobs: Go format/tests/vet, Compose, docs и PostgreSQL 15/16/18. Он включал North database anchor regression, но ещё не включал новый alternative-calendar PostgreSQL fixture.
 - DEV не менялся в рамках TASK-023; Production не затрагивать.
-- После c3c420b добавлен PostgreSQL integration fixture альтернативного календаря (3 месяца, intercalary month, 3-day week, leap rule, year zero) и CI запуск для него; новая проверка ещё не прошла CI. Следующий шаг: проверить CI нового HEAD, затем проверить calendar convert/state/clock set на DEV.
+- После c3c420b добавлен PostgreSQL integration fixture альтернативного календаря (3 месяца, intercalary month, 3-day week, leap rule, year zero) и CI запуск для него. CI run 46833323926 остановился на compile error (нельзя взять адрес константы effectiveFrom); исправление внесено, повторный CI ожидается. Следующий шаг: проверить CI нового HEAD, затем проверить calendar convert/state/clock set на DEV.
 
 # Передача контекста FoundryMarches
 
