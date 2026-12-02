@@ -1,12 +1,12 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-12-02T12:07:00+03:00'
-current_focus: Управление кампаниями и метаданными календарей из Discord
+updated_at: '2026-12-02T12:30:00+03:00'
+current_focus: Ручная DEV-приёмка новых команд управления кампаниями и календарём
 active_task: TASK-024
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-02: Owner confirmed DEV acceptance of existing /campaign, /calendar and /calendar-set flows on North. New request: edit calendar metadata and create/edit campaigns in Discord. Migration 0014, audited RBAC API and slash commands prepared on feat/v0.3; CI and new DEV acceptance pending. DEV/Production untouched.'
-last_verified_commit: c2d7332cfc538266f4edeadf60ef692f0e774b6e
+last_checkpoint: '2026-12-02: Feature commit 9fe9408 plus gofmt correction aa14116. Project checks push 46851271512 and PR 46851287260 passed on aa14116: Go, Compose, docs, operations and PostgreSQL 15/16/18 including migration 0014, rerun and runtime-grant fixture. Original North calendar flow was owner-accepted; new Discord management commands await DEV acceptance. DEV/Production untouched.'
+last_verified_commit: aa14116b5bb6f262e6f73415cb5f19aee918113f
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
@@ -22,7 +22,7 @@ open_blockers:
 - Foundry → Discord uses a client-bound chat:subscribe key and explicit publicOnly=true; a dedicated non-GM Foundry user/scopedUserId is not required
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
-- TASK-024: завершить migration 0014, RBAC/audit API и slash-команды /campaign-create, /campaign-edit, /calendar-edit; проверить CI PG15/16/18, затем провести новую DEV-приёмку на существующем Северном мире по docs/development/campaign-world-acceptance.md. Не закрывать задачу до подтверждения владельца. DEV и Production не менять без отдельного решения
+- TASK-024: владелец применяет migration 0014 в DEV и проверяет /campaign-create, /campaign-edit и /calendar-edit по docs/development/campaign-world-acceptance.md. Зафиксировать результаты и только после подтверждения перевести задачу в done. DEV и Production не менять без отдельного решения
 - TASK-023: проверить CI Go format/tests/vet и PostgreSQL 15/16/18; добавить второй DB calendar fixture и проверить roundtrip/leap/intercalary API; Production не менять
 - Провести DEV guild acceptance TASK-022: player read state, player clock set denied, GM set day, stale expected day → HTTP 409; Production не менять
 - Продолжить DEV acceptance запретов character-connect при активных signup/expedition и полного sync outage/recovery matrix

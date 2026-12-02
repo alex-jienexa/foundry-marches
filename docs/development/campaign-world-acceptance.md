@@ -103,6 +103,10 @@ Production не затрагивать.
 
 Ожидается: активная кампания north, default world north, текущий абсолютный день не изменился, версия календаря и её sealed status не изменились; после соответствующих команд увеличились счётчики аудита.
 
+## Статус автоматической проверки
+
+Project checks runs 46851271512 (push) и 46851287260 (PR) прошли на commit aa14116: PostgreSQL 15/16/18, migration 0014 и её повторное применение, runtime grants, Go format/tests/vet, Compose, docs и operations.
+
 ## Критерии закрытия TASK-024
 
 - [x] /campaign, /calendar, /calendar-set — предыдущая ручная приёмка Северного мира подтверждена владельцем.

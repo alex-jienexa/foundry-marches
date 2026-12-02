@@ -84,9 +84,9 @@ labels:
 - [x] Временные игровые сущности получают однозначный campaign/world context; календарные события поддерживают world-global и campaign-scoped режимы.
 - [x] Discord-команды позволяют просматривать/переключать кампанию и выбирать мир календаря.
 - [ ] Discord-команды позволяют создавать и редактировать кампании, а также редактировать метаданные календаря с RBAC и аудитом.
-- [x] CI PG15/16/18, Go format/tests/vet и docs; Project checks run 46845360442 прошёл на commit c2d7332.
+- [x] CI PG15/16/18, Go format/tests/vet, Compose, docs и operations; runs 46851271512 (push) и 46851287260 (PR) прошли на commit aa14116, включая migration 0014 и runtime-grant fixture.
 - [x] Первичная DEV acceptance на Северном мире: /campaign, /calendar, /calendar-set и изменение абсолютного дня пройдены владельцем 2026-12-02.
-- [ ] Discord management: /campaign-create, /campaign-edit, /calendar-edit — ожидают CI и повторную DEV-приёмку.
+- [ ] Discord management: /campaign-create, /campaign-edit, /calendar-edit — CI прошёл, ожидается новая DEV-приёмка.
 - [x] Production не затрагивается.
 
 ## Verification
@@ -117,3 +117,6 @@ labels:
 - 2026-12-02 — Project checks run 46845360442 завершился success на c2d7332: migration 0013 и campaign_time_scope_tests прошли на PostgreSQL 15/16/18, migration re-run, runtime grants, Foundry persistence/sync integration, Go format/tests/vet, Compose, docs и operations зелёные. DEV acceptance остаётся открытой.
 
 - 2026-12-02 — Владелец подтвердил ручную приёмку исходных /campaign, /calendar, /calendar-set на DEV: команды работают, абсолютный день меняется штатно; пожелания — управление метаданными календаря и создание/редактирование кампаний из Discord. Добавлены migration 0014, management API и slash-команды; новые проверки ещё ожидают CI и DEV.
+
+- 2026-12-02 — Добавлены /campaign-create, /campaign-edit и /calendar-edit с RBAC settings.manage/calendar.manage, audit_log и узкими runtime grants (migration 0014). Migration 0014 добавлена в Compose/CI, календарные rules/version tables оставлены read-only. Исправление gofmt зафиксировано отдельным минимальным commit aa14116.
+- 2026-12-02 — Project checks runs 46851271512 (push) и 46851287260 (PR) завершились success на aa14116: Go format/tests/vet, PostgreSQL 15/16/18 (включая migrations 0002–0014, migration re-run и campaign_calendar_management_tests.sql), Compose, docs и operations. Новые Discord-команды ожидают ручной DEV-приёмки.
