@@ -1,7 +1,7 @@
 ---
 id: TASK-022
 title: Добавить хранение Северного календаря и GM-контроль игровых часов
-status: in_progress
+status: done
 priority: high
 assignee: unassigned
 created_at: 2026-12-02
@@ -70,7 +70,7 @@ labels:
 - [x] Clock update, append-only history и audit выполняются атомарно.
 - [x] Автоматический режим времени запрещён на уровне БД.
 - [x] PostgreSQL concurrency tests, migration re-run, runtime grants и Go tests проходят на CI.
-- [ ] DEV guild acceptance: проверить чтение состояния игроком, отказ игроку в clock set, успешное изменение GM, stale-write HTTP 409.
+- [x] DEV guild acceptance: игрок читает состояние, игроку отказано в clock set, GM успешно меняет часы, stale-write возвращает HTTP 409.
 - [x] Production не затрагивается.
 
 ## Verification
@@ -105,4 +105,5 @@ labels:
 
 - 2026-12-02 — TestCoordinatedSyncRunnerPostgresIntegration использует FOUNDRY_SYNC_TEST_DATABASE_URL (не FOUNDRY_TEST_DATABASE_URL). Этот второй DSN также переключён с baseline DB на foundry_marches_migration_test, где присутствует foundry_sync_runs.
 
-- 2026-12-02 — Full GitHub Actions run 46749688823 passed: PostgreSQL 15/16/18, migration re-run, calendar seed/guard/history/race tests, runtime grants, Foundry sync coordination integration, backend Go tests/vet, Compose, documentation and operations. PR run 46749704192 also passed. DEV guild acceptance remains open.
+- 2026-12-02 — Full GitHub Actions run 46749688823 passed: PostgreSQL 15/16/18, migration re-run, calendar seed/guard/history/race tests, runtime grants, Foundry sync coordination integration, backend Go tests/vet, Compose, documentation and operations. PR run 46749704192 also passed.
+- 2026-12-02 — Владелец подтвердил успешную DEV-приёмку: игрок читает календарь, clock set игроку запрещён, GM меняет часы вперёд/назад, stale expected day возвращает HTTP 409; исходное значение часов восстановлено. Все критерии TASK-022 приняты.

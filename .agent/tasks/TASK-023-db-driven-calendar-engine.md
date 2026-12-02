@@ -1,7 +1,7 @@
 ---
 id: TASK-023
 title: Реализовать универсальный DB-driven движок календарей
-status: in_progress
+status: done
 priority: high
 assignee: unassigned
 created_at: 2026-12-02
@@ -71,7 +71,7 @@ labels:
 - [x] Северный календарь сохраняет текущую дату, форматирование, особые дни и weekday; DB regression проверяет roundtrip на 200 последовательных днях.
 - [x] Добавлен PostgreSQL integration fixture для второго календаря с другой структурой и проверены roundtrip/leap/intercalary semantics.
 - [x] Go tests/vet/format и PostgreSQL 15/16/18 CI проходят.
-- [ ] DEV acceptance проходит.
+- [x] DEV acceptance проходит: North calendar state/convert/clock set согласованы, absolute↔date roundtrip проверен, права GM/player и stale-write HTTP 409 подтверждены.
 - [x] Ошибка или отсутствие calendar version не приводит к fallback на Северный календарь.
 - [x] Production не затрагивается.
 
@@ -95,4 +95,6 @@ labels:
 
 - 2026-12-02 — Создана вертикальная задача после подтверждения работоспособности календарных Discord Embed.
 - 2026-12-02 — Добавлен общий Go engine, DB snapshot loader и подключение convert/state/clock set к выбранной версии календаря.
-- 2026-12-02 — Первый CI run 46832396861 остановился на gofmt; все шесть затронутых Go-файлов приведены к gofmt, добавлена проверка фактического DB anchor Северного календаря. Повторный CI ожидается.
+- 2026-12-02 — Первый CI run 46832396861 остановился на gofmt; все шесть затронутых Go-файлов приведены к gofmt, добавлена проверка фактического DB anchor Северного календаря.
+- 2026-12-02 — CI run 46833899687 подтвердил North DB regression (текущая дата, особый день, weekday, roundtrip на 200 дней), no-fallback и fixture альтернативного календаря на PostgreSQL 15/16/18.
+- 2026-12-02 — Владелец подтвердил успешную DEV-приёмку: absolute→date→absolute roundtrip, соседние даты, согласованность state/convert/clock set, проверка GM/player permissions и stale-write HTTP 409. Все критерии TASK-023 приняты.

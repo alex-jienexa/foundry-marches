@@ -1,12 +1,12 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-12-02T12:30:00+03:00'
-current_focus: Продолжить DEV-приёмку календарных часов и синхронизации персонажей
-active_task: TASK-022
+updated_at: '2026-12-02T13:00:00+03:00'
+current_focus: Продолжить DEV-приёмку синхронизации персонажей и закрыть оставшиеся инфраструктурные проверки
+active_task: TASK-004
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-02: TASK-024 completed on DEV after migrations 0014–0015. /campaign-create, /campaign-edit and /calendar-edit accepted by owner. Migration 0015 grants foundry_api SELECT(id,slug) on game_worlds; Project checks run 46856482055 passed on deeaf691. Next focus: remaining DEV acceptance for TASK-022/TASK-023 and character sync acceptance. Production untouched.'
-last_verified_commit: deeaf6910b4dbec9e50735108171e9019c01f6ba
+last_checkpoint: '2026-12-02: TASK-022 and TASK-023 accepted by owner on DEV. Player calendar read, denied player clock mutation, GM forward/backward clock set, stale-write HTTP 409, North absolute/date roundtrips and state/convert/clock consistency all passed; original North clock value restored. TASK-022/TASK-023 marked done. Next focus: remaining TASK-004 sync acceptance and TASK-003/TASK-014 operational/security checks. Production untouched.'
+last_verified_commit: a6f475653091577ecaf5db63b3f41c64ebb88fea
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
@@ -22,8 +22,6 @@ open_blockers:
 - Foundry → Discord uses a client-bound chat:subscribe key and explicit publicOnly=true; a dedicated non-GM Foundry user/scopedUserId is not required
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
-- TASK-022/TASK-023: завершить ручную DEV guild acceptance на North calendar (player read state, player clock set denied, GM set day, stale expected day → HTTP 409) и проверить API roundtrip/leap/intercalary semantics; Production не менять
-- Провести DEV guild acceptance TASK-022: player read state, player clock set denied, GM set day, stale expected day → HTTP 409; Production не менять
 - Продолжить DEV acceptance запретов character-connect при активных signup/expedition и полного sync outage/recovery matrix
 - Проверить migration 0009 на существующей DEV БД после резервной копии; Production не менять до отдельного одобрения релиза
 - Review migration 0006 upgrade path on existing disposable database; do not apply it to Production before the v0.2.2 deployment is approved
@@ -44,7 +42,8 @@ recent_changes:
 - "TASK-024: campaign state/activate API с RBAC/audit, world_slug routing calendar endpoints и Discord-команды /campaign, /campaign-set, /calendar, /calendar-set; CI 26fb459 green на PG15/16/18"
 - "TASK-024: добавлена миграция 0012 с campaigns, campaign_worlds, application_state и PostgreSQL fixture; API и Discord-интеграция ещё не реализованы"
 - "TASK-023: generic calendar Engine, PostgreSQL version snapshot loader and DB-driven convert/state/clock-set integration added; full Project checks run 555 passed on c3c420b (including PostgreSQL 15/16/18)"
-- "TASK-023: North DB regression (current date, special day, weekday, 200-day roundtrip), no-fallback check and alternative-calendar PostgreSQL fixture pass Project checks run 46833899687 on PG15/16/18; is_intercalary/genitive fallback returned by API; only DEV guild acceptance remains"
+- "TASK-023: North DB regression (current date, special day, weekday, 200-day roundtrip), no-fallback check and alternative-calendar PostgreSQL fixture pass Project checks run 46833899687 on PG15/16/18; owner DEV acceptance complete; TASK-023 done"
+- "TASK-022: owner DEV acceptance complete: player read-only, GM clock set, stale-write HTTP 409; TASK-022 done"
 - TASK-022 CI green: push run 46749688823 and PR run 46749704192 passed all jobs; PG15/16/18 migrations, race, runtime role, Foundry sync integration and backend verified; DEV guild acceptance pending
 - FOUNDRY_SYNC_TEST_DATABASE_URL also corrected to foundry_marches_migration_test; TestCoordinatedSyncRunnerPostgresIntegration needs foundry_sync_runs from migration 0004
 - FOUNDRY_TEST_DATABASE_URL now targets foundry_marches_migration_test so sync coordination PostgreSQL integration tests run against migrations 0002–0011 rather than baseline-only schema
@@ -52,7 +51,7 @@ recent_changes:
 - CI incremental migration verification now uses separate foundry_marches_migration_test DB, preserving autocommit semantics of schema_tests.sql and isolating its seeded game_clock day 130
 - CI schema checks now run inside BEGIN/ROLLBACK; baseline test fixtures previously left game_clock day 130, masking the North seed current day 871712
 - Migration 0011 corrected after PostgreSQL CI caught sealed legacy calendar backfill: legacy sealed rows are preserved; North calendar is created separately and made active; SQL test DO delimiter corrected; rerun pending
-- TASK-022 in progress: PostgreSQL model for game worlds/calendar versions/intercalary days/history and GM manual clock set API; DB-backed state, optimistic concurrency, append-only history/audit and migration tests being added
+- TASK-022 and TASK-023 marked done after owner-confirmed successful DEV acceptance; North world only, original clock value restored
 - TASK-021: усилено Discord Markdown escaping для Foundry → Discord, добавлен unit test; обновлена Relay deployment ссылка и документировано отсутствие SSE replay после offline. Backend job passed на 37fa963f; полный Project checks на актуальном HEAD ещё queued.
 - Main repository Project checks run 46498255785 passed on commit e8f95baf after gofmt-only fixes: backend formatting/tests/vet, Compose, documentation, operations and PostgreSQL 15/16/18 checks passed
 - Relay branch deploy/v14-headless-scoped published immutable image sha-4e14995e183ea64c4e008469d7384a415dd2ece2; workflow 46495391283 passed Go tests and Docker publish; includes chat:send, chat:subscribe, client/user scoped SSE and serialized Chrome startup
