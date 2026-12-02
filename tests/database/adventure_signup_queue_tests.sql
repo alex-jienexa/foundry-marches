@@ -146,6 +146,12 @@ BEGIN
 
   PERFORM set_config('app.user_id',u3::text,true);
   BEGIN
+    PERFORM withdraw_adventure_signup(s2,'Попытка чужого отзыва');
+    RAISE EXCEPTION 'a player must not withdraw another user signup';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  BEGIN
     PERFORM decide_adventure_signup_offer(s2,'decline');
     RAISE EXCEPTION 'a player must not decide another user offer';
   EXCEPTION WHEN insufficient_privilege THEN
