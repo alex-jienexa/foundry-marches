@@ -1,14 +1,14 @@
 ## Latest checkpoint — TASK-024 campaign/world foundation (2026-12-02)
 
 - Branch: feat/v0.3
-- Parent HEAD before this change: b16f3cca9385cfcd39187b40074c1596cfea0ce2.
-- Parent HEAD CI: runs 46834289289 and 46834298885 succeeded.
+- HEAD: d8c92a3bc0e2cda44d33c087ded495faf392ddfe.
+- Project checks: runs 46839802283 and 46839810804 — success; Go format/tests/vet, docs, Compose, operations, migrations and campaign fixtures passed on PostgreSQL 15/16/18.
 - Added forward-only migration 0012: campaigns, many-to-many campaign_worlds, exactly one default world per committed campaign, application_state singleton and protected active-campaign changes.
 - Seeded «Северное Королевство» as the first active campaign using the existing primary game world as its default. No existing game_clock/calendar rows or absolute days are rewritten.
 - Added campaign_tests.sql with transactional fixtures for shared worlds, multiple worlds per campaign, default-world uniqueness, authorized campaign switch and unchanged game_clock.
 - Updated Compose bootstrap, CI migration/re-run chain, migration docs, calendar design, task index and TASK-024.
 - This is the database foundation only. Campaign API, calendar world selection, temporal-record scoping and Discord commands remain open in TASK-024.
-- No local checkout is available in this execution context; SQL/Go/docs checks have not been run locally. CI must validate migration 0012 on PostgreSQL 15/16/18 before considering this checkpoint verified.
+- No local checkout is available in this execution context; verification was performed by GitHub Actions. Migration 0012 and campaign fixture passed on PostgreSQL 15/16/18, including safe re-run. DEV and Production were not changed.
 - DEV and Production were not changed.
 
 ## Next action
