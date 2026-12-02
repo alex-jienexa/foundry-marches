@@ -183,13 +183,13 @@ SELECT campaign.id::text,campaign.name,gw.id::text,gw.slug,gw.name,c.id::text,c.
   JOIN calendars c ON c.world_id=gw.id AND c.is_active=true
  WHERE app.singleton_id=1
    AND (($1='' AND cw.is_default) OR ($1<>'' AND gw.slug=$1))
-`, worldSlug).Scan(&ref.CampaignID,&ref.CampaignName,&ref.WorldID,&ref.WorldSlug,&ref.WorldName,&ref.CalendarID,&ref.CalendarName)
+`, worldSlug).Scan(&ref.CampaignID, &ref.CampaignName, &ref.WorldID, &ref.WorldSlug, &ref.WorldName, &ref.CalendarID, &ref.CalendarName)
 	if err != nil {
 		return primaryCalendarRef{}, err
 	}
-	return ref,nil
+	return ref, nil
 }
 
 func loadPrimaryCalendarRef(ctx context.Context, q calendarQueryer) (primaryCalendarRef, error) {
-	return loadActiveCampaignCalendarRef(ctx,q,"")
+	return loadActiveCampaignCalendarRef(ctx, q, "")
 }
