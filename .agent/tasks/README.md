@@ -43,11 +43,14 @@ Copy `TASK_TEMPLATE.md` for new work. Use `created_at`, `updated_at`, `depends_o
 | Production stabilization | [TASK-014](TASK-014-production-stabilization.md) | in_progress | TASK-003 |
 | Foundry Item search (read-only) | [TASK-015](TASK-015-foundry-item-search.md) | ready | TASK-002, TASK-004 |
 | NPC Discord webhooks | [TASK-016](TASK-016-npc-discord-webhooks.md) | ready | TASK-003 |
-| GitHub Actions Release | [TASK-017](TASK-017-release-automation.md) | backlog | TASK-003 |
+| GitHub Actions Release | [TASK-017](TASK-017-release-automation.md) | in_progress | TASK-003 |
 | Server validation / safe deployment | [TASK-018](TASK-018-production-deploy-gate.md) | backlog | TASK-014 |
 | GM Item add/remove exception | [TASK-019](TASK-019-gm-item-management.md) | backlog | TASK-004, TASK-015 |
 | Bot → API idle HTTP connections | [TASK-020](TASK-020-idle-http-connections.md) | backlog | TASK-003 |
 | Foundry Chat ↔ Discord (public text bridge) | [TASK-021](TASK-021-foundry-chat-discord.md) | in_progress | TASK-002, TASK-003 |
+| Calendar database and GM clock foundation | [TASK-022](TASK-022-calendar-clock-persistence.md) | done | TASK-003 |
+| Универсальный DB-driven движок календарей | [TASK-023](TASK-023-db-driven-calendar-engine.md) | done | TASK-022 |
+| Интеграция кампаний, игровых миров и календаря | [TASK-024](TASK-024-campaign-world-calendar-integration.md) | done | TASK-022, TASK-023 |
 
 [TASK-001](TASK-001.md) — закрытый bootstrap: контекст и доступные проверки, не реализация основы приложения.
 

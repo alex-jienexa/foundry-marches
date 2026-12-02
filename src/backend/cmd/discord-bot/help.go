@@ -37,6 +37,7 @@ func helpEmbed(status helpStatus) *discordgo.MessageEmbed {
 				"`/character-inventory name:<имя>` — посмотреть инвентарь\n" +
 				"`/character-spells name:<имя>` — посмотреть заклинания\n" +
 				"`/help` — открыть эту справку", Inline: false},
+			{Name: "Приключения", Value: "/adventures — список опубликованных приключений\n/adventure-apply — подать заявку\n/adventure-mine — проверить заявки и предложения\n/adventure-withdraw — отозвать заявку\n/adventure-offer — принять или отклонить предложение", Inline: false},
 			{Name: "Изменения листа", Value: "Данные персонажей обновляются из Foundry. Если изменил характеристики, экипировку или заклинания, дождись синхронизации.", Inline: false},
 		}
 	}

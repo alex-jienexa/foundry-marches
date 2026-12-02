@@ -92,6 +92,7 @@ func run() error {
 		return err
 	}
 	discordHandler.SetSyncService(syncRunner)
+	startAdventureOfferWorker(db)
 
 	chatChannelID := strings.TrimSpace(os.Getenv("DISCORD_CHAT_CHANNEL_ID"))
 	chatAPIKey := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CHAT_API_KEY"))
@@ -324,4 +325,23 @@ func bearerTokenMiddleware(expected string, next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func startAdventureOfferWorker(db *sql.DB) {
+	go func() {
+		ticker := time.NewTicker(30 * time.Second)
+		defer ticker.Stop()
+		for {
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			var expired int
+			err := db.QueryRowContext(ctx, "SELECT expire_adventure_signup_offers(100)").Scan(&expired)
+			cancel()
+			if err != nil {
+				log.Printf("WARN adventure offer expiry worker: %v", err)
+			} else if expired > 0 {
+				log.Printf("INFO adventure offer expiry worker: expired %d offer(s)", expired)
+			}
+			<-ticker.C
+		}
+	}()
 }

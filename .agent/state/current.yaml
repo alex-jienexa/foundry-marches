@@ -1,12 +1,12 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-12-01T17:20:00+03:00'
-current_focus: TASK-014 Production recovery proof, TASK-003/004 hardening and release readiness
-active_task: TASK-003+TASK-004+TASK-014
+updated_at: '2026-12-02T18:45:00+03:00'
+current_focus: TASK-005 — Discord-интеграция реализована; ожидает ручной DEV-приёмки
+active_task: TASK-005
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-01: TASK-021 accepted and documented; Relay PR #13 merged and immutable image published; final documentation/state commit 0c416fc passed main-app Project checks run 46663864543 (all jobs); chat release draft prepared, version/merge/deployment remain pending'
-last_verified_commit: 0c416fc6c2afdc8706d87192f6998d3a8b0ff526
+last_checkpoint: '2026-12-02: TASK-005 implementation is complete in feat/v0.3 through Discord integration. Commits c52e564, 9be0995, ad7ea7f and 834565d add player/GM slash commands, private offer DMs, leased outbox delivery, cross-player authorization fixtures and pre-publication reservation privacy. Project checks run 46923474876 passed on 834565d1670701efa935d477718d4ac81c10b8b0 (backend, Compose, operations, docs, PostgreSQL 15/16/18). Manual DEV acceptance is pending; migrations 0016-0018 have not been applied to DEV or Production.'
+last_verified_commit: 834565d1670701efa935d477718d4ac81c10b8b0
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
@@ -15,13 +15,15 @@ open_blockers:
 - Ручная DEV-приёмка character-connect approve/reject/reconnect/undo пройдена; чат-мост TASK-021 принят владельцем 2026-12-01
 - NPC lifecycle реализован в коде feat/v0.3, но требует CI/DB/Discord dev verification
 - End-to-end outage/partial-failure acceptance matrix для sync ещё нужно проверить в dev; runner уже хранит статусы/interrupted runs, повторяет временные Relay ошибки и идемпотентно обновляет snapshots
-- TASK-005 adventures and TASK-006 economy remain unimplemented
+- "TASK-005: implementation complete in code; Discord commands and leased DM outbox delivery are implemented; CI run 46923474876 passed; manual DEV acceptance pending; migrations 0016-0018 not applied"
+- TASK-006 economy remains unimplemented
 - WebDAV ETag/If-Match and Campaign Codex exports remain in TASK-007; typed SSE hook routing remains in TASK-021
 - GM Item add/remove exception is not implemented; do not enable general Relay write credentials before security review and owner approval
 - TASK-021 both directions are implemented and owner-accepted; Relay V14 publicOnly compatibility and character attribution fix merged/published; main-app Project checks passed on a8e81c1
 - Foundry → Discord uses a client-bound chat:subscribe key and explicit publicOnly=true; a dedicated non-GM Foundry user/scopedUserId is not required
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
+- TASK-005: after explicit owner approval, apply migrations 0016-0018 to DEV with a fresh backup and run docs/testing/adventure-dev-acceptance.md; Production remains untouched
 - Продолжить DEV acceptance запретов character-connect при активных signup/expedition и полного sync outage/recovery matrix
 - Проверить migration 0009 на существующей DEV БД после резервной копии; Production не менять до отдельного одобрения релиза
 - Review migration 0006 upgrade path on existing disposable database; do not apply it to Production before the v0.2.2 deployment is approved
@@ -30,7 +32,7 @@ next_actions:
 - Complete TASK-003 RBAC route matrix and privileged audit verification
 - Complete TASK-004 durable sync retry/recovery acceptance and run full NPC lifecycle acceptance tests
 - Collect player feedback and record defects
-- Implement TASK-005 full adventure lifecycle, applications and waitlist
+- TASK-005 implementation and CI are complete; run the full manual DEV acceptance after explicit approval to apply migrations 0016-0018
 - Implement TASK-006 app-owned rewards, ledger, shops and treasure budgets
 - Complete TASK-015 read-only Actor/Compendium Item search and TASK-016 secure GM NPC webhooks
 - Before enabling the bridge in another environment, verify migration 0010, separate client-bound chat:send/chat:subscribe keys, DISCORD_CHAT_CHANNEL_ID, Puffy user ID and Message Content Intent
@@ -39,6 +41,23 @@ next_actions:
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - Implement TASK-019 GM-only Foundry Item add/remove only after separate security review
 recent_changes:
+- "TASK-005: Discord slash commands for player/GM, private offer DMs, leased outbox delivery, cross-player isolation tests and pre-publication reservation visibility guard; CI run 46923474876 passed on 834565d"
+- "TASK-005: Go formatting and fixture corrections in 9be0995; pre-publication GM reservation privacy fix in ad7ea7f; cross-user withdrawal denial test in 834565d"
+- "TASK-005: Project checks run 46904273877 passed on e01a3a1 across PostgreSQL 15/16/18; manual DEV acceptance pending"
+- "TASK-005: начата реализация частей A/B — migration 0016, adventure_events, защищённые переходы, GM reservation, unknown schedule и internal lifecycle API"
+- "TASK-024: campaign state/activate API с RBAC/audit, world_slug routing calendar endpoints и Discord-команды /campaign, /campaign-set, /calendar, /calendar-set; CI 26fb459 green на PG15/16/18"
+- "TASK-024: добавлена миграция 0012 с campaigns, campaign_worlds, application_state и PostgreSQL fixture; API и Discord-интеграция ещё не реализованы"
+- "TASK-023: generic calendar Engine, PostgreSQL version snapshot loader and DB-driven convert/state/clock-set integration added; full Project checks run 555 passed on c3c420b (including PostgreSQL 15/16/18)"
+- "TASK-023: North DB regression (current date, special day, weekday, 200-day roundtrip), no-fallback check and alternative-calendar PostgreSQL fixture pass Project checks run 46833899687 on PG15/16/18; owner DEV acceptance complete; TASK-023 done"
+- "TASK-022: owner DEV acceptance complete: player read-only, GM clock set, stale-write HTTP 409; TASK-022 done"
+- TASK-022 CI green: push run 46749688823 and PR run 46749704192 passed all jobs; PG15/16/18 migrations, race, runtime role, Foundry sync integration and backend verified; DEV guild acceptance pending
+- FOUNDRY_SYNC_TEST_DATABASE_URL also corrected to foundry_marches_migration_test; TestCoordinatedSyncRunnerPostgresIntegration needs foundry_sync_runs from migration 0004
+- FOUNDRY_TEST_DATABASE_URL now targets foundry_marches_migration_test so sync coordination PostgreSQL integration tests run against migrations 0002–0011 rather than baseline-only schema
+- PostgreSQL 16 migration, seed, GM clock guard/history, optimistic concurrency race and migration re-run passed; runtime role test was pointed at wrong DB and is now corrected in CI
+- CI incremental migration verification now uses separate foundry_marches_migration_test DB, preserving autocommit semantics of schema_tests.sql and isolating its seeded game_clock day 130
+- CI schema checks now run inside BEGIN/ROLLBACK; baseline test fixtures previously left game_clock day 130, masking the North seed current day 871712
+- Migration 0011 corrected after PostgreSQL CI caught sealed legacy calendar backfill: legacy sealed rows are preserved; North calendar is created separately and made active; SQL test DO delimiter corrected; rerun pending
+- TASK-022 and TASK-023 marked done after owner-confirmed successful DEV acceptance; North world only, original clock value restored
 - TASK-021: усилено Discord Markdown escaping для Foundry → Discord, добавлен unit test; обновлена Relay deployment ссылка и документировано отсутствие SSE replay после offline. Backend job passed на 37fa963f; полный Project checks на актуальном HEAD ещё queued.
 - Main repository Project checks run 46498255785 passed on commit e8f95baf after gofmt-only fixes: backend formatting/tests/vet, Compose, documentation, operations and PostgreSQL 15/16/18 checks passed
 - Relay branch deploy/v14-headless-scoped published immutable image sha-4e14995e183ea64c4e008469d7384a415dd2ece2; workflow 46495391283 passed Go tests and Docker publish; includes chat:send, chat:subscribe, client/user scoped SSE and serialized Chrome startup
@@ -90,3 +109,4 @@ release_preparation:
     - Выбрать SemVer и точный scope отдельного chat release; не считать v0.3.0 готовым, пока TASK-005 и TASK-006 не реализованы
     - Сначала согласовать merge feat/v0.3 в main: publish-images.yml отклоняет tags, не входящие в main
     - Выполнить TASK-014/TASK-018 release gate и получить явное подтверждение Production deployment
+
