@@ -9,14 +9,21 @@ import (
 	"strings"
 )
 
-type calendarStateRequest struct{ identityRequest }
+type calendarStateRequest struct {
+	identityRequest
+	WorldSlug string `json:"world_slug,omitempty"`
+}
 type calendarClockSetRequest struct {
 	identityRequest
+	WorldSlug          string `json:"world_slug,omitempty"`
 	ExpectedCurrentDay string `json:"expected_current_day"`
 	AbsoluteDay        string `json:"absolute_day"`
 	Reason             string `json:"reason"`
 }
 type calendarStateResponse struct {
+	CampaignID      string           `json:"campaign_id"`
+	CampaignName    string           `json:"campaign_name"`
+	WorldSlug       string           `json:"world_slug"`
 	WorldID         string           `json:"world_id"`
 	WorldSlug       string           `json:"world_slug"`
 	WorldName       string           `json:"world_name"`
@@ -68,13 +75,25 @@ SELECT EXISTS (
 	defer func() { _ = readTx.Rollback() }()
 	var response calendarStateResponse
 	var absoluteDay int64
+	ref, err := loadActiveCampaignCalendarRef(r.Context(), readTx, strings.TrimSpace(req.WorldSlug))
+	if errors.Is(err, sql.ErrNoRows) && strings.TrimSpace(req.WorldSlug) != "" {
+		writeError(w, http.StatusNotFound, "указанный игровой мир не входит в активную кампанию")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusServiceUnavailable, "игровой мир или активный календарь не настроены")
+		return
+	}
+	response.CampaignID = ref.CampaignID
+	response.CampaignName = ref.CampaignName
+	response.WorldID = ref.WorldID
+	response.WorldSlug = ref.WorldSlug
+	response.WorldName = ref.WorldName
+	response.CalendarID = ref.CalendarID
+	response.CalendarName = ref.CalendarName
 	err = readTx.QueryRowContext(r.Context(), `
-SELECT gw.id::text,gw.slug,gw.name,c.id::text,c.name,gc.current_day,gc.mode
- FROM game_worlds gw
- JOIN game_clock gc ON gc.world_id=gw.id
- JOIN calendars c ON c.id=gc.calendar_id AND c.world_id=gw.id
- WHERE gw.is_primary=true
-`).Scan(&response.WorldID, &response.WorldSlug, &response.WorldName, &response.CalendarID, &response.CalendarName, &absoluteDay, &response.ClockMode)
+SELECT current_day,mode FROM game_clock WHERE world_id=$1 AND calendar_id=$2
+`, ref.WorldID, ref.CalendarID).Scan(&absoluteDay, &response.ClockMode)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusServiceUnavailable, "игровой мир или активный календарь не настроены")
 		return
@@ -138,13 +157,27 @@ func (h *Handler) setCalendarClock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = tx.Rollback() }()
-	var worldID, calendarID string
+	var activeCampaignID string
+	if err := tx.QueryRowContext(r.Context(), `
+SELECT active_campaign_id::text FROM application_state WHERE singleton_id=1 FOR SHARE
+`).Scan(&activeCampaignID); err != nil {
+		writeError(w, http.StatusServiceUnavailable, "активная кампания не настроена")
+		return
+	}
+	ref, err := loadActiveCampaignCalendarRef(r.Context(), tx, strings.TrimSpace(req.WorldSlug))
+	if errors.Is(err, sql.ErrNoRows) && strings.TrimSpace(req.WorldSlug) != "" {
+		writeError(w, http.StatusNotFound, "указанный игровой мир не входит в активную кампанию")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusServiceUnavailable, "игровой мир или активный календарь не настроены")
+		return
+	}
+	worldID, calendarID := ref.WorldID, ref.CalendarID
 	var currentDay int64
 	err = tx.QueryRowContext(r.Context(), `
-SELECT gc.world_id::text,gc.calendar_id::text,gc.current_day
- FROM game_clock gc JOIN game_worlds gw ON gw.id=gc.world_id
- WHERE gw.is_primary=true FOR UPDATE OF gc
-`).Scan(&worldID, &calendarID, &currentDay)
+SELECT current_day FROM game_clock WHERE world_id=$1 AND calendar_id=$2 FOR UPDATE
+`, worldID, calendarID).Scan(&currentDay)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusServiceUnavailable, "игровые часы не настроены")
 		return

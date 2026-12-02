@@ -83,6 +83,11 @@
 
 ## Текущий внутренний Discord API
 
+- `POST /api/internal/discord/campaign/state` — активная кампания, доступные активные кампании и список миров активной кампании с признаком default.
+- `POST /api/internal/discord/campaign/activate` — переключение кампании по `campaign_slug`; требуется `settings.manage`, операция защищена блокировкой singleton, DB trigger и audit log.
+- `calendar/state`, `calendar/convert` и `calendar/clock/set` принимают необязательный `world_slug`. Без него выбирается default world активной кампании; при явном выборе backend проверяет членство мира в активной кампании. `calendar/state` возвращает также campaign id/name и выбранный world slug.
+- Переключение кампании и выбор мира не изменяют игровые часы. Установка даты по-прежнему требует `calendar.manage`, `expected_current_day` и audit reason.
+
 Внутренние Discord API endpoints реализованы в `src/backend/internal/discordapi`:
 
 - `POST /api/internal/discord/calendar/convert` — преобразует абсолютный игровой день в структурированную дату либо дату в абсолютный день.

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/alex-jienexa/foundry-marches/internal/calendar"
 )
@@ -17,6 +18,7 @@ type calendarDateInput struct {
 }
 type calendarConvertRequest struct {
 	identityRequest
+	WorldSlug   string             `json:"world_slug,omitempty"`
 	AbsoluteDay string             `json:"absolute_day,omitempty"`
 	Date        *calendarDateInput `json:"date,omitempty"`
 }
@@ -81,7 +83,11 @@ SELECT EXISTS (
 		return
 	}
 	defer func() { _ = tx.Rollback() }()
-	ref, err := loadPrimaryCalendarRef(r.Context(), tx)
+	ref, err := loadActiveCampaignCalendarRef(r.Context(), tx, strings.TrimSpace(req.WorldSlug))
+	if errors.Is(err, sql.ErrNoRows) && strings.TrimSpace(req.WorldSlug) != "" {
+		writeError(w, http.StatusNotFound, "указанный игровой мир не входит в активную кампанию")
+		return
+	}
 	if err != nil {
 		writeError(w, http.StatusServiceUnavailable, "игровой мир или активный календарь не настроены")
 		return

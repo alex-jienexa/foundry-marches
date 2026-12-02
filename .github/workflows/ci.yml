@@ -128,7 +128,7 @@ jobs:
           FOUNDRY_TEST_DATABASE_URL: postgres://postgres:ci-ephemeral-only@localhost:5432/foundry_marches_migration_test?sslmode=disable
         run: |
           go test ./internal/characters -run PostgresIntegration -v
-          go test ./internal/discordapi -run CalendarRepositoryPostgresIntegration -v
+          go test ./internal/discordapi -run 'CalendarRepositoryPostgresIntegration|ActiveCampaignCalendarRefPostgresIntegration' -v
       - name: Run Foundry sync coordination PostgreSQL integration tests
         working-directory: src/backend
         env:

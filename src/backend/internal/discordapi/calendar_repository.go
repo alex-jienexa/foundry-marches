@@ -163,6 +163,8 @@ func nullableCalendarDay(day *int64) any {
 }
 
 type primaryCalendarRef struct {
+	CampaignID   string
+	CampaignName string
 	WorldID      string
 	WorldSlug    string
 	WorldName    string
@@ -170,16 +172,24 @@ type primaryCalendarRef struct {
 	CalendarName string
 }
 
-func loadPrimaryCalendarRef(ctx context.Context, q calendarQueryer) (primaryCalendarRef, error) {
+func loadActiveCampaignCalendarRef(ctx context.Context, q calendarQueryer, worldSlug string) (primaryCalendarRef, error) {
 	var ref primaryCalendarRef
 	err := q.QueryRowContext(ctx, `
-SELECT gw.id::text, gw.slug, gw.name, c.id::text, c.name
-  FROM game_worlds gw
-  JOIN calendars c ON c.world_id = gw.id AND c.is_active = true
- WHERE gw.is_primary = true
-`).Scan(&ref.WorldID, &ref.WorldSlug, &ref.WorldName, &ref.CalendarID, &ref.CalendarName)
+SELECT campaign.id::text,campaign.name,gw.id::text,gw.slug,gw.name,c.id::text,c.name
+  FROM application_state app
+  JOIN campaigns campaign ON campaign.id=app.active_campaign_id AND campaign.status='active'
+  JOIN campaign_worlds cw ON cw.campaign_id=campaign.id
+  JOIN game_worlds gw ON gw.id=cw.world_id
+  JOIN calendars c ON c.world_id=gw.id AND c.is_active=true
+ WHERE app.singleton_id=1
+   AND (($1='' AND cw.is_default) OR ($1<>'' AND gw.slug=$1))
+`, worldSlug).Scan(&ref.CampaignID,&ref.CampaignName,&ref.WorldID,&ref.WorldSlug,&ref.WorldName,&ref.CalendarID,&ref.CalendarName)
 	if err != nil {
 		return primaryCalendarRef{}, err
 	}
-	return ref, nil
+	return ref,nil
+}
+
+func loadPrimaryCalendarRef(ctx context.Context, q calendarQueryer) (primaryCalendarRef, error) {
+	return loadActiveCampaignCalendarRef(ctx,q,"")
 }

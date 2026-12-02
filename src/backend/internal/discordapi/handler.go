@@ -45,6 +45,8 @@ const (
 	CalendarConvertPath    = "/api/internal/discord/calendar/convert"
 	CalendarStatePath      = "/api/internal/discord/calendar/state"
 	CalendarClockSetPath   = "/api/internal/discord/calendar/clock/set"
+	CampaignStatePath      = "/api/internal/discord/campaign/state"
+	CampaignActivatePath   = "/api/internal/discord/campaign/activate"
 )
 
 type Handler struct {
@@ -142,6 +144,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.getCalendarState(w, r)
 	case CalendarClockSetPath:
 		h.setCalendarClock(w, r)
+	case CampaignStatePath:
+		h.getCampaignState(w, r)
+	case CampaignActivatePath:
+		h.activateCampaign(w, r)
 	default:
 		http.NotFound(w, r)
 	}

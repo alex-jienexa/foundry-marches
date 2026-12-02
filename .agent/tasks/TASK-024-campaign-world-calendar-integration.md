@@ -18,6 +18,7 @@ files_owned:
   - src/backend/internal/discordapi/campaigns.go
   - src/backend/internal/discordapi/calendar_api.go
   - src/backend/internal/discordapi/calendar_clock.go
+  - src/backend/internal/discordapi/campaigns.go
 labels:
   - campaign
   - calendar
@@ -70,8 +71,8 @@ labels:
 - [x] Северное Королевство — первая активная кампания с существующим primary world как default.
 - [x] PostgreSQL fixture проверяет shared world и несколько миров в кампании.
 - [x] PostgreSQL проверяет защищённое переключение без изменения game_clock.
-- [ ] API кампании с RBAC и audit.
-- [ ] Calendar API проверяет world membership активной кампании.
+- [x] API чтения/переключения кампании с RBAC и audit.
+- [x] Calendar API принимает world_slug, проверяет membership активной кампании и выбирает default world при отсутствии параметра.
 - [ ] Временные игровые сущности получают однозначный campaign/world context.
 - [ ] Discord-команды позволяют просматривать кампанию и выбирать мир календаря.
 - [ ] CI PG15/16/18, Go format/tests/vet и docs.
@@ -97,4 +98,5 @@ labels:
 
 - 2026-12-02 — Создана после согласования владельцем модели many-to-many и одной активной кампании.
 - 2026-12-02 — Добавлены миграция 0012 и PostgreSQL fixtures для модели кампаний/миров.
-- 2026-12-02 — Project checks runs 46839802283 и 46839810804 прошли успешно на PostgreSQL 15/16/18; backend, Compose, docs и operations зелёные. API/Discord части остаются открытыми.
+- 2026-12-02 — Project checks runs 46839802283 и 46839810804 прошли успешно на PostgreSQL 15/16/18; backend, Compose, docs и operations зелёные.
+- 2026-12-02 — Добавлены campaign state/activate endpoints и world_slug routing для calendar convert/state/clock-set. Clock set блокирует application_state FOR SHARE, чтобы переключение кампании не могло вклиниться между выбором мира и изменением его часов. CI дополнен PostgreSQL integration test membership.
