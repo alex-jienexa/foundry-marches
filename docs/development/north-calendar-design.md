@@ -85,6 +85,8 @@
 
 - `POST /api/internal/discord/campaign/state` — активная кампания, доступные активные кампании и список миров активной кампании с признаком default.
 - `POST /api/internal/discord/campaign/activate` — переключение кампании по `campaign_slug`; требуется `settings.manage`, операция защищена блокировкой singleton, DB trigger и audit log.
+- Discord `/campaign` показывает активную кампанию, список доступных кампаний и её игровые миры; `/campaign-set campaign_slug:<slug>` переключает кампанию с серверной проверкой прав.
+- `/calendar world_slug:<slug>` и `/calendar-set world_slug:<slug>` позволяют явно выбрать мир. Параметр необязателен: без него используется default world активной кампании.
 - `calendar/state`, `calendar/convert` и `calendar/clock/set` принимают необязательный `world_slug`. Без него выбирается default world активной кампании; при явном выборе backend проверяет членство мира в активной кампании. `calendar/state` возвращает также campaign id/name и выбранный world slug.
 - Переключение кампании и выбор мира не изменяют игровые часы. Установка даты по-прежнему требует `calendar.manage`, `expected_current_day` и audit reason.
 
