@@ -876,7 +876,6 @@ func TestCommandOptionsReadCampaignAndCalendarManagementFields(t *testing.T) {
 	}
 }
 
-
 func TestCommandOptionsReadIntegerValue(t *testing.T) {
 	options := []*discordgo.ApplicationCommandInteractionDataOption{
 		{Name: "seats", Type: discordgo.ApplicationCommandOptionInteger, Value: int64(4)},

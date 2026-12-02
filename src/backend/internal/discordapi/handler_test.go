@@ -267,7 +267,6 @@ func TestCharacterConnectionLockOrder(t *testing.T) {
 	}
 }
 
-
 func TestAdventureOutboxRequestDecoding(t *testing.T) {
 	t.Run("claim", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, AdventureOutboxClaimPath, strings.NewReader("{\"limit\":250}"))

@@ -9,6 +9,7 @@ DECLARE
   c1 uuid := '17000000-0000-4000-8000-000000000011';
   c2 uuid := '17000000-0000-4000-8000-000000000012';
   c3 uuid := '17000000-0000-4000-8000-000000000013';
+  c4 uuid := '17000000-0000-4000-8000-000000000014';
   a uuid;
   s1 uuid;
   s2 uuid;
@@ -43,6 +44,12 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
   UPDATE characters SET status='pending_approval' WHERE id=c1 AND status='draft';
   UPDATE characters SET status='active' WHERE id=c1 AND status='pending_approval';
+
+  INSERT INTO characters(id,owner_user_id,name,status,level)
+  VALUES(c4,u1,'Queue character 4','draft',1)
+  ON CONFLICT (id) DO NOTHING;
+  UPDATE characters SET status='pending_approval' WHERE id=c4 AND status='draft';
+  UPDATE characters SET status='active' WHERE id=c4 AND status='pending_approval';
 
   PERFORM set_config('app.user_id',u2::text,true);
   PERFORM set_config('app.reason','Подготовка теста очереди',true);
@@ -85,7 +92,7 @@ BEGIN
 
   PERFORM set_config('app.user_id',u2::text,true);
   BEGIN
-    PERFORM create_adventure_signup(a,c1);
+    PERFORM create_adventure_signup(a,c4);
     RAISE EXCEPTION 'a player must not submit another user character';
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
