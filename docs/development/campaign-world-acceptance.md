@@ -6,11 +6,11 @@
 
 1. Убедитесь, что есть актуальная резервная копия DEV PostgreSQL.
 2. Обновите рабочую копию до актуального HEAD ветки feat/v0.3.
-3. Примените новую миграцию 0014 после уже применённых 0012 и 0013:
+3. Примените новую миграцию 0015 после уже применённых 0012–0014:
 
         docker compose --env-file .env -f compose.yaml exec -T postgres \
           psql -U foundry_admin -d foundry_marches -v ON_ERROR_STOP=1 \
-          < docs/database/migrations/0014_campaign_calendar_management.sql
+          < docs/database/migrations/0015_campaign_creation_world_lookup.sql
 
    При другом Compose project/file используйте штатные параметры DEV подключения. Команда должна завершиться с кодом 0.
 4. Пересоберите и обновите DEV API и Discord-бот штатным способом.
