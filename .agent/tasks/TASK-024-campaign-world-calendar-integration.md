@@ -78,7 +78,7 @@ labels:
 - [x] Calendar API принимает world_slug, проверяет membership активной кампании и выбирает default world при отсутствии параметра.
 - [x] Временные игровые сущности получают однозначный campaign/world context; календарные события поддерживают world-global и campaign-scoped режимы.
 - [x] Discord-команды позволяют просматривать/переключать кампанию и выбирать мир календаря.
-- [ ] CI PG15/16/18, Go format/tests/vet и docs (для migration 0013 ожидается новый прогон).
+- [x] CI PG15/16/18, Go format/tests/vet и docs; Project checks run 46845360442 прошёл на commit c2d7332.
 - [ ] DEV acceptance на существующем Северном мире.
 - [x] Production не затрагивается.
 
@@ -107,3 +107,4 @@ labels:
 - 2026-12-02 — HEAD 26fb459 прошёл Project checks runs 46841742768 и 46841752839: Go, Compose, docs, operations и PostgreSQL 15/16/18. Следующий шаг TASK-024 — миграция campaign/world scope для time-bearing domain records.
 
 - 2026-12-02 — Добавлена migration 0013: campaign/world scope и composite source FKs для временных сущностей; календарные события поддерживают world-global/campaign-scoped режимы; game-day значения не пересчитываются. Добавлены PostgreSQL fixtures, Compose/CI migration path и сценарий ручной DEV-приёмки только на Северном Королевстве. CI и DEV acceptance ожидаются.
+- 2026-12-02 — Project checks run 46845360442 завершился success на c2d7332: migration 0013 и campaign_time_scope_tests прошли на PostgreSQL 15/16/18, migration re-run, runtime grants, Foundry persistence/sync integration, Go format/tests/vet, Compose, docs и operations зелёные. DEV acceptance остаётся открытой.
