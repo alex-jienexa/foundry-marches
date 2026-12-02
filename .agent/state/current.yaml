@@ -2,11 +2,11 @@ schema_version: '1.0'
 project_status: active
 health: at_risk
 updated_at: '2026-12-02T17:13:00+03:00'
-current_focus: Реализация этапа 3 — модель приключений и защищённый lifecycle (TASK-005)
+current_focus: Реализация TASK-005 — заявки, очередь и предложения приключений
 active_task: TASK-005
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-02: TASK-005 parts A/B implemented on feat/v0.3. Project checks run 46904273877 passed on e01a3a1: documentation, Go format/tests/vet, Compose, operations, PostgreSQL 15/16/18 baseline and incremental migrations including 0016 rerun, runtime grants, adventure lifecycle fixture and Foundry integration tests. Isolated PostgreSQL 18 restore rehearsal passed. Manual DEV acceptance pending; no migration or deployment applied to DEV/Production.'
-last_verified_commit: e01a3a131f97edfa5fc4a25bb4156909df3f5d72
+last_checkpoint: '2026-12-02: продолжается TASK-005 на feat/v0.3. Части A/B реализованы в migration 0016; начата реализация C/D: migration 0017, player signup API, waitlist offers, TTL expiry worker и transactional outbox. CI для C/D ещё не запускался; ручную приёмку откладываем до завершения всех частей TASK-005. DEV/Production не менялись.'
+last_verified_commit: 79e2cd3fa222314beb66fcd75f2763cc930e93b7
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
@@ -15,7 +15,7 @@ open_blockers:
 - Ручная DEV-приёмка character-connect approve/reject/reconnect/undo пройдена; чат-мост TASK-021 принят владельцем 2026-12-01
 - NPC lifecycle реализован в коде feat/v0.3, но требует CI/DB/Discord dev verification
 - End-to-end outage/partial-failure acceptance matrix для sync ещё нужно проверить в dev; runner уже хранит статусы/interrupted runs, повторяет временные Relay ошибки и идемпотентно обновляет snapshots
-- "TASK-005: parts A/B implementation in progress; migration 0016 and internal lifecycle API added in current work"
+- "TASK-005: parts A/B implemented; parts C/D in progress — migration 0017, signup API, queue offers, expiry worker and outbox added in current work; CI pending"
 - TASK-006 economy remains unimplemented
 - WebDAV ETag/If-Match and Campaign Codex exports remain in TASK-007; typed SSE hook routing remains in TASK-021
 - GM Item add/remove exception is not implemented; do not enable general Relay write credentials before security review and owner approval
@@ -32,7 +32,7 @@ next_actions:
 - Complete TASK-003 RBAC route matrix and privileged audit verification
 - Complete TASK-004 durable sync retry/recovery acceptance and run full NPC lifecycle acceptance tests
 - Collect player feedback and record defects
-- Complete TASK-005 database/API checks, then implement signup queue, Discord workflows and outbox
+- Complete TASK-005 parts C/D review and CI; then implement Discord slash commands and outbox delivery; full manual acceptance after all TASK-005 parts
 - Implement TASK-006 app-owned rewards, ledger, shops and treasure budgets
 - Complete TASK-015 read-only Actor/Compendium Item search and TASK-016 secure GM NPC webhooks
 - Before enabling the bridge in another environment, verify migration 0010, separate client-bound chat:send/chat:subscribe keys, DISCORD_CHAT_CHANNEL_ID, Puffy user ID and Message Content Intent

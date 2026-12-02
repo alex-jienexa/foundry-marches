@@ -1,0 +1,116 @@
+-- PostgreSQL regression checks for player signups, waitlist offers and expiry.
+BEGIN;
+
+DO $$
+DECLARE
+  u1 uuid := '17000000-0000-4000-8000-000000000001';
+  u2 uuid := '17000000-0000-4000-8000-000000000002';
+  u3 uuid := '17000000-0000-4000-8000-000000000003';
+  c1 uuid := '17000000-0000-4000-8000-000000000011';
+  c2 uuid := '17000000-0000-4000-8000-000000000012';
+  c3 uuid := '17000000-0000-4000-8000-000000000013';
+  a uuid;
+  s1 uuid;
+  s2 uuid;
+  s3 uuid;
+  campaign uuid;
+  world uuid;
+  state text;
+  expires timestamptz;
+BEGIN
+  INSERT INTO users(id,display_name) VALUES
+    (u1,'signup-queue-1'),(u2,'signup-queue-2'),(u3,'signup-queue-3')
+  ON CONFLICT (id) DO NOTHING;
+
+  PERFORM set_config('app.user_id',u1::text,true);
+  PERFORM set_config('app.reason','Подготовка теста очереди',true);
+  INSERT INTO characters(id,owner_user_id,name,status,level)
+  VALUES(c1,u1,'Queue character 1','draft',1)
+  ON CONFLICT (id) DO NOTHING;
+  UPDATE characters SET status='pending_approval' WHERE id=c1 AND status='draft';
+  UPDATE characters SET status='active' WHERE id=c1 AND status='pending_approval';
+
+  PERFORM set_config('app.user_id',u2::text,true);
+  PERFORM set_config('app.reason','Подготовка теста очереди',true);
+  INSERT INTO characters(id,owner_user_id,name,status,level)
+  VALUES(c2,u2,'Queue character 2','draft',1)
+  ON CONFLICT (id) DO NOTHING;
+  UPDATE characters SET status='pending_approval' WHERE id=c2 AND status='draft';
+  UPDATE characters SET status='active' WHERE id=c2 AND status='pending_approval';
+
+  PERFORM set_config('app.user_id',u3::text,true);
+  PERFORM set_config('app.reason','Подготовка теста очереди',true);
+  INSERT INTO characters(id,owner_user_id,name,status,level)
+  VALUES(c3,u3,'Queue character 3','draft',1)
+  ON CONFLICT (id) DO NOTHING;
+  UPDATE characters SET status='pending_approval' WHERE id=c3 AND status='draft';
+  UPDATE characters SET status='active' WHERE id=c3 AND status='pending_approval';
+
+  SELECT active_campaign_id INTO campaign FROM application_state WHERE singleton_id=1;
+  SELECT world_id INTO world FROM campaign_worlds WHERE campaign_id=campaign AND is_default;
+  IF campaign IS NULL OR world IS NULL THEN
+    RAISE EXCEPTION 'North campaign fixture is missing';
+  END IF;
+
+  PERFORM set_config('app.user_id',u1::text,true);
+  PERFORM set_config('app.reason','Создание тестового приключения',true);
+  INSERT INTO adventures(title,creator_user_id,gm_user_id,campaign_id,world_id,
+                         starts_at,duration_min,min_level,max_level,seats)
+  VALUES('Signup queue fixture',u1,u1,campaign,world,now()+interval '1 day',180,1,5,1)
+  RETURNING id INTO a;
+  PERFORM transition_adventure(a,'pending_approval');
+  PERFORM transition_adventure(a,'approved');
+  PERFORM transition_adventure(a,'published');
+  PERFORM transition_adventure(a,'registration_open');
+
+  s1 := create_adventure_signup(a,c1);
+  SELECT s.state,s.offer_expires_at INTO state,expires FROM adventure_signups s WHERE s.id=s1;
+  IF state <> 'offered' OR expires IS NULL OR expires <= now() THEN
+    RAISE EXCEPTION 'first signup did not receive a live offer';
+  END IF;
+
+  PERFORM set_config('app.user_id',u2::text,true);
+  s2 := create_adventure_signup(a,c2);
+  SELECT s.state INTO state FROM adventure_signups s WHERE s.id=s2;
+  IF state <> 'queued' THEN
+    RAISE EXCEPTION 'second signup should wait while the only seat is offered';
+  END IF;
+
+  PERFORM set_config('app.user_id',u1::text,true);
+  state := withdraw_adventure_signup(s1,'Тест освобождения места');
+  IF state <> 'withdrawn' THEN RAISE EXCEPTION 'first signup was not withdrawn'; END IF;
+  SELECT s.state INTO state FROM adventure_signups s WHERE id=s2;
+  IF state <> 'offered' THEN
+    RAISE EXCEPTION 'withdrawal did not promote the next queued signup';
+  END IF;
+
+  PERFORM set_config('app.user_id',u2::text,true);
+  state := decide_adventure_signup_offer(s2,'accept');
+  IF state <> 'confirmed' THEN RAISE EXCEPTION 'offer acceptance did not confirm signup'; END IF;
+
+  PERFORM set_config('app.user_id',u3::text,true);
+  s3 := create_adventure_signup(a,c3);
+  SELECT s.state INTO state FROM adventure_signups s WHERE s.id=s3;
+  IF state <> 'queued' THEN RAISE EXCEPTION 'third signup should wait behind confirmed participant'; END IF;
+
+  PERFORM set_config('app.user_id',u2::text,true);
+  PERFORM withdraw_adventure_signup(s2,'Тест тайм-аута');
+  SELECT s.state INTO state FROM adventure_signups s WHERE id=s3;
+  IF state <> 'offered' THEN RAISE EXCEPTION 'queue did not offer the next participant'; END IF;
+
+  UPDATE adventure_signups SET offer_expires_at=now()-interval '1 second' WHERE id=s3;
+  IF expire_adventure_signup_offers(100) <> 1 THEN
+    RAISE EXCEPTION 'expired offer worker did not expire exactly one offer';
+  END IF;
+  SELECT s.state INTO state FROM adventure_signups s WHERE id=s3;
+  IF state <> 'expired' THEN RAISE EXCEPTION 'offer timeout did not expire signup'; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM event_outbox
+    WHERE kind='adventure.signup.offered' AND entity_id IN (s1,s2,s3)
+  ) THEN
+    RAISE EXCEPTION 'offer creation was not recorded in the transactional outbox';
+  END IF;
+END $$;
+
+ROLLBACK;

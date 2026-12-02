@@ -92,11 +92,13 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0014_campaign_calendar_management.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0015_campaign_creation_world_lookup.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0016_adventure_lifecycle.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0017_adventure_signup_queue.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/calendar_tests.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/campaign_tests.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/campaign_calendar_management_tests.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/campaign_time_scope_tests.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/adventure_lifecycle_tests.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/database/adventure_signup_queue_tests.sql
           bash tests/database/calendar_clock_race_tests.sh
       - name: Verify migrations are safe to re-run
         env:

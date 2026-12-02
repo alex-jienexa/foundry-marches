@@ -1,3 +1,13 @@
+## Latest checkpoint — TASK-005 parts C/D implementation (2026-12-02)
+
+- Branch: `feat/v0.3`; parts A/B remain in migration 0016 and the prior CI run 46904773570 passed on checkpoint HEAD.
+- Added forward-only migration 0017 for player signup/withdraw/offer decisions, serialized queue advancement, offer TTL expiry, player permission and transactional outbox events.
+- Added internal endpoint `POST /api/internal/discord/adventure/signup` with list/mine/apply/withdraw/accept/decline actions.
+- Added 30-second backend expiry worker calling `expire_adventure_signup_offers(100)`.
+- Added PostgreSQL queue/offer lifecycle fixture, Go request decoding test and CI migration/test wiring.
+- Updated adventure lifecycle docs and TASK-005. Discord slash commands and actual outbox delivery remain pending.
+- CI for C/D has not yet run; no DEV or Production migration has been applied. Per owner instruction, manual acceptance is deferred until all TASK-005 parts are implemented.
+
 ## Latest checkpoint — TASK-005 parts A/B implementation started (2026-12-02)
 
 - Branch: `feat/v0.3`; parent checkpoint `9b84b0b4f93ae1c152fad48f09f6a12ee77a677e`.
@@ -33,7 +43,7 @@
 
 ## Next actions
 
-1. TASK-005: review the new migration/API and plan manual DEV acceptance only after explicit owner decision to apply 0016; do not apply migrations or deploy automatically.
+1. TASK-005: review migration 0017/API, run CI and finish Discord slash commands/outbox delivery; defer manual DEV acceptance until all TASK-005 parts are complete. Apply migrations only after explicit owner approval; do not deploy automatically.
 2. TASK-004: finish the remaining DEV acceptance for character-connect restrictions and sync outage/recovery matrix; do not infer acceptance from unit/CI tests.
 3. TASK-003/TASK-014: complete RBAC route/audit review, verify Production backup schedule, off-host copy, isolated restore from a real Production archive, and host health report. No destructive Production operations.
 4. TASK-017/TASK-018: retain release/deployment gates; no automatic Production CD without backup/restore gate and explicit owner approval.

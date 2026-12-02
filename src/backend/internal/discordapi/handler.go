@@ -161,6 +161,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.manageAdventure(w, r)
 	case AdventureReservePath:
 		h.reserveAdventureCharacter(w, r)
+	case AdventureSignupPath:
+		h.adventureSignup(w, r)
 	default:
 		http.NotFound(w, r)
 	}

@@ -42,7 +42,7 @@ labels:
 ## Acceptance criteria
 
 - [ ] Состав этапа выполнен полностью, либо оставшаяся часть явно блокирует его закрытие.
-- [ ] Проверки: две параллельные заявки на последнее место: одна проходит; предложение истекает и уходит следующему; перенос приключения не ломает периоды
+- [ ] Проверки: две параллельные заявки на последнее место: одна получает предложение; истечение переводит предложение следующему; перенос приключения не ломает периоды
 - [ ] Готово, когда: сценарий B из ТЗ целиком
 - [ ] API/бот/UI, миграции, тесты и документация согласованы в порядке исходного плана, где применимо.
 - [ ] Открытые продуктовые решения не подменены предположениями; подтверждения записаны.
@@ -64,6 +64,7 @@ labels:
 
 ## Verification
 
+- Автоматическая проверка миграции 0017, race-сценариев очереди и API C/D ожидает CI после коммита; ручная DEV-приёмка всех частей отложена по решению владельца.
 - 2026-12-02 — GitHub Actions Project checks run `46904273877` (run 624) passed on commit `e01a3a131f97edfa5fc4a25bb4156909df3f5d72`: docs validation, Go format/tests/vet, Compose, operations, PostgreSQL 15/16/18 baseline checks, incremental migrations including 0016 and rerun, runtime grants/append-only boundary, adventure lifecycle fixture, Foundry persistence/sync integration tests and isolated PostgreSQL 18 restore rehearsal.
 - Manual DEV acceptance is not performed. Migration 0016 has not been applied to DEV or Production; no deployment was performed.
 
@@ -74,3 +75,4 @@ labels:
 - 2026-11-17 — Создана из полного этапа v0.3. Реализация не начата.
 - 2026-12-02 — Владелец утвердил правила предварительных GM reservations, snapshot уровня, переноса/отмены и неопределённой даты. Начата совместная реализация частей A и B.
 - 2026-12-02 — Project checks run 46904273877 passed; manual DEV acceptance remains pending.
+- 2026-12-02 — начата реализация частей C/D: migration 0017, player signup API, waitlist offers, TTL expiry worker и transactional outbox; тестирование будет выполнено после завершения всех этапов TASK-005.
