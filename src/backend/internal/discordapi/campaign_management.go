@@ -62,7 +62,7 @@ func (h *Handler) createCampaign(w http.ResponseWriter, r *http.Request) {
 
 	var worldID string
 	err = tx.QueryRowContext(r.Context(), `
-SELECT id::text FROM game_worlds WHERE slug=$1 FOR SHARE
+SELECT id::text FROM game_worlds WHERE slug=$1
 `, worldSlug).Scan(&worldID)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "игровой мир не найден")
