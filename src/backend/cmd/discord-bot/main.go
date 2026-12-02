@@ -613,8 +613,20 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			b.edit(s, i, "Не удалось получить игровой календарь: "+err.Error(), nil)
 			return
 		}
-		b.edit(s, i, fmt.Sprintf("**%s · %s**\n\nТекущая дата: **%s**\nАбсолютный игровой день: `%s`\nСезон: **%s**\nВерсия календаря: **%d**",
-			state.WorldName, state.CalendarName, state.Date.Formatted, state.CurrentDay, state.Date.Season, state.CalendarVersion), nil)
+		b.editEmbed(s, i, &discordgo.MessageEmbed{
+			Title:       "Текущая игровая дата",
+			Description: "**" + state.Date.Formatted + "**",
+			Color:       0x5865F2,
+			Fields: []*discordgo.MessageEmbedField{
+				{Name: "Игровой мир", Value: state.WorldName, Inline: true},
+				{Name: "Календарь", Value: state.CalendarName, Inline: true},
+				{Name: "Абсолютный день", Value: "`" + state.CurrentDay + "`", Inline: true},
+				{Name: "Сезон", Value: state.Date.Season, Inline: true},
+				{Name: "Версия правил", Value: strconv.Itoa(state.CalendarVersion), Inline: true},
+				{Name: "Режим часов", Value: state.ClockMode, Inline: true},
+			},
+			Footer: &discordgo.MessageEmbedFooter{Text: "FoundryMarches · Игровой календарь"},
+		})
 	case "calendar-set":
 		o := commandOptions(i.ApplicationCommandData().Options)
 		var current calendarStateResult
@@ -633,8 +645,17 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			b.edit(s, i, "Игровую дату изменить не удалось: "+err.Error(), nil)
 			return
 		}
-		b.edit(s, i, fmt.Sprintf("**Игровая дата обновлена**\n\nНовая дата: **%s**\nАбсолютный день: `%s`\nПредыдущий день: `%s`\nПричина: %s",
-			changed.Date.Formatted, changed.CurrentDay, changed.PreviousDay, changed.Reason), nil)
+		b.editEmbed(s, i, &discordgo.MessageEmbed{
+			Title:       "Игровые часы обновлены",
+			Description: "**Новая дата:** " + changed.Date.Formatted,
+			Color:       0x57F287,
+			Fields: []*discordgo.MessageEmbedField{
+				{Name: "Новый абсолютный день", Value: "`" + changed.CurrentDay + "`", Inline: true},
+				{Name: "Предыдущий день", Value: "`" + changed.PreviousDay + "`", Inline: true},
+				{Name: "Причина изменения", Value: changed.Reason, Inline: false},
+			},
+			Footer: &discordgo.MessageEmbedFooter{Text: "FoundryMarches · Изменение игровых часов"},
+		})
 	case "integration-status":
 		b.showIntegrationStatus(s, i)
 	case "role-grant":
