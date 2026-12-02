@@ -25,7 +25,6 @@ type calendarStateResponse struct {
 	CampaignName    string           `json:"campaign_name"`
 	WorldSlug       string           `json:"world_slug"`
 	WorldID         string           `json:"world_id"`
-	WorldSlug       string           `json:"world_slug"`
 	WorldName       string           `json:"world_name"`
 	CalendarID      string           `json:"calendar_id"`
 	CalendarName    string           `json:"calendar_name"`
