@@ -152,6 +152,7 @@ FROM adventure_signups s
 JOIN adventures a ON a.id=s.adventure_id
 JOIN characters c ON c.id=s.character_id
 WHERE s.user_id=$1
+  AND a.status IN ('published','registration_open','registration_closed','running','completed')
   AND s.state IN ('pending_confirmation','confirmed','offered','queued')
 ORDER BY s.queued_at DESC, s.id
 `, userID)

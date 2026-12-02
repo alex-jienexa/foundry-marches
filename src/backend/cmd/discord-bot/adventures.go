@@ -88,7 +88,7 @@ func adventureCommands() []*discordgo.ApplicationCommand {
 					{Name: "Перенести", Value: "reschedule"}, {Name: "Отменить готовность", Value: "cancel_readiness"},
 					{Name: "Полностью отменить", Value: "cancel"}, {Name: "Начать", Value: "start"}, {Name: "Завершить", Value: "complete"},
 				}},
-			str("reason", "Причина (обязательна для возврата и отмены)", false),
+			str("reason", "Причина (обязательна для возврата, отмены и отмены готовности)", false),
 			str("starts_at", "Новое время RFC3339 (для переноса)", false), integer("duration_min", "Длительность в минутах", false),
 		}},
 		{Name: "adventure-reserve", Description: "Заранее закрепить персонажа за приключением (мастер)", Options: []*discordgo.ApplicationCommandOption{

@@ -11,6 +11,8 @@ DECLARE
   c3 uuid := '17000000-0000-4000-8000-000000000013';
   c4 uuid := '17000000-0000-4000-8000-000000000014';
   a uuid;
+  pre_adventure uuid;
+  pre_signup uuid;
   s1 uuid;
   s2 uuid;
   s3 uuid;
@@ -71,6 +73,37 @@ BEGIN
   SELECT world_id INTO world FROM campaign_worlds WHERE campaign_id=campaign AND is_default;
   IF campaign IS NULL OR world IS NULL THEN
     RAISE EXCEPTION 'North campaign fixture is missing';
+  END IF;
+
+  -- A GM reservation belongs to the character owner but stays invisible until publication.
+  PERFORM set_config('app.user_id',u1::text,true);
+  PERFORM set_config('app.reason','Предварительный резерв тестового приключения',true);
+  INSERT INTO adventures(title,creator_user_id,gm_user_id,campaign_id,world_id,min_level,max_level,seats)
+  VALUES('Pre-publication reservation fixture',u1,u1,campaign,world,1,5,1)
+  RETURNING id INTO pre_adventure;
+  pre_signup := reserve_adventure_character(pre_adventure,c4);
+  IF EXISTS (
+    SELECT 1 FROM adventure_signups s JOIN adventures a ON a.id=s.adventure_id
+    WHERE s.id=pre_signup
+      AND a.status IN ('published','registration_open','registration_closed','running','completed')
+  ) THEN
+    RAISE EXCEPTION 'pre-publication GM reservation must not be visible in player signup lists';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM event_outbox
+    WHERE kind='adventure.signup.offered' AND entity_id=pre_signup
+  ) THEN
+    RAISE EXCEPTION 'GM reservation must not create a player offer notification';
+  END IF;
+  PERFORM transition_adventure(pre_adventure,'pending_approval');
+  PERFORM transition_adventure(pre_adventure,'approved');
+  PERFORM transition_adventure(pre_adventure,'published');
+  IF NOT EXISTS (
+    SELECT 1 FROM adventure_signups s JOIN adventures a ON a.id=s.adventure_id
+    WHERE s.id=pre_signup
+      AND a.status IN ('published','registration_open','registration_closed','running','completed')
+  ) THEN
+    RAISE EXCEPTION 'published GM reservation must become visible in player signup lists';
   END IF;
 
   PERFORM set_config('app.user_id',u1::text,true);
