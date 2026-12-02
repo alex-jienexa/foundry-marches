@@ -75,7 +75,7 @@ labels:
 - [x] Calendar API принимает world_slug, проверяет membership активной кампании и выбирает default world при отсутствии параметра.
 - [ ] Временные игровые сущности получают однозначный campaign/world context.
 - [x] Discord-команды позволяют просматривать/переключать кампанию и выбирать мир календаря.
-- [ ] CI PG15/16/18, Go format/tests/vet и docs.
+- [x] CI PG15/16/18, Go format/tests/vet и docs.
 - [ ] DEV acceptance на существующем Северном мире.
 - [x] Production не затрагивается.
 
@@ -101,3 +101,4 @@ labels:
 - 2026-12-02 — Project checks runs 46839802283 и 46839810804 прошли успешно на PostgreSQL 15/16/18; backend, Compose, docs и operations зелёные.
 - 2026-12-02 — Добавлены campaign state/activate endpoints и world_slug routing для calendar convert/state/clock-set. Clock set блокирует application_state FOR SHARE, чтобы переключение кампании не могло вклиниться между выбором мира и изменением его часов. CI дополнен PostgreSQL integration test membership.
 - 2026-12-02 — Discord-команды `/campaign`, `/campaign-set`, `/calendar` и `/calendar-set` подключены к campaign API и выбору мира. Пользовательская приёмка по-прежнему требует только Северное Королевство; переключение на вторую кампанию/мир остаётся CI-only.
+- 2026-12-02 — HEAD 26fb459 прошёл Project checks runs 46841742768 и 46841752839: Go, Compose, docs, operations и PostgreSQL 15/16/18. Следующий шаг TASK-024 — миграция campaign/world scope для time-bearing domain records.

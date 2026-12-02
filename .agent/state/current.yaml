@@ -2,11 +2,11 @@ schema_version: '1.0'
 project_status: active
 health: at_risk
 updated_at: '2026-12-02T14:30:00+03:00'
-current_focus: Campaign-world model and calendar integration
+current_focus: Campaign-scoped time-bearing records and calendar domain integration
 active_task: TASK-024
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-02: TASK-024 database foundation commit d8c92a3 passed Project checks runs 46839802283 and 46839810804: Go format/tests/vet, Compose, docs, operations, migration rerun, campaign fixtures and PostgreSQL 15/16/18. TASK-024 remains in_progress for campaign API, calendar world selection, temporal entity scoping and Discord commands; DEV/Production untouched.'
-last_verified_commit: d8c92a3bc0e2cda44d33c087ded495faf392ddfe
+last_checkpoint: '2026-12-02: TASK-024 campaign DB/API/Discord integration through commit 26fb459 passed Project checks runs 46841742768 and 46841752839: Go format/tests/vet, Compose builds, docs, operations, campaign fixtures, migration rerun and PostgreSQL 15/16/18. Campaign state/activate API and world_slug calendar routing are implemented; Discord /campaign, /campaign-set, /calendar and /calendar-set are registered. Remaining: add campaign/world context to time-bearing domain records and complete DEV acceptance on the existing North world. DEV/Production untouched.'
+last_verified_commit: 26fb4595a6d671b2405a721b43a0c02a7a4bf228
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
@@ -22,7 +22,7 @@ open_blockers:
 - Foundry → Discord uses a client-bound chat:subscribe key and explicit publicOnly=true; a dedicated non-GM Foundry user/scopedUserId is not required
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
-- TASK-024: реализовать campaign/world API с RBAC/audit; передать world_slug в calendar convert/state/clock-set и проверять membership активной кампании; затем добавить context временным сущностям и Discord-команды. DB foundation прошёл CI на PG15/16/18. DEV и Production не менять без отдельного решения
+- TASK-024: спроектировать и добавить campaign_id/world_id для прямых игровых записей с game_day (adventures, chronicles, political events, expeditions, rewards, faction reputation и прочие подтверждённые сущности); отделить world-global calendar events от campaign-scoped событий; сохранить абсолютные дни и связи источников. Все multi-world сценарии тестировать в PG CI; пользовательская приёмка только на North. DEV и Production не менять без отдельного решения
 - TASK-023: проверить CI Go format/tests/vet и PostgreSQL 15/16/18; добавить второй DB calendar fixture и проверить roundtrip/leap/intercalary API; Production не менять
 - Провести DEV guild acceptance TASK-022: player read state, player clock set denied, GM set day, stale expected day → HTTP 409; Production не менять
 - Продолжить DEV acceptance запретов character-connect при активных signup/expedition и полного sync outage/recovery matrix
@@ -42,6 +42,7 @@ next_actions:
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - Implement TASK-019 GM-only Foundry Item add/remove only after separate security review
 recent_changes:
+- "TASK-024: campaign state/activate API с RBAC/audit, world_slug routing calendar endpoints и Discord-команды /campaign, /campaign-set, /calendar, /calendar-set; CI 26fb459 green на PG15/16/18"
 - "TASK-024: добавлена миграция 0012 с campaigns, campaign_worlds, application_state и PostgreSQL fixture; API и Discord-интеграция ещё не реализованы"
 - "TASK-023: generic calendar Engine, PostgreSQL version snapshot loader and DB-driven convert/state/clock-set integration added; full Project checks run 555 passed on c3c420b (including PostgreSQL 15/16/18)"
 - "TASK-023: North DB regression (current date, special day, weekday, 200-day roundtrip), no-fallback check and alternative-calendar PostgreSQL fixture pass Project checks run 46833899687 on PG15/16/18; is_intercalary/genitive fallback returned by API; only DEV guild acceptance remains"
