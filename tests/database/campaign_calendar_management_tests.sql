@@ -27,6 +27,14 @@ BEGIN
        OR NOT has_column_privilege('foundry_api','campaigns','description','UPDATE') THEN
         RAISE EXCEPTION 'foundry_api is missing campaign metadata update grants';
     END IF;
+    IF NOT has_column_privilege('foundry_api','game_worlds','id','SELECT')
+       OR NOT has_column_privilege('foundry_api','game_worlds','slug','SELECT') THEN
+        RAISE EXCEPTION 'foundry_api is missing the minimal game-world lookup grants';
+    END IF;
+    IF has_column_privilege('foundry_api','game_worlds','id','UPDATE')
+       OR has_column_privilege('foundry_api','game_worlds','slug','UPDATE') THEN
+        RAISE EXCEPTION 'foundry_api must not modify game-world identity through campaign creation';
+    END IF;
     IF NOT has_column_privilege('foundry_api','campaign_worlds','campaign_id','INSERT')
        OR NOT has_column_privilege('foundry_api','campaign_worlds','world_id','INSERT')
        OR NOT has_column_privilege('foundry_api','campaign_worlds','is_default','INSERT') THEN
