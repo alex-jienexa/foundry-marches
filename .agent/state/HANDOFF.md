@@ -1,12 +1,15 @@
-## Latest checkpoint — TASK-005 parts C/D implementation (2026-12-02)
+## Latest checkpoint — TASK-005 Discord integration complete in code (2026-12-02)
 
-- Branch: `feat/v0.3`; parts A/B remain in migration 0016 and the prior CI run 46904773570 passed on checkpoint HEAD.
-- Added forward-only migration 0017 for player signup/withdraw/offer decisions, serialized queue advancement, offer TTL expiry, player permission and transactional outbox events.
-- Added internal endpoint `POST /api/internal/discord/adventure/signup` with list/mine/apply/withdraw/accept/decline actions.
-- Added 30-second backend expiry worker calling `expire_adventure_signup_offers(100)`.
-- Added PostgreSQL queue/offer lifecycle fixture, Go request decoding test and CI migration/test wiring.
-- Updated adventure lifecycle docs and TASK-005. Discord slash commands and actual outbox delivery remain pending.
-- CI for C/D has not yet run; no DEV or Production migration has been applied. Per owner instruction, manual acceptance is deferred until all TASK-005 parts are implemented.
+- Branch: `feat/v0.3`; latest commit: `ad7ea7fa54b6d52405c94ba3e1c0bda4c8dac91c`.
+- Functional Discord integration commit: `c52e5645dda28b43027ecc9768af012a2e7659f9` — player/GM slash commands, private ephemeral replies, offer DMs and leased transactional outbox delivery.
+- Formatting/test correction: `9be0995eac96c4609daf77dec9e8dcb10aa34707`.
+- Privacy correction: `ad7ea7fa54b6d52405c94ba3e1c0bda4c8dac91c` hides GM-reserved signups from `/adventure-mine` until the adventure is published; SQL fixture verifies they become visible after publication and do not generate offer DMs.
+- Commands: `/adventures`, `/adventure-apply`, `/adventure-mine`, `/adventure-withdraw`, `/adventure-offer`, `/adventure-create`, `/adventure-manage`, `/adventure-reserve`.
+- Migration 0018 adds leased Discord outbox delivery with unique lease tokens, retry state and delivered timestamp. Offer expiry snapshots prevent stale offer events from generating duplicate notifications. Delivery is at-least-once; a rare duplicate DM is possible if Discord accepted a message but the bot failed before ACK.
+- Player isolation fixture uses three separate synthetic users/Discord IDs and verifies character ownership, cross-user offer decision denial, queue promotion and recipient mapping. This specifically covers player operations without requiring a second real Discord account.
+- Project checks run `46922671018` passed on latest commit: backend, Compose, operations, documentation and PostgreSQL 15/16/18.
+- Manual DEV acceptance scenario: `docs/testing/adventure-dev-acceptance.md`. It uses only North / Северное Королевство and includes GM, player, reservation visibility and DM delivery checks.
+- No DEV or Production migrations have been applied; no deployment was performed. Manual DEV acceptance remains pending explicit owner approval to apply migrations 0016–0018.
 
 ## Latest checkpoint — TASK-005 parts A/B implementation started (2026-12-02)
 

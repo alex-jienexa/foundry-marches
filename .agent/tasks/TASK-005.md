@@ -67,15 +67,18 @@ labels:
 ## Verification
 
 - CI для частей C/D: run 46910972597 завершился успешно на commit 72df275d33deafed5a0d1705c024392191113e13 (backend, Compose, operations, docs, PostgreSQL 15/16/18).
-- Интеграция Discord для приключений добавлена в текущей работе; финальная CI-проверка и DEV-приёмка ожидают завершения этого слоя.
+- Project checks run 46922142447 passed on commit 9be0995eac96c4609daf77dec9e8dcb10aa34707.
+- Final Project checks run 46922671018 passed on commit ad7ea7fa54b6d52405c94ba3e1c0bda4c8dac91c: backend formatting/tests/vet, Compose, operations, documentation and PostgreSQL 15/16/18.
+- Discord integration commits: c52e5645 (commands + outbox delivery), 9be0995e (gofmt and test correction), ad7ea7fa (hide GM reservations from player lists until publication).
+- PostgreSQL fixture now uses three independent users/Discord IDs to verify character ownership, cross-user offer decisions, queue promotion, correct DM recipient mapping, lease retry and pre-publication reservation visibility.
+- Manual DEV acceptance is pending. Migrations 0016–0018 have not been applied to DEV or Production; no deployment was performed.
 - 2026-12-02 — GitHub Actions Project checks run `46904273877` (run 624) passed on commit `e01a3a131f97edfa5fc4a25bb4156909df3f5d72`: docs validation, Go format/tests/vet, Compose, operations, PostgreSQL 15/16/18 baseline checks, incremental migrations including 0016 and rerun, runtime grants/append-only boundary, adventure lifecycle fixture, Foundry persistence/sync integration tests and isolated PostgreSQL 18 restore rehearsal.
-- Manual DEV acceptance is not performed. Migration 0016 has not been applied to DEV or Production; no deployment was performed.
+- Manual DEV acceptance is not performed. Migrations 0016–0018 have not been applied to DEV or Production; no deployment was performed.
 
-Привести команды, версии и фактические результаты. Точные команды runtime будут определены при реализации; не копировать ещё несуществующий Compose/build как выполненный.
 
 ## Progress log
 
 - 2026-11-17 — Создана из полного этапа v0.3. Реализация не начата.
 - 2026-12-02 — Владелец утвердил правила предварительных GM reservations, snapshot уровня, переноса/отмены и неопределённой даты. Начата совместная реализация частей A и B.
 - 2026-12-02 — Project checks run 46904273877 passed; manual DEV acceptance remains pending.
-- 2026-12-02 — части C/D реализованы; run 46910972597 прошёл. Начата интеграция Discord-команд и доставки личных уведомлений из transactional outbox. Полная ручная DEV-приёмка остаётся после завершения всех частей TASK-005.
+- 2026-12-02 — части C/D и Discord-интеграция реализованы. Slash-команды игроков/мастера, приватные DM предложений, leased outbox delivery и тесты межпользовательской изоляции добавлены. Project checks run 46922671018 прошёл на ad7ea7f; ручная DEV-приёмка ожидает явного разрешения на применение миграций 0016–0018.
