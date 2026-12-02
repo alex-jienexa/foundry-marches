@@ -37,8 +37,9 @@ func TestAdventureUnknownDateIsRepresentable(t *testing.T) {
 }
 
 func TestAdventureScheduleRequiresPositiveDurationWhenProvided(t *testing.T) {
+	start := time.Date(2030, 1, 2, 18, 0, 0, 0, time.UTC)
 	duration := 0
-	if err := validateAdventureFields("Adventure", nil, adventureIntPtr(1), adventureIntPtr(5), adventureIntPtr(4), nil, &duration); err == nil {
+	if err := validateAdventureFields("Adventure", nil, adventureIntPtr(1), adventureIntPtr(5), adventureIntPtr(4), &start, &duration); err == nil {
 		t.Fatal("duration without starts_at must be rejected")
 	}
 }
