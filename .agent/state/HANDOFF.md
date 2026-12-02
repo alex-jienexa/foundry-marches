@@ -1,14 +1,15 @@
-## Latest checkpoint — TASK-024: migration 0013 verified (2026-12-02)
+## Latest checkpoint — TASK-024: Discord campaign/calendar metadata management (2026-12-02)
 
-- Branch: feat/v0.3.
-- Feature commit: c2d7332cfc538266f4edeadf60ef692f0e774b6e.
-- Project checks run 46845360442 completed successfully on this commit.
-- PostgreSQL 15/16/18: baseline, migrations 0002–0013, campaign/time-scope fixtures, migration re-run and runtime privilege checks passed.
-- Backend Go format/tests/vet, Compose build, docs and operations checks passed. Foundry persistence and sync PostgreSQL integration tests passed.
-- Migration 0013 adds campaign/world scope to direct time-bearing records and mutable faction state, composite source FKs, default active campaign/world values for existing insert paths, and world-global/campaign-scoped calendar events. Absolute game-day values are not recalculated.
-- Compose bootstrap and CI both include migration 0013. Manual procedure: docs/development/campaign-world-acceptance.md.
-- DEV and Production were not changed. DEV acceptance is still pending; use only the existing North world and do not create extra worlds/campaigns.
+- Branch: feat/v0.3; base HEAD c88a4c3a59993e598822b4fbd6ac0fc57fb0c39f.
+- Owner confirmed DEV acceptance of the original /campaign, /calendar, /calendar-set flow on the existing North world; the calendar day changed as expected.
+- New owner request: edit calendar metadata and create/edit campaign information directly in Discord.
+- Prepared migration 0014: adds calendars.description and narrowly grants foundry_api INSERT/UPDATE columns for campaigns, campaign_worlds and calendar metadata. Calendar rule/version tables remain read-only.
+- Added internal endpoints and Discord commands /campaign-create, /campaign-edit, /calendar-edit, using settings.manage/calendar.manage and audit_log.
+- Campaign creation requires an existing game_world slug, assigns it as default, and does not change application_state. No game-world creation UI is introduced.
+- Calendar edit affects metadata for the active calendar of a world; calendar ownership is world-level, so metadata is shared by campaigns using that world. It does not mutate calendar_versions, rules, game_clock or absolute dates.
+- Migration 0014, SQL runtime-grant fixture, Go/API/bot changes and docs are prepared. Project checks and DEV acceptance of the new commands are pending.
+- DEV and Production were not changed by the agent.
 
 ## Next action
 
-The owner should perform the North-only DEV acceptance described in docs/development/campaign-world-acceptance.md after separately authorizing the DEV update. Record the observed results in TASK-024. Keep the task in_progress until the owner confirms acceptance. Do not deploy to Production.
+Review the complete diff, ensure Go formatting/tests pass, then commit the coherent Discord management feature with migration 0014, Compose/CI, SQL fixture and acceptance guide. Check Project checks on PostgreSQL 15/16/18. After green CI, ask the owner to apply migration 0014 and verify the three new commands on DEV. Keep TASK-024 in_progress until that acceptance is confirmed. Do not deploy Production.

@@ -1,77 +1,117 @@
-# Ручная приёмка кампании, мира и календаря (TASK-024)
+# Ручная приёмка кампаний и календаря (TASK-024)
 
-Проверка выполняется только на существующем мире «Северное Королевство». Не создавайте дополнительные игровые миры, кампании, календари или Foundry worlds. Многомировая модель и запрет смешивания контекста проверяются автоматическими PostgreSQL fixtures в CI.
+Проверка выполняется на DEV и только на уже существующем игровом мире Северного Королевства (world_slug:north). Для проверки создания кампании можно создать ещё одну запись кампании, использующую тот же Северный мир; дополнительные игровые миры, календари и Foundry worlds не нужны.
 
 ## Перед началом
 
-1. Убедитесь, что владелец отдельно разрешил обновление DEV. Миграция 0013 и код из `feat/v0.3` автоматически не развёртываются.
-2. Перед применением миграций сделайте и проверьте резервную копию DEV PostgreSQL.
-3. Из корня актуального репозитория примените миграцию к DEV (для Compose-проекта, использующего `compose.yaml`):
+1. Убедитесь, что есть актуальная резервная копия DEV PostgreSQL.
+2. Обновите рабочую копию до актуального HEAD ветки feat/v0.3.
+3. Примените новую миграцию 0014 после уже применённых 0012 и 0013:
 
-   ```bash
-   docker compose --env-file .env -f compose.yaml exec -T postgres \
-     psql -U foundry_admin -d foundry_marches -v ON_ERROR_STOP=1 \
-     < docs/database/migrations/0013_campaign_world_time_scope.sql
-   ```
+        docker compose --env-file .env -f compose.yaml exec -T postgres \
+          psql -U foundry_admin -d foundry_marches -v ON_ERROR_STOP=1 \
+          < docs/database/migrations/0014_campaign_calendar_management.sql
 
-   Если DEV использует другой Compose project/file, укажите его штатные параметры подключения. Убедитесь, что команда завершилась с кодом 0. Повторный запуск миграции допустим.
-4. Обновите DEV из `feat/v0.3` штатным способом, не затрагивая Production.
-5. Убедитесь, что API и Discord-бот здоровы, а бот зарегистрировал актуальные slash-команды.
+   При другом Compose project/file используйте штатные параметры DEV подключения. Команда должна завершиться с кодом 0.
+4. Пересоберите и обновите DEV API и Discord-бот штатным способом.
+5. Убедитесь, что API и Discord-бот здоровы и slash-команды обновились.
 
-## Проверка Discord
+Production не затрагивать.
 
-1. Выполните `/campaign`. Ожидается активная кампания «Северное Королевство», в списке её миров присутствует Северный мир, он отмечен как мир по умолчанию.
-2. Выполните `/calendar`.
-3. Выполните `/calendar world_slug:north`. Дата должна совпасть с предыдущей командой: явный выбор единственного мира не меняет календарь.
-4. Сохраните возвращённый абсолютный игровой день как D.
-5. Выполните `/calendar-set absolute_day:<D+1> reason:"Приёмка TASK-024" world_slug:north`, подставив число на единицу больше D. Ожидается успешное изменение на один день.
-6. Повторите `/calendar`. Абсолютный день должен увеличиться ровно на один.
-7. Выполните `/calendar-set absolute_day:<D> reason:"Восстановление даты после приёмки" world_slug:north`. Повторный `/calendar` должен показать исходную дату и абсолютный день D.
+## 1. Просмотр кампании и календаря
 
-Не используйте `/campaign-set`: в пользовательской DEV-приёмке не требуется вторая кампания. Конкурирующие переключения не проверяйте вручную — они покрываются транзакционными и PostgreSQL тестами.
+1. Выполните /campaign. Ожидается активная кампания «Северное Королевство», код north, Северный мир в списке миров.
+2. Выполните /calendar. Проверьте дату, календарь, обозначение года, эпоху и абсолютный день.
+3. Выполните /calendar world_slug:north. Состояние должно совпасть с предыдущей командой.
 
-## Проверка сохранности данных в PostgreSQL
+## 2. Создание и редактирование кампании из Discord
+
+Создание кампании требует settings.manage (владелец/администратор). Кампания создаётся доступной для выбора, но не переключает application_state и не меняет игровые часы.
+
+1. Выполните, используя свободный уникальный slug:
+
+        /campaign-create slug:task024-check name:"Проверка управления кампаниями" world_slug:north description:"Создано из Discord"
+
+2. Ожидается подтверждение создания и default world north.
+3. Выполните /campaign. Новая кампания должна присутствовать в списке доступных, а активной по-прежнему должна оставаться north.
+4. Измените название и описание:
+
+        /campaign-edit slug:task024-check name:"Проверка кампаний завершена" description:"Изменено из Discord"
+
+5. Переключитесь на созданную кампанию и проверьте обновлённые поля:
+
+        /campaign-set campaign_slug:task024-check
+        /campaign
+
+6. Верните исходную активную кампанию:
+
+        /campaign-set campaign_slug:north
+
+   Повторный /campaign должен показать активной north.
+
+Если slug task024-check уже существует, используйте другой свободный код. Созданная кампания останется в DEV как неактивная относительно application state запись; это ожидаемо, команда создания не выполняет удаление. Для её создания используется только уже существующий Северный мир.
+
+## 3. Редактирование метаданных календаря
+
+Команда требует calendar.manage (GM/admin/owner). Она редактирует только отображаемые метаданные активного календаря выбранного мира. Календарь принадлежит миру, поэтому изменение видно всем кампаниям, которые используют этот мир.
+
+Пример:
+
+        /calendar-edit name:"Северный календарь" year_name:"год" epoch_name:"Рассвет" description:"Календарь Северного Королевства" world_slug:north
+
+Поля можно передавать частично. Пустое значение year_name или epoch_name очищает соответствующую подпись; пустое описание очищает описание.
+
+1. Выполните команду с нужными метаданными.
+2. Повторите /calendar world_slug:north.
+3. Убедитесь, что название, описание, обозначение года и эпоха отображаются с новыми значениями.
+4. Абсолютный игровой день и форматированная игровая дата должны остаться прежними.
+
+Редактирование метаданных не изменяет calendar_versions, месяцы, дни недели, особые дни, правила високосности, sealed status, game_clock или исторические даты. Изменение правил календаря — отдельная операция создания новой версии и не входит в эту команду.
+
+## 4. Проверка сохранности данных в PostgreSQL
 
 Запросы ниже только читают данные. Подключитесь к DEV PostgreSQL учётной записью с правом SELECT:
 
-```sql
-SELECT c.slug AS campaign, gw.slug AS world, cw.is_default,
-       gc.current_day, cal.name AS calendar
-FROM application_state app
-JOIN campaigns c ON c.id = app.active_campaign_id
-JOIN campaign_worlds cw ON cw.campaign_id = c.id AND cw.is_default
-JOIN game_worlds gw ON gw.id = cw.world_id
-JOIN game_clock gc ON gc.world_id = gw.id
-JOIN calendars cal ON cal.id = gc.calendar_id
-WHERE app.singleton_id = 1;
+    SELECT c.slug AS campaign, c.name, c.description, gw.slug AS world, cw.is_default
+    FROM application_state app
+    JOIN campaigns c ON c.id = app.active_campaign_id
+    JOIN campaign_worlds cw ON cw.campaign_id = c.id AND cw.is_default
+    JOIN game_worlds gw ON gw.id = cw.world_id
+    WHERE app.singleton_id = 1;
 
-SELECT 'adventures' AS table_name, count(*) AS rows,
-       min(start_game_day) AS min_day, max(end_game_day) AS max_day
-FROM adventures
-UNION ALL
-SELECT 'expeditions', count(*), min(start_game_day), max(end_game_day) FROM expeditions
-UNION ALL
-SELECT 'chronicle_entries', count(*), min(game_day), max(game_day) FROM chronicle_entries;
+    SELECT cal.name, cal.year_name, cal.epoch_name, cal.description,
+           gc.current_day, cv.version, cv.sealed_at
+    FROM application_state app
+    JOIN campaign_worlds cw ON cw.campaign_id = app.active_campaign_id AND cw.is_default
+    JOIN calendars cal ON cal.world_id = cw.world_id AND cal.is_active
+    JOIN game_clock gc ON gc.world_id = cw.world_id AND gc.calendar_id = cal.id
+    JOIN calendar_versions cv ON cv.calendar_id = cal.id
+     AND cv.effective_from_day = (
+       SELECT max(v2.effective_from_day) FROM calendar_versions v2
+       WHERE v2.calendar_id = cal.id AND v2.effective_from_day <= gc.current_day
+     )
+    WHERE app.singleton_id = 1;
 
-SELECT count(*) AS invalid_campaign_world_rows
-FROM (
-  SELECT campaign_id, world_id FROM adventures
-  UNION ALL SELECT campaign_id, world_id FROM expeditions
-  UNION ALL SELECT campaign_id, world_id FROM chronicle_entries
-) scoped
-LEFT JOIN campaign_worlds cw USING (campaign_id, world_id)
-WHERE cw.campaign_id IS NULL;
-```
+    SELECT count(*) AS campaign_create_audit
+    FROM audit_log WHERE action='campaign.created' AND entity_type='campaign';
 
-Ожидается: активная кампания — `north`, default world — `north`, календарь принадлежит тому же миру, абсолютный день совпадает с Discord, `invalid_campaign_world_rows = 0`. Количества записей и их абсолютные игровые дни должны быть такими же, как до миграции: миграция добавляет контекст и ограничения, но не пересчитывает даты.
+    SELECT count(*) AS campaign_edit_audit
+    FROM audit_log WHERE action='campaign.updated' AND entity_type='campaign';
 
-## Критерии приёмки TASK-024
+    SELECT count(*) AS calendar_metadata_audit
+    FROM audit_log WHERE action='calendar.metadata.updated' AND entity_type='calendar';
 
-- [ ] `/campaign` показывает «Северное Королевство» и default world.
-- [ ] `/calendar` и `/calendar world_slug:north` возвращают одинаковое состояние.
-- [ ] GM меняет дату на один день вперёд и восстанавливает исходное значение.
-- [ ] SQL read-only проверка подтверждает campaign/world membership и сохранность абсолютных дней.
-- [ ] Все Project checks проходят на PostgreSQL 15, 16 и 18; миграция 0013 повторно применяется без ошибок.
-- [ ] DEV acceptance подтверждена владельцем.
+Ожидается: активная кампания north, default world north, текущий абсолютный день не изменился, версия календаря и её sealed status не изменились; после соответствующих команд увеличились счётчики аудита.
 
-После выполнения ручных пунктов отметьте их в TASK-024. Закрывать задачу можно только после зелёного CI и подтверждённой DEV-приёмки. Production не является частью этой проверки.
+## Критерии закрытия TASK-024
+
+- [x] /campaign, /calendar, /calendar-set — предыдущая ручная приёмка Северного мира подтверждена владельцем.
+- [ ] /campaign-create создаёт кампанию на существующем мире, не переключая активную кампанию и не меняя часы.
+- [ ] /campaign-edit меняет название и описание; изменения видны в /campaign.
+- [ ] /calendar-edit меняет только метаданные; абсолютная дата и версия правил сохраняются.
+- [ ] Недостаточные права дают отказ; операции доступны только с settings.manage / calendar.manage.
+- [ ] PostgreSQL 15/16/18, migration 0014 и её повторное применение проходят CI.
+- [ ] DEV acceptance новых команд подтверждена владельцем.
+- [x] Production не затрагивается.
+
+Закрывать задачу можно после зелёного CI и подтверждения новых ручных проверок владельцем.

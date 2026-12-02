@@ -89,8 +89,10 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0011_world_calendar_clock.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0012_campaigns.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0013_campaign_world_time_scope.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0014_campaign_calendar_management.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/calendar_tests.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/campaign_tests.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/database/campaign_calendar_management_tests.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/campaign_time_scope_tests.sql
           bash tests/database/calendar_clock_race_tests.sh
       - name: Verify migrations are safe to re-run
@@ -109,6 +111,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0011_world_calendar_clock.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0012_campaigns.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0013_campaign_world_time_scope.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0014_campaign_calendar_management.sql
           bash tests/database/character_connect_race_tests.sh
       - name: Verify runtime database role and append-only audit boundary
         env:

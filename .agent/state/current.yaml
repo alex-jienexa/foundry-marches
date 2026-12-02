@@ -1,11 +1,11 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-12-02T11:56:00+03:00'
-current_focus: Проверка migration 0013 и ручная DEV-приёмка TASK-024
+updated_at: '2026-12-02T12:07:00+03:00'
+current_focus: Управление кампаниями и метаданными календарей из Discord
 active_task: TASK-024
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-02: Migration 0013 committed as c2d7332 and Project checks run 46845360442 passed: PostgreSQL 15/16/18 migration + fixtures + re-run, runtime grants, Foundry integration, Go format/tests/vet, Compose, docs and operations. Manual DEV acceptance on the existing North world remains pending; DEV/Production untouched.'
+last_checkpoint: '2026-12-02: Owner confirmed DEV acceptance of existing /campaign, /calendar and /calendar-set flows on North. New request: edit calendar metadata and create/edit campaigns in Discord. Migration 0014, audited RBAC API and slash commands prepared on feat/v0.3; CI and new DEV acceptance pending. DEV/Production untouched.'
 last_verified_commit: c2d7332cfc538266f4edeadf60ef692f0e774b6e
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
@@ -22,7 +22,7 @@ open_blockers:
 - Foundry → Discord uses a client-bound chat:subscribe key and explicit publicOnly=true; a dedicated non-GM Foundry user/scopedUserId is not required
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
-- TASK-024: предоставить владельцу docs/development/campaign-world-acceptance.md и выполнить ручную DEV-приёмку только на существующем Северном мире. Отметить результат в TASK-024; не закрывать задачу до подтверждения владельца. DEV и Production не менять без отдельного решения
+- TASK-024: завершить migration 0014, RBAC/audit API и slash-команды /campaign-create, /campaign-edit, /calendar-edit; проверить CI PG15/16/18, затем провести новую DEV-приёмку на существующем Северном мире по docs/development/campaign-world-acceptance.md. Не закрывать задачу до подтверждения владельца. DEV и Production не менять без отдельного решения
 - TASK-023: проверить CI Go format/tests/vet и PostgreSQL 15/16/18; добавить второй DB calendar fixture и проверить roundtrip/leap/intercalary API; Production не менять
 - Провести DEV guild acceptance TASK-022: player read state, player clock set denied, GM set day, stale expected day → HTTP 409; Production не менять
 - Продолжить DEV acceptance запретов character-connect при активных signup/expedition и полного sync outage/recovery matrix

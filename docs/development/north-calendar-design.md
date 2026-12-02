@@ -81,6 +81,13 @@
 - Первая кампания «Северное Королевство» автоматически использует существующий primary game world как default. Дополнительные миры не требуются для пользовательской приёмки.
 - Миграция и PostgreSQL fixtures проверяют, что мир может использоваться несколькими кампаниями, кампания может включать несколько миров, а переключение кампании не изменяет `game_clock`.
 
+## Управление метаданными кампании и календаря из Discord (migration 0014)
+
+- /campaign-create slug:<slug> name:<name> world_slug:<existing-world-slug> [description:<text>] создаёт кампанию и назначает существующий игровой мир default. Создание не переключает application_state и не меняет часы.
+- /campaign-edit slug:<slug> [name:<text>] [description:<text>] изменяет описание и название кампании; slug остаётся неизменным. Обе команды требуют settings.manage, пишут audit log и используют узкие column grants.
+- /calendar-edit [name:<text>] [year_name:<text>] [epoch_name:<text>] [description:<text>] [world_slug:<slug>] изменяет метаданные активного календаря мира, требует calendar.manage и пишет audit log. Календарь принадлежит миру, поэтому метаданные общие для всех кампаний, включающих этот мир.
+- Migration 0014 добавляет calendars.description и узкие runtime grants. Runtime role не получает право изменять calendar_versions и таблицы правил; запечатанные версии и игровые даты остаются неизменными.
+
 ## Текущий внутренний Discord API
 
 - `POST /api/internal/discord/campaign/state` — активная кампания, доступные активные кампании и список миров активной кампании с признаком default.

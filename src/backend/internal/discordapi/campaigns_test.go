@@ -82,3 +82,62 @@ func TestActiveCampaignCalendarRefPostgresIntegration(t *testing.T) {
 		t.Fatalf("non-member world lookup error=%v, want sql.ErrNoRows", err)
 	}
 }
+
+func TestCampaignManagementRequestDecode(t *testing.T) {
+	t.Run("create", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, CampaignCreatePath, strings.NewReader(`{"guild_id":"guild-1","discord_user_id":"owner-1","slug":"north-test","name":"Тестовая кампания","description":"Описание","world_slug":"north"}`))
+		rec := httptest.NewRecorder()
+		var decoded campaignCreateRequest
+		if !decodeRequest(rec, req, &decoded) {
+			t.Fatalf("decodeRequest rejected campaign create payload: %s", rec.Body.String())
+		}
+		if decoded.Slug != "north-test" || decoded.WorldSlug != "north" || decoded.Name != "Тестовая кампания" {
+			t.Fatalf("decoded campaign create request = %+v", decoded)
+		}
+	})
+	t.Run("edit", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodPost, CampaignEditPath, strings.NewReader(`{"guild_id":"guild-1","discord_user_id":"owner-1","slug":"north","description":"Новое описание"}`))
+		rec := httptest.NewRecorder()
+		var decoded campaignEditRequest
+		if !decodeRequest(rec, req, &decoded) {
+			t.Fatalf("decodeRequest rejected campaign edit payload: %s", rec.Body.String())
+		}
+		if decoded.Slug != "north" || decoded.Description == nil || *decoded.Description != "Новое описание" || decoded.Name != nil {
+			t.Fatalf("decoded campaign edit request = %+v", decoded)
+		}
+	})
+}
+
+func TestCalendarMetadataEditRequestDecode(t *testing.T) {
+	req := httptest.NewRequest(http.MethodPost, CalendarEditPath, strings.NewReader(`{"guild_id":"guild-1","discord_user_id":"gm-1","world_slug":"north","name":"Северный календарь DEV","year_name":"год","epoch_name":"Рассвет","description":"Описание"}`))
+	rec := httptest.NewRecorder()
+	var decoded calendarEditRequest
+	if !decodeRequest(rec, req, &decoded) {
+		t.Fatalf("decodeRequest rejected calendar metadata payload: %s", rec.Body.String())
+	}
+	if decoded.WorldSlug != "north" || decoded.Name == nil || *decoded.Name != "Северный календарь DEV" || decoded.Description == nil || *decoded.Description != "Описание" {
+		t.Fatalf("decoded calendar metadata request = %+v", decoded)
+	}
+}
+
+func TestValidCampaignSlug(t *testing.T) {
+	tests := []struct {
+		slug string
+		want bool
+	}{
+		{"north", true},
+		{"north-2", true},
+		{"", false},
+		{"-north", false},
+		{"north-", false},
+		{"North", false},
+		{"север", false},
+		{"north_test", false},
+		{strings.Repeat("a", 81), false},
+	}
+	for _, test := range tests {
+		if got := validCampaignSlug(test.slug); got != test.want {
+			t.Errorf("validCampaignSlug(%q) = %v, want %v", test.slug, got, test.want)
+		}
+	}
+}

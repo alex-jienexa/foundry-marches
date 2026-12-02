@@ -14,9 +14,10 @@ type campaignActivateRequest struct {
 	CampaignSlug string `json:"campaign_slug"`
 }
 type campaignOption struct {
-	ID   string `json:"id"`
-	Slug string `json:"slug"`
-	Name string `json:"name"`
+	ID          string `json:"id"`
+	Slug        string `json:"slug"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
 }
 type campaignWorldOption struct {
 	ID        string `json:"id"`
@@ -64,9 +65,9 @@ SELECT EXISTS (
 	defer func() { _ = tx.Rollback() }()
 	var result campaignStateResponse
 	err = tx.QueryRowContext(r.Context(), `
-SELECT c.id::text,c.slug,c.name FROM application_state s
+SELECT c.id::text,c.slug,c.name,c.description FROM application_state s
 JOIN campaigns c ON c.id=s.active_campaign_id WHERE s.singleton_id=1
-`).Scan(&result.ActiveCampaign.ID, &result.ActiveCampaign.Slug, &result.ActiveCampaign.Name)
+`).Scan(&result.ActiveCampaign.ID, &result.ActiveCampaign.Slug, &result.ActiveCampaign.Name, &result.ActiveCampaign.Description)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusServiceUnavailable, "активная кампания не настроена")
 		return
@@ -77,7 +78,7 @@ JOIN campaigns c ON c.id=s.active_campaign_id WHERE s.singleton_id=1
 		return
 	}
 	rows, err := tx.QueryContext(r.Context(), `
-SELECT id::text,slug,name FROM campaigns WHERE status='active' ORDER BY name,slug
+SELECT id::text,slug,name,description FROM campaigns WHERE status='active' ORDER BY name,slug
 `)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "не удалось получить список кампаний")
@@ -85,7 +86,7 @@ SELECT id::text,slug,name FROM campaigns WHERE status='active' ORDER BY name,slu
 	}
 	for rows.Next() {
 		var item campaignOption
-		if err := rows.Scan(&item.ID, &item.Slug, &item.Name); err != nil {
+		if err := rows.Scan(&item.ID, &item.Slug, &item.Name, &item.Description); err != nil {
 			rows.Close()
 			writeError(w, http.StatusInternalServerError, "не удалось прочитать список кампаний")
 			return
@@ -162,8 +163,8 @@ SELECT active_campaign_id::text FROM application_state WHERE singleton_id=1 FOR 
 	var target campaignOption
 	var status string
 	err = tx.QueryRowContext(r.Context(), `
-SELECT id::text,slug,name,status FROM campaigns WHERE slug=$1 FOR SHARE
-`, slug).Scan(&target.ID, &target.Slug, &target.Name, &status)
+SELECT id::text,slug,name,description,status FROM campaigns WHERE slug=$1 FOR SHARE
+`, slug).Scan(&target.ID, &target.Slug, &target.Name, &target.Description, &status)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "кампания не найдена")
 		return

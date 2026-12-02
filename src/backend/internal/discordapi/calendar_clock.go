@@ -28,6 +28,9 @@ type calendarStateResponse struct {
 	WorldName       string           `json:"world_name"`
 	CalendarID      string           `json:"calendar_id"`
 	CalendarName    string           `json:"calendar_name"`
+	CalendarDescription string           `json:"calendar_description"`
+	YearName             string           `json:"year_name"`
+	EpochName            string           `json:"epoch_name"`
 	CalendarVersion int              `json:"calendar_version"`
 	VersionSealed   bool             `json:"version_sealed"`
 	CurrentDay      string           `json:"current_day"`
@@ -90,6 +93,10 @@ SELECT EXISTS (
 	response.WorldName = ref.WorldName
 	response.CalendarID = ref.CalendarID
 	response.CalendarName = ref.CalendarName
+	if err := readTx.QueryRowContext(r.Context(), `SELECT description,COALESCE(year_name,''),COALESCE(epoch_name,'') FROM calendars WHERE id=$1`, ref.CalendarID).Scan(&response.CalendarDescription,&response.YearName,&response.EpochName); err != nil {
+		writeError(w,http.StatusInternalServerError,"не удалось прочитать описание календаря")
+		return
+	}
 	err = readTx.QueryRowContext(r.Context(), `
 SELECT current_day,mode FROM game_clock WHERE world_id=$1 AND calendar_id=$2
 `, ref.WorldID, ref.CalendarID).Scan(&absoluteDay, &response.ClockMode)

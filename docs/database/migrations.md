@@ -17,6 +17,8 @@
    - `0009_character_connect_undo_transition.sql` разрешает `active → draft` только в транзакции GM undo с выделенным transaction-local контекстом; общий автомат переходов не расширяется.\n   - `0010_discord_chat_bridge.sql` создаёт at-most-once журнал Discord message IDs без хранения тел сообщений и выдаёт `foundry_api` только SELECT/INSERT/UPDATE на эту таблицу.
    - `0011_world_calendar_clock.sql` добавляет сущность игрового мира, привязывает календарь и игровые часы к миру, создаёт особые дни и исторические отметки Северного календаря, переводит часы на ручное управление и добавляет GM-only CAS endpoint. История изменения дня записывается DB trigger в append-only `game_clock_history`.
    - `0012_campaigns.sql` вводит кампании, many-to-many `campaign_worlds` и singleton `application_state`; существующий Северный мир становится default world первой активной кампании. Переключение active campaign защищено transaction-local контекстом и runtime column grants.
+   - `0013_campaign_world_time_scope.sql` добавляет campaign/world scope к временным записям и составные FK без пересчёта абсолютных дней.
+   - `0014_campaign_calendar_management.sql` добавляет описание календаря и узкие runtime column grants для создания/редактирования кампаний и изменения метаданных календаря из Discord; календарные правила остаются read-only для runtime role.
 7. Применение при старте (как в исходном плане) — одним контролируемым migrator/lock, не одновременно API и worker. Runtime-команды не должны получать повышенные права.
 8. Перед production: резервная копия и проверенное восстановление; для необратимого изменения — согласованный план восстановления, а не фиктивный откат DROP.
 

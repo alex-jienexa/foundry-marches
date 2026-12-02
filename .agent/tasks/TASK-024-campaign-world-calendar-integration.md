@@ -15,10 +15,15 @@ requirement_ids: []
 files_owned:
   - docs/database/migrations/0012_campaigns.sql
   - docs/database/migrations/0013_campaign_world_time_scope.sql
+  - docs/database/migrations/0014_campaign_calendar_management.sql
+  - tests/database/campaign_calendar_management_tests.sql
   - tests/database/campaign_time_scope_tests.sql
   - docs/development/campaign-world-acceptance.md
   - tests/database/campaign_tests.sql
   - src/backend/internal/discordapi/campaigns.go
+  - src/backend/internal/discordapi/campaign_management.go
+  - src/backend/internal/discordapi/calendar_management.go
+  - src/backend/cmd/discord-bot/main.go
   - src/backend/internal/discordapi/calendar_api.go
   - src/backend/internal/discordapi/calendar_clock.go
   - src/backend/internal/discordapi/campaigns.go
@@ -78,14 +83,16 @@ labels:
 - [x] Calendar API принимает world_slug, проверяет membership активной кампании и выбирает default world при отсутствии параметра.
 - [x] Временные игровые сущности получают однозначный campaign/world context; календарные события поддерживают world-global и campaign-scoped режимы.
 - [x] Discord-команды позволяют просматривать/переключать кампанию и выбирать мир календаря.
+- [ ] Discord-команды позволяют создавать и редактировать кампании, а также редактировать метаданные календаря с RBAC и аудитом.
 - [x] CI PG15/16/18, Go format/tests/vet и docs; Project checks run 46845360442 прошёл на commit c2d7332.
-- [ ] DEV acceptance на существующем Северном мире.
+- [x] Первичная DEV acceptance на Северном мире: /campaign, /calendar, /calendar-set и изменение абсолютного дня пройдены владельцем 2026-12-02.
+- [ ] Discord management: /campaign-create, /campaign-edit, /calendar-edit — ожидают CI и повторную DEV-приёмку.
 - [x] Production не затрагивается.
 
 ## Verification
 
-- Baseline + migrations 0002–0013 на отдельной БД; повторное применение migration 0013.
-- tests/database/campaign_tests.sql и tests/database/campaign_time_scope_tests.sql; повторное применение migrations 0012–0013.
+- Baseline + migrations 0002–0014 на отдельной БД; повторное применение migrations 0013–0014.
+- tests/database/campaign_tests.sql, campaign_time_scope_tests.sql и campaign_calendar_management_tests.sql; повторное применение migrations 0012–0014.
 - PostgreSQL 15/16/18; Go gofmt, go test ./..., go vet ./....
 - Ручная DEV-приёмка только на Северном Королевстве после отдельного решения о deploy.
 
@@ -108,3 +115,5 @@ labels:
 
 - 2026-12-02 — Добавлена migration 0013: campaign/world scope и composite source FKs для временных сущностей; календарные события поддерживают world-global/campaign-scoped режимы; game-day значения не пересчитываются. Добавлены PostgreSQL fixtures, Compose/CI migration path и сценарий ручной DEV-приёмки только на Северном Королевстве. CI и DEV acceptance ожидаются.
 - 2026-12-02 — Project checks run 46845360442 завершился success на c2d7332: migration 0013 и campaign_time_scope_tests прошли на PostgreSQL 15/16/18, migration re-run, runtime grants, Foundry persistence/sync integration, Go format/tests/vet, Compose, docs и operations зелёные. DEV acceptance остаётся открытой.
+
+- 2026-12-02 — Владелец подтвердил ручную приёмку исходных /campaign, /calendar, /calendar-set на DEV: команды работают, абсолютный день меняется штатно; пожелания — управление метаданными календаря и создание/редактирование кампаний из Discord. Добавлены migration 0014, management API и slash-команды; новые проверки ещё ожидают CI и DEV.

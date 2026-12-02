@@ -51,8 +51,11 @@ const (
 	ChatMessagePath        = "/api/internal/discord/chat/message"
 	CalendarStatePath      = "/api/internal/discord/calendar/state"
 	CalendarClockSetPath   = "/api/internal/discord/calendar/clock/set"
+	CalendarEditPath       = "/api/internal/discord/calendar/edit"
 	CampaignStatePath      = "/api/internal/discord/campaign/state"
 	CampaignActivatePath   = "/api/internal/discord/campaign/activate"
+	CampaignCreatePath     = "/api/internal/discord/campaign/create"
+	CampaignEditPath       = "/api/internal/discord/campaign/edit"
 )
 
 type bot struct {
@@ -274,7 +277,10 @@ type calendarStateResult struct {
 	CampaignName    string `json:"campaign_name"`
 	WorldSlug       string `json:"world_slug"`
 	WorldName       string `json:"world_name"`
-	CalendarName    string `json:"calendar_name"`
+	CalendarName         string `json:"calendar_name"`
+	CalendarDescription string `json:"calendar_description"`
+	YearName             string `json:"year_name"`
+	EpochName            string `json:"epoch_name"`
 	CalendarVersion int    `json:"calendar_version"`
 	CurrentDay      string `json:"current_day"`
 	ClockMode       string `json:"clock_mode"`
@@ -285,9 +291,10 @@ type calendarStateResult struct {
 }
 
 type campaignOption struct {
-	ID   string `json:"id"`
-	Slug string `json:"slug"`
-	Name string `json:"name"`
+	ID          string `json:"id"`
+	Slug        string `json:"slug"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
 }
 type campaignWorldOption struct {
 	ID        string `json:"id"`
@@ -420,8 +427,26 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 		{Name: "character-connect", Description: "Самостоятельно привязать персонажа из Foundry"},
 		{Name: "foundry-sync", Description: "Обновить снимки всех Actor из Foundry"},
 		{Name: "campaign", Description: "Показать активную кампанию и её игровые миры"},
+		{Name: "campaign-create", Description: "Создать кампанию на существующем игровом мире", Options: []*discordgo.ApplicationCommandOption{
+			{Name: "slug", Description: "Уникальный код (латиница, цифры и дефисы)", Type: discordgo.ApplicationCommandOptionString, Required: true},
+			{Name: "name", Description: "Название кампании", Type: discordgo.ApplicationCommandOptionString, Required: true},
+			{Name: "world_slug", Description: "Код существующего игрового мира", Type: discordgo.ApplicationCommandOptionString, Required: true},
+			{Name: "description", Description: "Описание кампании", Type: discordgo.ApplicationCommandOptionString, Required: false},
+		}},
+		{Name: "campaign-edit", Description: "Изменить название или описание кампании", Options: []*discordgo.ApplicationCommandOption{
+			{Name: "slug", Description: "Код кампании", Type: discordgo.ApplicationCommandOptionString, Required: true},
+			{Name: "name", Description: "Новое название", Type: discordgo.ApplicationCommandOptionString, Required: false},
+			{Name: "description", Description: "Новое описание", Type: discordgo.ApplicationCommandOptionString, Required: false},
+		}},
 		{Name: "campaign-set", Description: "Переключить активную кампанию (только для владельца/администратора)", Options: []*discordgo.ApplicationCommandOption{{Name: "campaign_slug", Description: "Код кампании", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
 		{Name: "calendar", Description: "Показать текущую игровую дату", Options: []*discordgo.ApplicationCommandOption{{Name: "world_slug", Description: "Игровой мир активной кампании (по умолчанию основной)", Type: discordgo.ApplicationCommandOptionString, Required: false}}},
+		{Name: "calendar-edit", Description: "Изменить метаданные активного календаря (только для мастеров)", Options: []*discordgo.ApplicationCommandOption{
+			{Name: "name", Description: "Название календаря", Type: discordgo.ApplicationCommandOptionString, Required: false},
+			{Name: "year_name", Description: "Обозначение года", Type: discordgo.ApplicationCommandOptionString, Required: false},
+			{Name: "epoch_name", Description: "Название эпохи", Type: discordgo.ApplicationCommandOptionString, Required: false},
+			{Name: "description", Description: "Описание календаря", Type: discordgo.ApplicationCommandOptionString, Required: false},
+			{Name: "world_slug", Description: "Игровой мир активной кампании", Type: discordgo.ApplicationCommandOptionString, Required: false},
+		}},
 		{Name: "calendar-set", Description: "Изменить игровой день (только для мастеров)", Options: []*discordgo.ApplicationCommandOption{{Name: "absolute_day", Description: "Новый абсолютный игровой день", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "reason", Description: "Причина изменения даты", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "world_slug", Description: "Игровой мир активной кампании (по умолчанию основной)", Type: discordgo.ApplicationCommandOptionString, Required: false}}},
 		{Name: "character-inventory", Description: "Показать инвентарь персонажа", Options: []*discordgo.ApplicationCommandOption{{Name: "name", Description: "Имя или часть имени персонажа", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
 		{Name: "character-spells", Description: "Показать заклинания персонажа", Options: []*discordgo.ApplicationCommandOption{{Name: "name", Description: "Имя или часть имени персонажа", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
@@ -661,9 +686,52 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 				{Name: "Код кампании", Value: "`" + state.ActiveCampaign.Slug + "`", Inline: true},
 				{Name: "Игровые миры", Value: strings.Join(worlds, "\n"), Inline: false},
 				{Name: "Доступные кампании", Value: strings.Join(campaigns, "\n"), Inline: false},
+				{Name: "Описание", Value: truncateLabel(state.ActiveCampaign.Description), Inline: false},
 			},
 			Footer: &discordgo.MessageEmbedFooter{Text: "FoundryMarches · Кампании"},
 		})
+	case "campaign-create":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		payload := struct {
+			identity
+			Slug        string `json:"slug"`
+			Name        string `json:"name"`
+			Description string `json:"description,omitempty"`
+			WorldSlug   string `json:"world_slug"`
+		}{id, o["slug"], o["name"], o["description"], o["world_slug"]}
+		var created struct {
+			Status           string         `json:"status"`
+			Campaign         campaignOption `json:"campaign"`
+			DefaultWorldSlug string         `json:"default_world_slug"`
+		}
+		if err := b.post(CampaignCreatePath, payload, &created); err != nil {
+			b.edit(s, i, "Не удалось создать кампанию: "+err.Error(), nil)
+			return
+		}
+		b.edit(s, i, "Создана кампания **"+created.Campaign.Name+"** (`"+created.Campaign.Slug+"`). Основной мир: `"+created.DefaultWorldSlug+"`. Чтобы сделать её активной, используй `/campaign-set`.", nil)
+	case "campaign-edit":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		var namePtr, descriptionPtr *string
+		if value, ok := o["name"]; ok {
+			namePtr = &value
+		}
+		if value, ok := o["description"]; ok {
+			descriptionPtr = &value
+		}
+		payload := struct {
+			identity
+			Slug        string  `json:"slug"`
+			Name        *string `json:"name,omitempty"`
+			Description *string `json:"description,omitempty"`
+		}{id, o["slug"], namePtr, descriptionPtr}
+		var updated struct {
+			Campaign campaignOption `json:"campaign"`
+		}
+		if err := b.post(CampaignEditPath, payload, &updated); err != nil {
+			b.edit(s, i, "Не удалось изменить кампанию: "+err.Error(), nil)
+			return
+		}
+		b.edit(s, i, "Кампания **"+updated.Campaign.Name+"** обновлена.", nil)
 	case "campaign-set":
 		o := commandOptions(i.ApplicationCommandData().Options)
 		payload := struct {
@@ -699,6 +767,9 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 				{Name: "Кампания", Value: state.CampaignName, Inline: true},
 				{Name: "Игровой мир", Value: state.WorldName, Inline: true},
 				{Name: "Календарь", Value: state.CalendarName, Inline: true},
+				{Name: "Описание календаря", Value: truncateLabel(state.CalendarDescription), Inline: false},
+				{Name: "Обозначение года", Value: state.YearName, Inline: true},
+				{Name: "Эпоха", Value: state.EpochName, Inline: true},
 				{Name: "Абсолютный день", Value: "`" + state.CurrentDay + "`", Inline: true},
 				{Name: "Сезон", Value: state.Date.Season, Inline: true},
 				{Name: "Версия правил", Value: strconv.Itoa(state.CalendarVersion), Inline: true},
@@ -706,6 +777,37 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			},
 			Footer: &discordgo.MessageEmbedFooter{Text: "FoundryMarches · Игровой календарь"},
 		})
+	case "calendar-edit":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		var namePtr, yearPtr, epochPtr, descriptionPtr *string
+		if value, ok := o["name"]; ok {
+			namePtr = &value
+		}
+		if value, ok := o["year_name"]; ok {
+			yearPtr = &value
+		}
+		if value, ok := o["epoch_name"]; ok {
+			epochPtr = &value
+		}
+		if value, ok := o["description"]; ok {
+			descriptionPtr = &value
+		}
+		payload := struct {
+			identity
+			WorldSlug   string  `json:"world_slug,omitempty"`
+			Name        *string `json:"name,omitempty"`
+			YearName    *string `json:"year_name,omitempty"`
+			EpochName   *string `json:"epoch_name,omitempty"`
+			Description *string `json:"description,omitempty"`
+		}{id, o["world_slug"], namePtr, yearPtr, epochPtr, descriptionPtr}
+		var updated struct {
+			Calendar map[string]string `json:"calendar"`
+		}
+		if err := b.post(CalendarEditPath, payload, &updated); err != nil {
+			b.edit(s, i, "Не удалось изменить календарь: "+err.Error(), nil)
+			return
+		}
+		b.edit(s, i, "Метаданные календаря **"+updated.Calendar["name"]+"** обновлены. Правила календаря и игровые даты не изменялись.", nil)
 	case "calendar-set":
 		o := commandOptions(i.ApplicationCommandData().Options)
 		payload := struct {

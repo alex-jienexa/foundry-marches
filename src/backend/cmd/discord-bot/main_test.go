@@ -863,3 +863,15 @@ func TestConnectUndoResponseConfirmsSuccessfulUndo(t *testing.T) {
 		t.Fatalf("message = %q, want character name and final state", message)
 	}
 }
+
+func TestCommandOptionsReadCampaignAndCalendarManagementFields(t *testing.T) {
+	options := []*discordgo.ApplicationCommandInteractionDataOption{
+		{Name: "slug", Type: discordgo.ApplicationCommandOptionString, Value: "north-test"},
+		{Name: "world_slug", Type: discordgo.ApplicationCommandOptionString, Value: "north"},
+		{Name: "description", Type: discordgo.ApplicationCommandOptionString, Value: "Описание"},
+	}
+	got := commandOptions(options)
+	if got["slug"] != "north-test" || got["world_slug"] != "north" || got["description"] != "Описание" {
+		t.Fatalf("management command options = %#v", got)
+	}
+}
