@@ -64,9 +64,13 @@ labels:
 
 ## Verification
 
+- 2026-12-02 — GitHub Actions Project checks run `46904273877` (run 624) passed on commit `e01a3a131f97edfa5fc4a25bb4156909df3f5d72`: docs validation, Go format/tests/vet, Compose, operations, PostgreSQL 15/16/18 baseline checks, incremental migrations including 0016 and rerun, runtime grants/append-only boundary, adventure lifecycle fixture, Foundry persistence/sync integration tests and isolated PostgreSQL 18 restore rehearsal.
+- Manual DEV acceptance is not performed. Migration 0016 has not been applied to DEV or Production; no deployment was performed.
+
 Привести команды, версии и фактические результаты. Точные команды runtime будут определены при реализации; не копировать ещё несуществующий Compose/build как выполненный.
 
 ## Progress log
 
 - 2026-11-17 — Создана из полного этапа v0.3. Реализация не начата.
 - 2026-12-02 — Владелец утвердил правила предварительных GM reservations, snapshot уровня, переноса/отмены и неопределённой даты. Начата совместная реализация частей A и B.
+- 2026-12-02 — Project checks run 46904273877 passed; manual DEV acceptance remains pending.

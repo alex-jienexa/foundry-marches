@@ -3,7 +3,8 @@
 - Branch: `feat/v0.3`; parent checkpoint `9b84b0b4f93ae1c152fad48f09f6a12ee77a677e`.
 - Owner confirmed rules for pre-publication GM reservations, immutable signup level snapshots, master-controlled reschedule/cancellation, readiness cancellation and nullable/unknown schedule.
 - Current change adds migration 0016, DB lifecycle guards/history, internal adventure management endpoints and PostgreSQL/Go tests. Discord commands, player signup/queue, offer expiry and outbox are not implemented yet.
-- No DEV or Production migration has been applied; no deployment performed. CI has not yet been run on the new commit.
+- Project checks run `46904273877` (push, run 624) passed on `e01a3a1`: documentation, Go formatting/tests/vet, Compose, operations, PostgreSQL 15/16/18 baseline and incremental migrations including 0016 rerun, runtime grants, adventure lifecycle fixture, Foundry persistence/sync integration; isolated PostgreSQL 18 restore rehearsal passed.
+- Manual DEV acceptance is pending. No DEV or Production migration has been applied; no deployment performed.
 
 ## Latest checkpoint — TASK-022/TASK-023 completed (2026-12-02)
 
@@ -26,16 +27,17 @@
 - TASK-003, TASK-004, TASK-014 and TASK-017: `in_progress`; each retains explicit incomplete acceptance criteria.
 - TASK-022 and TASK-023: `done` after owner-confirmed DEV acceptance and existing CI evidence.
 - TASK-015 and TASK-016: `ready`.
-- TASK-005–TASK-013, TASK-018–TASK-020: `backlog`.
+- TASK-005: `in_progress`; TASK-006–TASK-013 and TASK-018–TASK-020: `backlog`.
 - Do not infer completion of a whole roadmap stage from a vertical feature. TASK-023 is a calendar engine slice, not completion of TASK-009.
 - No repository-wide task status was bulk-changed: only TASK-024 had complete evidence and owner confirmation.
 
 ## Next actions
 
-1. TASK-004: finish the remaining DEV acceptance for character-connect restrictions and sync outage/recovery matrix; do not infer acceptance from unit/CI tests.
-2. TASK-003/TASK-014: complete RBAC route/audit review, verify Production backup schedule, off-host copy, isolated restore from a real Production archive, and host health report. No destructive Production operations.
-3. TASK-017/TASK-018: retain release/deployment gates; no automatic Production CD without backup/restore gate and explicit owner approval.
-4. TASK-005 and TASK-006 remain unimplemented roadmap stages; do not label v0.3 as a complete stage release on the basis of calendar/chat work.
+1. TASK-005: review the new migration/API and plan manual DEV acceptance only after explicit owner decision to apply 0016; do not apply migrations or deploy automatically.
+2. TASK-004: finish the remaining DEV acceptance for character-connect restrictions and sync outage/recovery matrix; do not infer acceptance from unit/CI tests.
+3. TASK-003/TASK-014: complete RBAC route/audit review, verify Production backup schedule, off-host copy, isolated restore from a real Production archive, and host health report. No destructive Production operations.
+4. TASK-017/TASK-018: retain release/deployment gates; no automatic Production CD without backup/restore gate and explicit owner approval.
+5. TASK-006 remain unimplemented roadmap stages; do not label v0.3 as a complete stage release on the basis of calendar/chat work.
 
 ## Operating rules
 

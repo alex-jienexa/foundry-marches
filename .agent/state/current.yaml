@@ -5,8 +5,8 @@ updated_at: '2026-12-02T17:13:00+03:00'
 current_focus: Реализация этапа 3 — модель приключений и защищённый lifecycle (TASK-005)
 active_task: TASK-005
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-02: Owner confirmed TASK-005 rules for GM pre-publication reservations, immutable signup level snapshots, master-controlled reschedule/cancellation, readiness cancellation and nullable unknown dates. Parts A/B implementation started on feat/v0.3: migration 0016, protected adventure transitions, event history and internal lifecycle API. CI/DEV verification pending; no migration or deployment applied to DEV/Production.'
-last_verified_commit: 9b84b0b4f93ae1c152fad48f09f6a12ee77a677e
+last_checkpoint: '2026-12-02: TASK-005 parts A/B implemented on feat/v0.3. Project checks run 46904273877 passed on e01a3a1: documentation, Go format/tests/vet, Compose, operations, PostgreSQL 15/16/18 baseline and incremental migrations including 0016 rerun, runtime grants, adventure lifecycle fixture and Foundry integration tests. Isolated PostgreSQL 18 restore rehearsal passed. Manual DEV acceptance pending; no migration or deployment applied to DEV/Production.'
+last_verified_commit: e01a3a131f97edfa5fc4a25bb4156909df3f5d72
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
@@ -23,6 +23,7 @@ open_blockers:
 - Foundry → Discord uses a client-bound chat:subscribe key and explicit publicOnly=true; a dedicated non-GM Foundry user/scopedUserId is not required
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
+- Review TASK-005 parts A/B and plan manual DEV acceptance; apply migration 0016 only after explicit owner approval
 - Продолжить DEV acceptance запретов character-connect при активных signup/expedition и полного sync outage/recovery matrix
 - Проверить migration 0009 на существующей DEV БД после резервной копии; Production не менять до отдельного одобрения релиза
 - Review migration 0006 upgrade path on existing disposable database; do not apply it to Production before the v0.2.2 deployment is approved
@@ -40,6 +41,7 @@ next_actions:
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - Implement TASK-019 GM-only Foundry Item add/remove only after separate security review
 recent_changes:
+- "TASK-005: Project checks run 46904273877 passed on e01a3a1 across PostgreSQL 15/16/18; manual DEV acceptance pending"
 - "TASK-005: начата реализация частей A/B — migration 0016, adventure_events, защищённые переходы, GM reservation, unknown schedule и internal lifecycle API"
 - "TASK-024: campaign state/activate API с RBAC/audit, world_slug routing calendar endpoints и Discord-команды /campaign, /campaign-set, /calendar, /calendar-set; CI 26fb459 green на PG15/16/18"
 - "TASK-024: добавлена миграция 0012 с campaigns, campaign_worlds, application_state и PostgreSQL fixture; API и Discord-интеграция ещё не реализованы"
