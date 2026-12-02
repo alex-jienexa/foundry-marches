@@ -5,7 +5,7 @@
 - Статический North calendar больше не используется Discord API как fallback. North остается регрессионной fixture.
 - Engine anchor трактуется как дата, соответствующая effective_from_day; версия выбирается по effective_from_day. Leap rule трактуется как year ≡ offset_years (mod every_n_years), extra_days вставляются в month_ord. Эти правила закреплены в TASK-023.
 - Добавлены unit tests для North date/weekday/format, leap year, intercalary month, year zero и anchor date. Полный PostgreSQL fixture для второго календаря пока не добавлен.
-- CI для изменений TASK-023 ещё не проверен. Не утверждать, что код компилируется или тесты проходят, пока не получен результат Actions.
+- Первый CI run 46832396861 завершился failure на шаге Verify Go formatting; Go tests/vet были skipped. Все шесть Go-файлов, перечисленных проверкой, приведены к gofmt; добавлен тест North database anchor. Новый CI после форматирующего исправления ожидается. Не утверждать, что код компилируется или тесты проходят, пока не получен результат Actions.
 - DEV не менялся в рамках TASK-023; Production не затрагивать.
 - Следующий шаг: проверить HEAD и CI; устранить gofmt/compile/test ошибки одним логическим изменением; добавить PostgreSQL integration fixture для второго календаря и проверить calendar convert/state/clock set на DEV.
 

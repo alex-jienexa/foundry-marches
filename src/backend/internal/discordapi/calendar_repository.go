@@ -17,13 +17,13 @@ type calendarQueryer interface {
 }
 
 type calendarSnapshot struct {
-	ID string
-	Name string
-	YearName string
-	Version int
+	ID               string
+	Name             string
+	YearName         string
+	Version          int
 	EffectiveFromDay int64
-	Sealed bool
-	Engine *calendar.Engine
+	Sealed           bool
+	Engine           *calendar.Engine
 }
 
 func loadCalendarSnapshot(ctx context.Context, q calendarQueryer, calendarID string, absoluteDay *int64) (calendarSnapshot, error) {
@@ -49,8 +49,12 @@ SELECT c.name, COALESCE(c.year_name, 'год'),
 		&effectiveFrom, &anchorYear, &anchorMonth, &anchorDay, &anchorWeekday,
 		&daysPerYear, &hasYearZero, &sealed,
 	)
-	if errors.Is(err, sql.ErrNoRows) { return calendarSnapshot{}, errCalendarVersionNotFound }
-	if err != nil { return calendarSnapshot{}, fmt.Errorf("load calendar version: %w", err) }
+	if errors.Is(err, sql.ErrNoRows) {
+		return calendarSnapshot{}, errCalendarVersionNotFound
+	}
+	if err != nil {
+		return calendarSnapshot{}, fmt.Errorf("load calendar version: %w", err)
+	}
 	snapshot.ID = calendarID
 	snapshot.EffectiveFromDay = effectiveFrom
 	snapshot.Sealed = sealed
@@ -64,69 +68,105 @@ SELECT c.name, COALESCE(c.year_name, 'год'),
 SELECT ord, name, COALESCE(genitive_name, ''), season, days, is_intercalary
   FROM calendar_months WHERE version_id = $1 ORDER BY ord
 `, versionID)
-	if err != nil { return calendarSnapshot{}, fmt.Errorf("load calendar months: %w", err) }
+	if err != nil {
+		return calendarSnapshot{}, fmt.Errorf("load calendar months: %w", err)
+	}
 	for rows.Next() {
 		var m calendar.MonthRule
-		if err := rows.Scan(&m.Ordinal, &m.Name, &m.Genitive, &m.Season, &m.Days, &m.Intercalary); err != nil { rows.Close(); return calendarSnapshot{}, err }
+		if err := rows.Scan(&m.Ordinal, &m.Name, &m.Genitive, &m.Season, &m.Days, &m.Intercalary); err != nil {
+			rows.Close()
+			return calendarSnapshot{}, err
+		}
 		rules.Months = append(rules.Months, m)
 	}
-	if err := rows.Err(); err != nil { rows.Close(); return calendarSnapshot{}, err }
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return calendarSnapshot{}, err
+	}
 	rows.Close()
 
 	rows, err = q.QueryContext(ctx, `
 SELECT ord, name FROM calendar_weekdays WHERE version_id = $1 ORDER BY ord
 `, versionID)
-	if err != nil { return calendarSnapshot{}, fmt.Errorf("load calendar weekdays: %w", err) }
+	if err != nil {
+		return calendarSnapshot{}, fmt.Errorf("load calendar weekdays: %w", err)
+	}
 	for rows.Next() {
 		var w calendar.WeekdayRule
-		if err := rows.Scan(&w.Ordinal, &w.Name); err != nil { rows.Close(); return calendarSnapshot{}, err }
+		if err := rows.Scan(&w.Ordinal, &w.Name); err != nil {
+			rows.Close()
+			return calendarSnapshot{}, err
+		}
 		rules.Weekdays = append(rules.Weekdays, w)
 	}
-	if err := rows.Err(); err != nil { rows.Close(); return calendarSnapshot{}, err }
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return calendarSnapshot{}, err
+	}
 	rows.Close()
 
 	rows, err = q.QueryContext(ctx, `
 SELECT ord, name, after_month_ord, day_of_year, season
   FROM calendar_special_days WHERE version_id = $1 ORDER BY ord
 `, versionID)
-	if err != nil { return calendarSnapshot{}, fmt.Errorf("load calendar special days: %w", err) }
+	if err != nil {
+		return calendarSnapshot{}, fmt.Errorf("load calendar special days: %w", err)
+	}
 	for rows.Next() {
 		var s calendar.SpecialDayRule
-		if err := rows.Scan(&s.Ordinal, &s.Name, &s.AfterMonth, &s.DayOfYear, &s.Season); err != nil { rows.Close(); return calendarSnapshot{}, err }
+		if err := rows.Scan(&s.Ordinal, &s.Name, &s.AfterMonth, &s.DayOfYear, &s.Season); err != nil {
+			rows.Close()
+			return calendarSnapshot{}, err
+		}
 		rules.SpecialDays = append(rules.SpecialDays, s)
 	}
-	if err := rows.Err(); err != nil { rows.Close(); return calendarSnapshot{}, err }
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return calendarSnapshot{}, err
+	}
 	rows.Close()
 
 	rows, err = q.QueryContext(ctx, `
 SELECT every_n_years, offset_years, month_ord, extra_days
   FROM calendar_leap_rules WHERE version_id = $1 ORDER BY id
 `, versionID)
-	if err != nil { return calendarSnapshot{}, fmt.Errorf("load calendar leap rules: %w", err) }
+	if err != nil {
+		return calendarSnapshot{}, fmt.Errorf("load calendar leap rules: %w", err)
+	}
 	for rows.Next() {
 		var lr calendar.LeapRule
-		if err := rows.Scan(&lr.EveryNYears, &lr.OffsetYears, &lr.MonthOrdinal, &lr.ExtraDays); err != nil { rows.Close(); return calendarSnapshot{}, err }
+		if err := rows.Scan(&lr.EveryNYears, &lr.OffsetYears, &lr.MonthOrdinal, &lr.ExtraDays); err != nil {
+			rows.Close()
+			return calendarSnapshot{}, err
+		}
 		rules.LeapRules = append(rules.LeapRules, lr)
 	}
-	if err := rows.Err(); err != nil { rows.Close(); return calendarSnapshot{}, err }
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return calendarSnapshot{}, err
+	}
 	rows.Close()
 
 	engine, err := calendar.NewEngine(rules)
-	if err != nil { return calendarSnapshot{}, fmt.Errorf("calendar version %d has invalid rules: %w", snapshot.Version, err) }
+	if err != nil {
+		return calendarSnapshot{}, fmt.Errorf("calendar version %d has invalid rules: %w", snapshot.Version, err)
+	}
 	snapshot.Engine = engine
 	return snapshot, nil
 }
 
 func nullableCalendarDay(day *int64) any {
-	if day == nil { return nil }
+	if day == nil {
+		return nil
+	}
 	return *day
 }
 
 type primaryCalendarRef struct {
-	WorldID string
-	WorldSlug string
-	WorldName string
-	CalendarID string
+	WorldID      string
+	WorldSlug    string
+	WorldName    string
+	CalendarID   string
 	CalendarName string
 }
 
@@ -138,6 +178,8 @@ SELECT gw.id::text, gw.slug, gw.name, c.id::text, c.name
   JOIN calendars c ON c.world_id = gw.id AND c.is_active = true
  WHERE gw.is_primary = true
 `).Scan(&ref.WorldID, &ref.WorldSlug, &ref.WorldName, &ref.CalendarID, &ref.CalendarName)
-	if err != nil { return primaryCalendarRef{}, err }
+	if err != nil {
+		return primaryCalendarRef{}, err
+	}
 	return ref, nil
 }
