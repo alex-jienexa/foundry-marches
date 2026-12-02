@@ -41,7 +41,8 @@ next_actions:
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - Implement TASK-019 GM-only Foundry Item add/remove only after separate security review
 recent_changes:
-- TASK-023: generic calendar Engine, PostgreSQL version snapshot loader and DB-driven convert/state/clock-set integration added; full Project checks run 555 passed on c3c420b (including PostgreSQL 15/16/18); TASK-023: North DB regression (current date, special day, weekday, 200-day roundtrip), no-fallback check and alternative-calendar PostgreSQL fixture pass Project checks run 46833899687 on PG15/16/18; is_intercalary/genitive fallback returned by API; only DEV guild acceptance remains
+- "TASK-023: generic calendar Engine, PostgreSQL version snapshot loader and DB-driven convert/state/clock-set integration added; full Project checks run 555 passed on c3c420b (including PostgreSQL 15/16/18)"
+- "TASK-023: North DB regression (current date, special day, weekday, 200-day roundtrip), no-fallback check and alternative-calendar PostgreSQL fixture pass Project checks run 46833899687 on PG15/16/18; is_intercalary/genitive fallback returned by API; only DEV guild acceptance remains"
 - TASK-022 CI green: push run 46749688823 and PR run 46749704192 passed all jobs; PG15/16/18 migrations, race, runtime role, Foundry sync integration and backend verified; DEV guild acceptance pending
 - FOUNDRY_SYNC_TEST_DATABASE_URL also corrected to foundry_marches_migration_test; TestCoordinatedSyncRunnerPostgresIntegration needs foundry_sync_runs from migration 0004
 - FOUNDRY_TEST_DATABASE_URL now targets foundry_marches_migration_test so sync coordination PostgreSQL integration tests run against migrations 0002–0011 rather than baseline-only schema
