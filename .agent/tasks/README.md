@@ -49,6 +49,7 @@ Copy `TASK_TEMPLATE.md` for new work. Use `created_at`, `updated_at`, `depends_o
 | Bot → API idle HTTP connections | [TASK-020](TASK-020-idle-http-connections.md) | backlog | TASK-003 |
 | Foundry Chat ↔ Discord (public text bridge) | [TASK-021](TASK-021-foundry-chat-discord.md) | in_progress | TASK-002, TASK-003 |
 | Calendar database and GM clock foundation | [TASK-022](TASK-022-calendar-clock-persistence.md) | in_progress | TASK-003 |
+| Универсальный DB-driven движок календарей | [TASK-023](TASK-023-db-driven-calendar-engine.md) | in_progress | TASK-022 |
 
 [TASK-001](TASK-001.md) — закрытый bootstrap: контекст и доступные проверки, не реализация основы приложения.
 

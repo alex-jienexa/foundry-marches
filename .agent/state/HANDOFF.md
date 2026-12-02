@@ -1,3 +1,14 @@
+## Актуальный checkpoint — TASK-023 DB-driven calendar engine (2026-12-02)
+
+- Рабочая ветка: feat/v0.3. Последний CI-подтверждённый HEAD до TASK-023: b2ad8d73d2ae228668df3db48e1d6d96945ef2a6; Embed-команды календаря проверены владельцем, Project checks run 551 завершился success.
+- В TASK-023 добавлены чистый Go Engine с календарными правилами, leap/intercalary/special-day логикой и DB snapshot loader; calendar convert/state/clock set переключены на snapshot выбранной calendar_version.
+- Статический North calendar больше не используется Discord API как fallback. North остается регрессионной fixture.
+- Engine anchor трактуется как дата, соответствующая effective_from_day; версия выбирается по effective_from_day. Leap rule трактуется как year ≡ offset_years (mod every_n_years), extra_days вставляются в month_ord. Эти правила закреплены в TASK-023.
+- Добавлены unit tests для North date/weekday/format, leap year, intercalary month, year zero и anchor date. Полный PostgreSQL fixture для второго календаря пока не добавлен.
+- CI для изменений TASK-023 ещё не проверен. Не утверждать, что код компилируется или тесты проходят, пока не получен результат Actions.
+- DEV не менялся в рамках TASK-023; Production не затрагивать.
+- Следующий шаг: проверить HEAD и CI; устранить gofmt/compile/test ошибки одним логическим изменением; добавить PostgreSQL integration fixture для второго календаря и проверить calendar convert/state/clock set на DEV.
+
 # Передача контекста FoundryMarches
 
 ## Дополнение — Северный календарь (2026-12-01)

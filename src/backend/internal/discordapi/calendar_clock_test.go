@@ -20,7 +20,7 @@ func TestParseCalendarDay(t *testing.T) {
 		{name: "empty", input: "", wantErr: true},
 		{name: "invalid", input: "yesterday", wantErr: true},
 		{name: "overflow", input: "9223372036854775808", wantErr: true},
-		{name: "unsupported minimum", input: "-9223372036854775808", wantErr: true},
+		{name: "minimum int64", input: "-9223372036854775808", want: -9223372036854775808},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			got, err := parseCalendarDay(test.input)
