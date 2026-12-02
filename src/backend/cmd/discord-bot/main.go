@@ -273,18 +273,18 @@ type syncReport struct {
 }
 
 type calendarStateResult struct {
-	CampaignID      string `json:"campaign_id"`
-	CampaignName    string `json:"campaign_name"`
-	WorldSlug       string `json:"world_slug"`
-	WorldName       string `json:"world_name"`
-	CalendarName         string `json:"calendar_name"`
+	CampaignID          string `json:"campaign_id"`
+	CampaignName        string `json:"campaign_name"`
+	WorldSlug           string `json:"world_slug"`
+	WorldName           string `json:"world_name"`
+	CalendarName        string `json:"calendar_name"`
 	CalendarDescription string `json:"calendar_description"`
-	YearName             string `json:"year_name"`
-	EpochName            string `json:"epoch_name"`
-	CalendarVersion int    `json:"calendar_version"`
-	CurrentDay      string `json:"current_day"`
-	ClockMode       string `json:"clock_mode"`
-	Date            struct {
+	YearName            string `json:"year_name"`
+	EpochName           string `json:"epoch_name"`
+	CalendarVersion     int    `json:"calendar_version"`
+	CurrentDay          string `json:"current_day"`
+	ClockMode           string `json:"clock_mode"`
+	Date                struct {
 		Formatted string `json:"formatted"`
 		Season    string `json:"season"`
 	} `json:"date"`

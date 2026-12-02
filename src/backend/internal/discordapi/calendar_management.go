@@ -128,7 +128,7 @@ VALUES($1,'user','calendar.metadata.updated','calendar',$2,
 	}
 
 	writeJSON(w, http.StatusOK, map[string]any{
-		"status": "updated",
+		"status":     "updated",
 		"world_slug": ref.WorldSlug,
 		"calendar": map[string]string{
 			"name": name, "year_name": yearName, "epoch_name": epochName, "description": description,

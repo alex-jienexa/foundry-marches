@@ -21,21 +21,21 @@ type calendarClockSetRequest struct {
 	Reason             string `json:"reason"`
 }
 type calendarStateResponse struct {
-	CampaignID      string           `json:"campaign_id"`
-	CampaignName    string           `json:"campaign_name"`
-	WorldSlug       string           `json:"world_slug"`
-	WorldID         string           `json:"world_id"`
-	WorldName       string           `json:"world_name"`
-	CalendarID      string           `json:"calendar_id"`
-	CalendarName    string           `json:"calendar_name"`
+	CampaignID          string           `json:"campaign_id"`
+	CampaignName        string           `json:"campaign_name"`
+	WorldSlug           string           `json:"world_slug"`
+	WorldID             string           `json:"world_id"`
+	WorldName           string           `json:"world_name"`
+	CalendarID          string           `json:"calendar_id"`
+	CalendarName        string           `json:"calendar_name"`
 	CalendarDescription string           `json:"calendar_description"`
-	YearName             string           `json:"year_name"`
-	EpochName            string           `json:"epoch_name"`
-	CalendarVersion int              `json:"calendar_version"`
-	VersionSealed   bool             `json:"version_sealed"`
-	CurrentDay      string           `json:"current_day"`
-	Date            calendarDateView `json:"date"`
-	ClockMode       string           `json:"clock_mode"`
+	YearName            string           `json:"year_name"`
+	EpochName           string           `json:"epoch_name"`
+	CalendarVersion     int              `json:"calendar_version"`
+	VersionSealed       bool             `json:"version_sealed"`
+	CurrentDay          string           `json:"current_day"`
+	Date                calendarDateView `json:"date"`
+	ClockMode           string           `json:"clock_mode"`
 }
 type calendarClockSetResponse struct {
 	Status      string           `json:"status"`
@@ -93,8 +93,8 @@ SELECT EXISTS (
 	response.WorldName = ref.WorldName
 	response.CalendarID = ref.CalendarID
 	response.CalendarName = ref.CalendarName
-	if err := readTx.QueryRowContext(r.Context(), `SELECT description,COALESCE(year_name,''),COALESCE(epoch_name,'') FROM calendars WHERE id=$1`, ref.CalendarID).Scan(&response.CalendarDescription,&response.YearName,&response.EpochName); err != nil {
-		writeError(w,http.StatusInternalServerError,"не удалось прочитать описание календаря")
+	if err := readTx.QueryRowContext(r.Context(), `SELECT description,COALESCE(year_name,''),COALESCE(epoch_name,'') FROM calendars WHERE id=$1`, ref.CalendarID).Scan(&response.CalendarDescription, &response.YearName, &response.EpochName); err != nil {
+		writeError(w, http.StatusInternalServerError, "не удалось прочитать описание календаря")
 		return
 	}
 	err = readTx.QueryRowContext(r.Context(), `
