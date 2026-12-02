@@ -1,12 +1,12 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-12-02T10:00:00+03:00'
-current_focus: Universal DB-driven calendar engine and PostgreSQL-backed Discord calendar API
-active_task: TASK-023
+updated_at: '2026-12-02T14:30:00+03:00'
+current_focus: Campaign-world model and calendar integration
+active_task: TASK-024
 active_branch: feat/v0.3
 last_checkpoint: '2026-12-02: TASK-023 commit caae57e passed full Project checks run 46833436831 (Go format/tests/vet, Compose, docs, PostgreSQL 15/16/18), including alternative-calendar fixture. Additional North DB roundtrip/no-fallback assertions and API intercalary/genitive fields are in the next commit; CI caught gofmt alignment in calendar_api.go, corrected; rerun pending; DEV RBAC acceptance pending'
-last_verified_commit: ebc7f1be486586c330e8d56737220f34eb23f0d2
+last_verified_commit: b16f3cca9385cfcd39187b40074c1596cfea0ce2
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
@@ -22,6 +22,7 @@ open_blockers:
 - Foundry → Discord uses a client-bound chat:subscribe key and explicit publicOnly=true; a dedicated non-GM Foundry user/scopedUserId is not required
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
+- TASK-024: завершить campaign/world API, выбор мира в календарных endpoints и Discord-команды; затем добавить campaign/world context временным игровым сущностям; проверить CI PostgreSQL 15/16/18. DEV и Production не менять без отдельного решения
 - TASK-023: проверить CI Go format/tests/vet и PostgreSQL 15/16/18; добавить второй DB calendar fixture и проверить roundtrip/leap/intercalary API; Production не менять
 - Провести DEV guild acceptance TASK-022: player read state, player clock set denied, GM set day, stale expected day → HTTP 409; Production не менять
 - Продолжить DEV acceptance запретов character-connect при активных signup/expedition и полного sync outage/recovery matrix
@@ -41,6 +42,7 @@ next_actions:
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - Implement TASK-019 GM-only Foundry Item add/remove only after separate security review
 recent_changes:
+- "TASK-024: добавлена миграция 0012 с campaigns, campaign_worlds, application_state и PostgreSQL fixture; API и Discord-интеграция ещё не реализованы"
 - "TASK-023: generic calendar Engine, PostgreSQL version snapshot loader and DB-driven convert/state/clock-set integration added; full Project checks run 555 passed on c3c420b (including PostgreSQL 15/16/18)"
 - "TASK-023: North DB regression (current date, special day, weekday, 200-day roundtrip), no-fallback check and alternative-calendar PostgreSQL fixture pass Project checks run 46833899687 on PG15/16/18; is_intercalary/genitive fallback returned by API; only DEV guild acceptance remains"
 - TASK-022 CI green: push run 46749688823 and PR run 46749704192 passed all jobs; PG15/16/18 migrations, race, runtime role, Foundry sync integration and backend verified; DEV guild acceptance pending

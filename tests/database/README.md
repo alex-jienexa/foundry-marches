@@ -38,3 +38,14 @@ CI выполняет baseline checks и этот сценарий на PostgreS
 ## Discord chat bridge delivery ledger
 
 Migration `0010_discord_chat_bridge.sql` creates the at-most-once Discord message reservation table. The backend role receives only SELECT/INSERT/UPDATE; it cannot delete or truncate delivery history. The table stores message IDs and delivery status, never message bodies. CI re-applies migration 0010 and checks these exact privileges through `operations_tests.sql`.
+
+
+## Campaigns and game-world membership
+
+После baseline и migrations 0002–0012 на отдельной тестовой БД выполните:
+
+```bash
+psql -X -v ON_ERROR_STOP=1 -f tests/database/campaign_tests.sql
+```
+
+Fixture проверяет seed Северного Королевства, одну активную кампанию приложения, many-to-many membership (общий мир и несколько миров в кампании), единственный default world, защищённое переключение кампании и неизменность игровых часов при переключении. Дополнительные миры существуют только в транзакционном CI fixture и откатываются.

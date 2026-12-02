@@ -1,0 +1,99 @@
+---
+id: TASK-024
+title: Интегрировать кампании, игровые миры и календарь
+status: in_progress
+priority: high
+assignee: unassigned
+created_at: 2026-12-02
+updated_at: 2026-12-02
+estimate: null
+parent: null
+depends_on:
+  - TASK-022
+  - TASK-023
+requirement_ids: []
+files_owned:
+  - docs/database/migrations/0012_campaigns.sql
+  - tests/database/campaign_tests.sql
+  - src/backend/internal/discordapi/campaigns.go
+  - src/backend/internal/discordapi/calendar_api.go
+  - src/backend/internal/discordapi/calendar_clock.go
+labels:
+  - campaign
+  - calendar
+  - database
+  - discord-api
+---
+
+# Интегрировать кампании, игровые миры и календарь
+
+## Objective
+
+Ввести модель кампаний и связать её с игровыми мирами так, чтобы приложение одновременно обслуживало одну активную кампанию, кампания могла включать несколько миров, а один мир мог использоваться несколькими кампаниями. Игровые часы и календарь остаются принадлежащими миру.
+
+## Решения владельца
+
+- Одновременно активна ровно одна кампания на уровне приложения.
+- Связь кампаний и миров — многие-ко-многим.
+- Игровые часы независимы для каждого мира. Смена кампании не меняет absolute day.
+- Для календарных операций мир выбирается явно при нескольких мирах; иначе используется default world кампании.
+- Пользовательская DEV-приёмка использует только существующий мир Северного Королевства. Дополнительные миры проверяются только автоматическими PostgreSQL fixtures.
+- Не использовать foundry_worlds как сущность игрового мира.
+
+## Scope
+
+### Included
+- Campaign aggregate, campaign_worlds и singleton application_state.
+- Forward-only migration и seed существующего Северного мира как default world первой кампании.
+- DB invariants: минимум один и ровно один default world на кампанию после commit; одна активная кампания; защищённое переключение; запрет archived campaign.
+- PostgreSQL tests для shared world, multiple worlds, default uniqueness, campaign switch и game-clock isolation.
+- Следующие части этой задачи: campaign API/RBAC/audit, выбор мира в calendar API, campaign/world context временных игровых записей, Discord-команды и Embed.
+
+### Excluded
+- Создание дополнительных миров пользователем для DEV/Production acceptance.
+- Изменение абсолютных дат, calendar versions и текущих game clocks.
+- Изменения Foundry Actor/Relay, публичная web auth и автоматическое течение игрового времени.
+
+## Plan
+
+1. Добавить campaign aggregate и many-to-many membership миграцией 0012.
+2. Добавить API чтения/переключения активной кампании.
+3. Добавить выбор мира в calendar state/convert/clock-set с проверкой членства в активной кампании.
+4. Определить и добавить campaign/world context временным игровым сущностям с безопасным backfill.
+5. Подключить Discord-команды просмотра/переключения кампании и выбора мира.
+6. Добавить PostgreSQL integration/race tests и обновить документацию.
+
+## Acceptance criteria
+
+- [x] БД представляет кампании и many-to-many связь с игровыми мирами.
+- [x] Единственная активная кампания задаётся application_state singleton.
+- [x] Северное Королевство — первая активная кампания с существующим primary world как default.
+- [x] PostgreSQL fixture проверяет shared world и несколько миров в кампании.
+- [x] PostgreSQL проверяет защищённое переключение без изменения game_clock.
+- [ ] API кампании с RBAC и audit.
+- [ ] Calendar API проверяет world membership активной кампании.
+- [ ] Временные игровые сущности получают однозначный campaign/world context.
+- [ ] Discord-команды позволяют просматривать кампанию и выбирать мир календаря.
+- [ ] CI PG15/16/18, Go format/tests/vet и docs.
+- [ ] DEV acceptance на существующем Северном мире.
+- [x] Production не затрагивается.
+
+## Verification
+
+- Baseline + migrations 0002–0012 на отдельной БД.
+- tests/database/campaign_tests.sql; повторное применение migration 0012.
+- PostgreSQL 15/16/18; Go gofmt, go test ./..., go vet ./....
+- Ручная DEV-приёмка только на Северном Королевстве после отдельного решения о deploy.
+
+## Risks and rollback
+
+- Смена кампании не должна менять world clock.
+- Нельзя присоединять календарь напрямую к campaign: мир может разделяться кампаниями.
+- Игровые даты не пересчитывать; сохранять absolute day.
+- Миграция forward-only; не удалять volumes и не переписывать историю.
+- До завершения API/Discord задача остаётся in_progress.
+
+## Progress log
+
+- 2026-12-02 — Создана после согласования владельцем модели many-to-many и одной активной кампании.
+- 2026-12-02 — Добавлены миграция 0012 и PostgreSQL fixtures для модели кампаний/миров.
