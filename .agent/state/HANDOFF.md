@@ -1,3 +1,10 @@
+## Latest checkpoint — TASK-005 parts A/B implementation started (2026-12-02)
+
+- Branch: `feat/v0.3`; parent checkpoint `9b84b0b4f93ae1c152fad48f09f6a12ee77a677e`.
+- Owner confirmed rules for pre-publication GM reservations, immutable signup level snapshots, master-controlled reschedule/cancellation, readiness cancellation and nullable/unknown schedule.
+- Current change adds migration 0016, DB lifecycle guards/history, internal adventure management endpoints and PostgreSQL/Go tests. Discord commands, player signup/queue, offer expiry and outbox are not implemented yet.
+- No DEV or Production migration has been applied; no deployment performed. CI has not yet been run on the new commit.
+
 ## Latest checkpoint — TASK-022/TASK-023 completed (2026-12-02)
 
 - Branch: `feat/v0.3`.

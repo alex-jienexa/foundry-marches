@@ -157,6 +157,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.editCampaign(w, r)
 	case CalendarEditPath:
 		h.editCalendarMetadata(w, r)
+	case AdventureManagePath:
+		h.manageAdventure(w, r)
+	case AdventureReservePath:
+		h.reserveAdventureCharacter(w, r)
 	default:
 		http.NotFound(w, r)
 	}

@@ -32,6 +32,7 @@ services:
       - ./docs/database/migrations/0013_campaign_world_time_scope.sql:/docker-entrypoint-initdb.d/41-0013-campaign-world-time-scope.sql:ro
       - ./docs/database/migrations/0014_campaign_calendar_management.sql:/docker-entrypoint-initdb.d/42-0014-campaign-calendar-management.sql:ro
       - ./docs/database/migrations/0015_campaign_creation_world_lookup.sql:/docker-entrypoint-initdb.d/43-0015-campaign-creation-world-lookup.sql:ro
+      - ./docs/database/migrations/0016_adventure_lifecycle.sql:/docker-entrypoint-initdb.d/44-0016-adventure-lifecycle.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U foundry_admin -d foundry_marches"]
       interval: 5s

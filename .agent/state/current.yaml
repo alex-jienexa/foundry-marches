@@ -1,12 +1,12 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-12-02T13:00:00+03:00'
-current_focus: Продолжить DEV-приёмку синхронизации персонажей и закрыть оставшиеся инфраструктурные проверки
-active_task: TASK-004
+updated_at: '2026-12-02T17:13:00+03:00'
+current_focus: Реализация этапа 3 — модель приключений и защищённый lifecycle (TASK-005)
+active_task: TASK-005
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-02: TASK-022 and TASK-023 accepted by owner on DEV. Player calendar read, denied player clock mutation, GM forward/backward clock set, stale-write HTTP 409, North absolute/date roundtrips and state/convert/clock consistency all passed; original North clock value restored. TASK-022/TASK-023 marked done. Next focus: remaining TASK-004 sync acceptance and TASK-003/TASK-014 operational/security checks. Production untouched.'
-last_verified_commit: a6f475653091577ecaf5db63b3f41c64ebb88fea
+last_checkpoint: '2026-12-02: Owner confirmed TASK-005 rules for GM pre-publication reservations, immutable signup level snapshots, master-controlled reschedule/cancellation, readiness cancellation and nullable unknown dates. Parts A/B implementation started on feat/v0.3: migration 0016, protected adventure transitions, event history and internal lifecycle API. CI/DEV verification pending; no migration or deployment applied to DEV/Production.'
+last_verified_commit: 9b84b0b4f93ae1c152fad48f09f6a12ee77a677e
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
@@ -15,7 +15,8 @@ open_blockers:
 - Ручная DEV-приёмка character-connect approve/reject/reconnect/undo пройдена; чат-мост TASK-021 принят владельцем 2026-12-01
 - NPC lifecycle реализован в коде feat/v0.3, но требует CI/DB/Discord dev verification
 - End-to-end outage/partial-failure acceptance matrix для sync ещё нужно проверить в dev; runner уже хранит статусы/interrupted runs, повторяет временные Relay ошибки и идемпотентно обновляет snapshots
-- TASK-005 adventures and TASK-006 economy remain unimplemented
+- TASK-005: parts A/B implementation in progress; migration 0016 and internal lifecycle API added in current work
+- TASK-006 economy remains unimplemented
 - WebDAV ETag/If-Match and Campaign Codex exports remain in TASK-007; typed SSE hook routing remains in TASK-021
 - GM Item add/remove exception is not implemented; do not enable general Relay write credentials before security review and owner approval
 - TASK-021 both directions are implemented and owner-accepted; Relay V14 publicOnly compatibility and character attribution fix merged/published; main-app Project checks passed on a8e81c1
@@ -30,7 +31,7 @@ next_actions:
 - Complete TASK-003 RBAC route matrix and privileged audit verification
 - Complete TASK-004 durable sync retry/recovery acceptance and run full NPC lifecycle acceptance tests
 - Collect player feedback and record defects
-- Implement TASK-005 full adventure lifecycle, applications and waitlist
+- Complete TASK-005 database/API checks, then implement signup queue, Discord workflows and outbox
 - Implement TASK-006 app-owned rewards, ledger, shops and treasure budgets
 - Complete TASK-015 read-only Actor/Compendium Item search and TASK-016 secure GM NPC webhooks
 - Before enabling the bridge in another environment, verify migration 0010, separate client-bound chat:send/chat:subscribe keys, DISCORD_CHAT_CHANNEL_ID, Puffy user ID and Message Content Intent
@@ -39,6 +40,7 @@ next_actions:
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - Implement TASK-019 GM-only Foundry Item add/remove only after separate security review
 recent_changes:
+- "TASK-005: начата реализация частей A/B — migration 0016, adventure_events, защищённые переходы, GM reservation, unknown schedule и internal lifecycle API"
 - "TASK-024: campaign state/activate API с RBAC/audit, world_slug routing calendar endpoints и Discord-команды /campaign, /campaign-set, /calendar, /calendar-set; CI 26fb459 green на PG15/16/18"
 - "TASK-024: добавлена миграция 0012 с campaigns, campaign_worlds, application_state и PostgreSQL fixture; API и Discord-интеграция ещё не реализованы"
 - "TASK-023: generic calendar Engine, PostgreSQL version snapshot loader and DB-driven convert/state/clock-set integration added; full Project checks run 555 passed on c3c420b (including PostgreSQL 15/16/18)"
