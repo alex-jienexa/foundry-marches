@@ -2,7 +2,6 @@ package discordapi
 
 import (
 	"database/sql"
-	"errors"
 	"net/http"
 	"strings"
 )

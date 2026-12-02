@@ -327,7 +327,6 @@ func bearerTokenMiddleware(expected string, next http.Handler) http.Handler {
 	})
 }
 
-
 func startAdventureOfferWorker(db *sql.DB) {
 	go func() {
 		ticker := time.NewTicker(30 * time.Second)
