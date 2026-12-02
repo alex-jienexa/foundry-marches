@@ -5,8 +5,8 @@ updated_at: '2026-12-02T18:45:00+03:00'
 current_focus: TASK-005 — Discord-интеграция реализована; ожидает ручной DEV-приёмки
 active_task: TASK-005
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-02: TASK-005 implementation is complete in feat/v0.3 through Discord integration. Commits c52e564, 9be0995 and ad7ea7f add player/GM slash commands, private offer DMs, leased outbox delivery, cross-player authorization fixtures and pre-publication reservation privacy. Project checks run 46922671018 passed on ad7ea7fa54b6d52405c94ba3e1c0bda4c8dac91c (backend, Compose, operations, docs, PostgreSQL 15/16/18). Manual DEV acceptance is pending; migrations 0016-0018 have not been applied to DEV or Production.'
-last_verified_commit: ad7ea7fa54b6d52405c94ba3e1c0bda4c8dac91c
+last_checkpoint: '2026-12-02: TASK-005 implementation is complete in feat/v0.3 through Discord integration. Commits c52e564, 9be0995, ad7ea7f and 834565d add player/GM slash commands, private offer DMs, leased outbox delivery, cross-player authorization fixtures and pre-publication reservation privacy. Project checks run 46923474876 passed on 834565d1670701efa935d477718d4ac81c10b8b0 (backend, Compose, operations, docs, PostgreSQL 15/16/18). Manual DEV acceptance is pending; migrations 0016-0018 have not been applied to DEV or Production.'
+last_verified_commit: 834565d1670701efa935d477718d4ac81c10b8b0
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
@@ -15,7 +15,7 @@ open_blockers:
 - Ручная DEV-приёмка character-connect approve/reject/reconnect/undo пройдена; чат-мост TASK-021 принят владельцем 2026-12-01
 - NPC lifecycle реализован в коде feat/v0.3, но требует CI/DB/Discord dev verification
 - End-to-end outage/partial-failure acceptance matrix для sync ещё нужно проверить в dev; runner уже хранит статусы/interrupted runs, повторяет временные Relay ошибки и идемпотентно обновляет snapshots
-- "TASK-005: implementation complete in code; Discord commands and leased DM outbox delivery are implemented; CI run 46922671018 passed; manual DEV acceptance pending; migrations 0016-0018 not applied"
+- "TASK-005: implementation complete in code; Discord commands and leased DM outbox delivery are implemented; CI run 46923474876 passed; manual DEV acceptance pending; migrations 0016-0018 not applied"
 - TASK-006 economy remains unimplemented
 - WebDAV ETag/If-Match and Campaign Codex exports remain in TASK-007; typed SSE hook routing remains in TASK-021
 - GM Item add/remove exception is not implemented; do not enable general Relay write credentials before security review and owner approval
@@ -41,8 +41,8 @@ next_actions:
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - Implement TASK-019 GM-only Foundry Item add/remove only after separate security review
 recent_changes:
-- "TASK-005: Discord slash commands for player/GM, private offer DMs, leased outbox delivery, cross-player isolation tests and pre-publication reservation visibility guard; CI run 46922671018 passed on ad7ea7f"
-- "TASK-005: Go formatting and fixture corrections in 9be0995; pre-publication GM reservation privacy fix in ad7ea7f"
+- "TASK-005: Discord slash commands for player/GM, private offer DMs, leased outbox delivery, cross-player isolation tests and pre-publication reservation visibility guard; CI run 46923474876 passed on 834565d"
+- "TASK-005: Go formatting and fixture corrections in 9be0995; pre-publication GM reservation privacy fix in ad7ea7f; cross-user withdrawal denial test in 834565d"
 - "TASK-005: Project checks run 46904273877 passed on e01a3a1 across PostgreSQL 15/16/18; manual DEV acceptance pending"
 - "TASK-005: начата реализация частей A/B — migration 0016, adventure_events, защищённые переходы, GM reservation, unknown schedule и internal lifecycle API"
 - "TASK-024: campaign state/activate API с RBAC/audit, world_slug routing calendar endpoints и Discord-команды /campaign, /campaign-set, /calendar, /calendar-set; CI 26fb459 green на PG15/16/18"
