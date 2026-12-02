@@ -65,7 +65,7 @@ SELECT c.name, COALESCE(c.year_name, 'год'),
 		AnchorDay: anchorDay, AnchorWeekday: anchorWeekday,
 	}
 	rows, err := q.QueryContext(ctx, `
-SELECT ord, name, COALESCE(genitive_name, ''), season, days, is_intercalary
+SELECT ord, name, COALESCE(genitive_name, ''), COALESCE(season, ''), days, is_intercalary
   FROM calendar_months WHERE version_id = $1 ORDER BY ord
 `, versionID)
 	if err != nil {
@@ -106,7 +106,7 @@ SELECT ord, name FROM calendar_weekdays WHERE version_id = $1 ORDER BY ord
 	rows.Close()
 
 	rows, err = q.QueryContext(ctx, `
-SELECT ord, name, after_month_ord, day_of_year, season
+SELECT ord, name, after_month_ord, day_of_year, COALESCE(season, '')
   FROM calendar_special_days WHERE version_id = $1 ORDER BY ord
 `, versionID)
 	if err != nil {
