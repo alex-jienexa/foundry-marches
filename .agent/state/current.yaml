@@ -5,7 +5,7 @@ updated_at: '2026-12-02T10:00:00+03:00'
 current_focus: Universal DB-driven calendar engine and PostgreSQL-backed Discord calendar API
 active_task: TASK-023
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-02: TASK-023 commit caae57e passed full Project checks run 46833436831 (Go format/tests/vet, Compose, docs, PostgreSQL 15/16/18), including alternative-calendar fixture. Additional North DB roundtrip/no-fallback assertions and API intercalary/genitive fields are in the next commit; CI pending; DEV RBAC acceptance pending'
+last_checkpoint: '2026-12-02: TASK-023 commit caae57e passed full Project checks run 46833436831 (Go format/tests/vet, Compose, docs, PostgreSQL 15/16/18), including alternative-calendar fixture. Additional North DB roundtrip/no-fallback assertions and API intercalary/genitive fields are in the next commit; CI caught gofmt alignment in calendar_api.go, corrected; rerun pending; DEV RBAC acceptance pending'
 last_verified_commit: caae57ea26ede1c30ab371f706aa5ffe856ba811
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана

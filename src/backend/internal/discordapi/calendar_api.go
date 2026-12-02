@@ -21,10 +21,10 @@ type calendarConvertRequest struct {
 	Date        *calendarDateInput `json:"date,omitempty"`
 }
 type calendarMonthView struct {
-	Ordinal  int    `json:"ordinal"`
-	Name     string `json:"name"`
-	Genitive     string `json:"genitive"`
-	Season       string `json:"season"`
+	Ordinal       int    `json:"ordinal"`
+	Name          string `json:"name"`
+	Genitive      string `json:"genitive"`
+	Season        string `json:"season"`
 	IsIntercalary bool   `json:"is_intercalary"`
 }
 type calendarWeekdayView struct {
