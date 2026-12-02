@@ -68,11 +68,12 @@ labels:
 - [x] Чистый engine не зависит от SQL/HTTP/Discord и поддерживает описанные календарные структуры.
 - [x] Repository загружает неизменяемый snapshot конкретной calendar version из PostgreSQL.
 - [x] Convert/state/clock set используют DB-driven engine вместо статического North calendar.
-- [ ] Северный календарь полностью сохраняет текущие преобразования, форматирование и weekday.
-- [ ] Добавлен PostgreSQL integration fixture для второго календаря с другой структурой и проверены roundtrip/leap/intercalary semantics.
-- [ ] Go tests/vet/format, PostgreSQL 15/16/18 CI и DEV acceptance проходят.
-- [ ] Ошибка или отсутствие calendar version не приводит к fallback на Северный календарь.
-- [ ] Production не затрагивается.
+- [x] Северный календарь сохраняет текущую дату, форматирование, особые дни и weekday; DB regression проверяет roundtrip на 200 последовательных днях.
+- [x] Добавлен PostgreSQL integration fixture для второго календаря с другой структурой и проверены roundtrip/leap/intercalary semantics.
+- [x] Go tests/vet/format и PostgreSQL 15/16/18 CI проходят.
+- [ ] DEV acceptance проходит.
+- [x] Ошибка или отсутствие calendar version не приводит к fallback на Северный календарь.
+- [x] Production не затрагивается.
 
 ## Verification
 

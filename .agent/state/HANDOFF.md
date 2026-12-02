@@ -1,3 +1,15 @@
+## Latest verified checkpoint — TASK-023 (2026-12-02)
+
+- Branch: feat/v0.3
+- HEAD: ebc7f1be486586c330e8d56737220f34eb23f0d2
+- Project checks: run 46833899687 — success across backend (gofmt, go test ./..., go vet), Compose, operations, documentation and PostgreSQL 15/16/18.
+- DB integration tests load actual North calendar rules from PostgreSQL, verify 3 Снеготая 2389 года, День Отчёта, weekday and 200-day roundtrip.
+- A second PostgreSQL calendar fixture verifies a 3-month calendar, leap rule, intercalary month, 3-day week, year zero, special day, genitive fallback and roundtrip.
+- Version lookup before effective_from_day returns errCalendarVersionNotFound; no North fallback.
+- Discord calendar convert/state/clock-set use DB-loaded calendar version snapshots. Calendar API includes is_intercalary and genitive fallback.
+- TASK-023 remains in_progress only for DEV acceptance. No DEV or Production deployment was performed in this work.
+- Next: deploy to DEV only when owner chooses, test /calendar/convert with North and alternate calendar, /calendar state, GM /calendar-set, player denial and stale expected day 409. Do not touch Production.
+
 ## Актуальный checkpoint — TASK-023 DB-driven calendar engine (2026-12-02)
 
 - Рабочая ветка: feat/v0.3. Последний CI-подтверждённый HEAD до TASK-023: b2ad8d73d2ae228668df3db48e1d6d96945ef2a6; Embed-команды календаря проверены владельцем, Project checks run 551 завершился success.
