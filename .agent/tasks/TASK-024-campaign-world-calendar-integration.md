@@ -14,6 +14,9 @@ depends_on:
 requirement_ids: []
 files_owned:
   - docs/database/migrations/0012_campaigns.sql
+  - docs/database/migrations/0013_campaign_world_time_scope.sql
+  - tests/database/campaign_time_scope_tests.sql
+  - docs/development/campaign-world-acceptance.md
   - tests/database/campaign_tests.sql
   - src/backend/internal/discordapi/campaigns.go
   - src/backend/internal/discordapi/calendar_api.go
@@ -73,16 +76,16 @@ labels:
 - [x] PostgreSQL проверяет защищённое переключение без изменения game_clock.
 - [x] API чтения/переключения кампании с RBAC и audit.
 - [x] Calendar API принимает world_slug, проверяет membership активной кампании и выбирает default world при отсутствии параметра.
-- [ ] Временные игровые сущности получают однозначный campaign/world context.
+- [x] Временные игровые сущности получают однозначный campaign/world context; календарные события поддерживают world-global и campaign-scoped режимы.
 - [x] Discord-команды позволяют просматривать/переключать кампанию и выбирать мир календаря.
-- [x] CI PG15/16/18, Go format/tests/vet и docs.
+- [ ] CI PG15/16/18, Go format/tests/vet и docs (для migration 0013 ожидается новый прогон).
 - [ ] DEV acceptance на существующем Северном мире.
 - [x] Production не затрагивается.
 
 ## Verification
 
-- Baseline + migrations 0002–0012 на отдельной БД.
-- tests/database/campaign_tests.sql; повторное применение migration 0012.
+- Baseline + migrations 0002–0013 на отдельной БД; повторное применение migration 0013.
+- tests/database/campaign_tests.sql и tests/database/campaign_time_scope_tests.sql; повторное применение migrations 0012–0013.
 - PostgreSQL 15/16/18; Go gofmt, go test ./..., go vet ./....
 - Ручная DEV-приёмка только на Северном Королевстве после отдельного решения о deploy.
 
@@ -102,3 +105,5 @@ labels:
 - 2026-12-02 — Добавлены campaign state/activate endpoints и world_slug routing для calendar convert/state/clock-set. Clock set блокирует application_state FOR SHARE, чтобы переключение кампании не могло вклиниться между выбором мира и изменением его часов. CI дополнен PostgreSQL integration test membership.
 - 2026-12-02 — Discord-команды `/campaign`, `/campaign-set`, `/calendar` и `/calendar-set` подключены к campaign API и выбору мира. Пользовательская приёмка по-прежнему требует только Северное Королевство; переключение на вторую кампанию/мир остаётся CI-only.
 - 2026-12-02 — HEAD 26fb459 прошёл Project checks runs 46841742768 и 46841752839: Go, Compose, docs, operations и PostgreSQL 15/16/18. Следующий шаг TASK-024 — миграция campaign/world scope для time-bearing domain records.
+
+- 2026-12-02 — Добавлена migration 0013: campaign/world scope и composite source FKs для временных сущностей; календарные события поддерживают world-global/campaign-scoped режимы; game-day значения не пересчитываются. Добавлены PostgreSQL fixtures, Compose/CI migration path и сценарий ручной DEV-приёмки только на Северном Королевстве. CI и DEV acceptance ожидаются.
