@@ -23,8 +23,9 @@ type calendarConvertRequest struct {
 type calendarMonthView struct {
 	Ordinal  int    `json:"ordinal"`
 	Name     string `json:"name"`
-	Genitive string `json:"genitive"`
-	Season   string `json:"season"`
+	Genitive     string `json:"genitive"`
+	Season       string `json:"season"`
+	IsIntercalary bool   `json:"is_intercalary"`
 }
 type calendarWeekdayView struct {
 	Ordinal int    `json:"ordinal"`
@@ -165,7 +166,11 @@ func calendarResponseForEngine(absoluteDay int64, engine *calendar.Engine) (cale
 		view.Season = s.Season
 	} else {
 		m := rules.Months[date.Month-1]
-		view.Month = &calendarMonthView{Ordinal: m.Ordinal, Name: m.Name, Genitive: m.Genitive, Season: m.Season}
+		genitive := m.Genitive
+		if genitive == "" {
+			genitive = m.Name
+		}
+		view.Month = &calendarMonthView{Ordinal: m.Ordinal, Name: m.Name, Genitive: genitive, Season: m.Season, IsIntercalary: m.Intercalary}
 		view.Season = m.Season
 	}
 	if view.SpecialDay == nil && view.Month == nil {

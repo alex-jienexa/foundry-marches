@@ -103,7 +103,7 @@ INSERT INTO calendar_months (version_id, ord, name, days, is_intercalary, geniti
 VALUES
 	($1, 1, 'Alpha', 2, false, 'Alpha', 'First season'),
 	($1, 2, 'Intercalary', 1, true, 'Intercalary', 'Between'),
-	($1, 3, 'Beta', 2, false, 'Beta', 'Second season')
+	($1, 3, 'Beta', 2, false, NULL, 'Second season')
 `, versionID)
 	if err != nil {
 		t.Fatalf("insert alternative calendar months: %v", err)
@@ -185,6 +185,15 @@ VALUES ($1, 2, 1, 1, 1)
 	regularWeekday, err := snapshot.Engine.WeekdayFor(calendar.Date{Year: 1, Month: 3, Day: 1})
 	if err != nil || regularWeekday == nil || regularWeekday.Ordinal != 2 {
 		t.Fatalf("weekday after intercalary month = %+v, err=%v; want ordinal 2", regularWeekday, err)
+	}
+
+	intercalaryView, err := calendarResponseForEngine(effectiveFrom+9, snapshot.Engine)
+	if err != nil || intercalaryView.Date.Month == nil || !intercalaryView.Date.Month.IsIntercalary || intercalaryView.Date.Weekday != nil {
+		t.Fatalf("intercalary date view = %+v, err=%v", intercalaryView.Date, err)
+	}
+	legacyGenitiveView, err := calendarResponseForEngine(effectiveFrom+10, snapshot.Engine)
+	if err != nil || legacyGenitiveView.Date.Month == nil || legacyGenitiveView.Date.Month.Genitive != "Beta" {
+		t.Fatalf("fallback genitive date view = %+v, err=%v", legacyGenitiveView.Date, err)
 	}
 
 	for day := effectiveFrom; day < effectiveFrom+20; day++ {

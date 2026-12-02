@@ -5,8 +5,8 @@ updated_at: '2026-12-02T10:00:00+03:00'
 current_focus: Universal DB-driven calendar engine and PostgreSQL-backed Discord calendar API
 active_task: TASK-023
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-02: TASK-023 generic engine commit c3c420b passed full Project checks run 555 (Go format/tests/vet, Compose, docs, PostgreSQL 15/16/18); second-calendar PostgreSQL integration fixture and CI invocation added afterward; first run caught address-of-constant compile error, fixed, rerun pending; DEV RBAC acceptance pending'
-last_verified_commit: c3c420b97277502d95e9d0172cb7377268327e3d
+last_checkpoint: '2026-12-02: TASK-023 commit caae57e passed full Project checks run 46833436831 (Go format/tests/vet, Compose, docs, PostgreSQL 15/16/18), including alternative-calendar fixture. Additional North DB roundtrip/no-fallback assertions and API intercalary/genitive fields are in the next commit; CI pending; DEV RBAC acceptance pending'
+last_verified_commit: caae57ea26ede1c30ab371f706aa5ffe856ba811
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
@@ -41,7 +41,7 @@ next_actions:
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - Implement TASK-019 GM-only Foundry Item add/remove only after separate security review
 recent_changes:
-- TASK-023: generic calendar Engine, PostgreSQL version snapshot loader and DB-driven convert/state/clock-set integration added; full Project checks run 555 passed on c3c420b (including PostgreSQL 15/16/18); a second-calendar PostgreSQL integration fixture and CI invocation were added in the next commit; first run caught address-of-constant compile error, fixed, rerun pending
+- TASK-023: generic calendar Engine, PostgreSQL version snapshot loader and DB-driven convert/state/clock-set integration added; full Project checks run 555 passed on c3c420b (including PostgreSQL 15/16/18); alternative-calendar PostgreSQL integration fixture and CI invocation passed on caae57e across PostgreSQL 15/16/18; North DB regression/no-fallback assertions and intercalary API metadata added afterward, rerun pending
 - TASK-022 CI green: push run 46749688823 and PR run 46749704192 passed all jobs; PG15/16/18 migrations, race, runtime role, Foundry sync integration and backend verified; DEV guild acceptance pending
 - FOUNDRY_SYNC_TEST_DATABASE_URL also corrected to foundry_marches_migration_test; TestCoordinatedSyncRunnerPostgresIntegration needs foundry_sync_runs from migration 0004
 - FOUNDRY_TEST_DATABASE_URL now targets foundry_marches_migration_test so sync coordination PostgreSQL integration tests run against migrations 0002–0011 rather than baseline-only schema
