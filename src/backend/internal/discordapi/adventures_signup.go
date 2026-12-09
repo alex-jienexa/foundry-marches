@@ -31,6 +31,25 @@ type adventureListItem struct {
 	MyState     *string `json:"my_signup_state"`
 }
 
+
+type adventureDetailsResponse struct {
+	ID string `json:"id"`
+	Title string `json:"title"`
+	Description string `json:"description"`
+	Hook string `json:"hook"`
+	MeetingPlace string `json:"meeting_place"`
+	Status string `json:"status"`
+	StartsAt *string `json:"starts_at"`
+	DurationMin *int `json:"duration_min"`
+	MinLevel int `json:"min_level"`
+	MaxLevel int `json:"max_level"`
+	Seats int `json:"seats"`
+	Occupied int `json:"occupied"`
+	MyState *string `json:"my_signup_state"`
+	MyQueuePosition *int `json:"my_queue_position"`
+	OfferExpiresAt *string `json:"offer_expires_at"`
+}
+
 type adventureOwnSignup struct {
 	SignupID       string  `json:"signup_id"`
 	AdventureID    string  `json:"adventure_id"`
@@ -66,6 +85,13 @@ func (h *Handler) adventureSignup(w http.ResponseWriter, r *http.Request) {
 	case "mine":
 		h.listOwnAdventureSignups(w, r, userID)
 		return
+	case "details":
+		if req.AdventureID == "" {
+			writeError(w, http.StatusBadRequest, "adventure_id обязателен")
+			return
+		}
+		h.getPublishedAdventureDetails(w, r, userID, req.AdventureID)
+		return
 	case "apply":
 		if req.AdventureID == "" || req.CharacterID == "" {
 			writeError(w, http.StatusBadRequest, "adventure_id и character_id обязательны")
@@ -85,7 +111,7 @@ func (h *Handler) adventureSignup(w http.ResponseWriter, r *http.Request) {
 		}
 		h.decideAdventureSignup(w, r, userID, req)
 	default:
-		writeError(w, http.StatusBadRequest, "action должен быть list, mine, apply, withdraw, accept или decline")
+		writeError(w, http.StatusBadRequest, "action должен быть list, details, mine, apply, withdraw, accept или decline")
 	}
 }
 
@@ -142,6 +168,56 @@ ORDER BY a.starts_at NULLS LAST, a.created_at DESC
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"adventures": items})
+}
+
+
+func (h *Handler) getPublishedAdventureDetails(w http.ResponseWriter, r *http.Request, userID, adventureID string) {
+	var item adventureDetailsResponse
+	var starts, myState, offerExpires sql.NullString
+	var duration, queuePosition sql.NullInt64
+	err := h.db.QueryRowContext(r.Context(), `
+		SELECT a.id::text, a.title, a.description, a.hook, a.meeting_place, a.status,
+		       a.starts_at::text, a.duration_min, a.min_level, a.max_level, a.seats,
+		       count(s.id) FILTER (WHERE s.state IN ('pending_confirmation','confirmed','offered'))::integer,
+		       mine.state, mine.queue_position, mine.offer_expires_at::text
+		FROM adventures a
+		JOIN application_state st ON st.singleton_id=1
+		JOIN campaigns c ON c.id=a.campaign_id AND c.id=st.active_campaign_id
+		LEFT JOIN adventure_signups s ON s.adventure_id=a.id
+		LEFT JOIN LATERAL (
+		  SELECT own.state, own.offer_expires_at, positions.position AS queue_position
+		  FROM adventure_signups own
+		  LEFT JOIN (
+		    SELECT id, row_number() OVER (ORDER BY manual_order NULLS LAST, queued_at, id)::integer AS position
+		    FROM adventure_signups
+		    WHERE adventure_id=a.id AND state='queued'
+		  ) positions ON positions.id=own.id
+		  WHERE own.adventure_id=a.id AND own.user_id=$2
+		    AND own.state IN ('pending_confirmation','confirmed','offered','queued')
+		  ORDER BY own.queued_at DESC, own.id
+		  LIMIT 1
+		) mine ON true
+		WHERE a.id=$1 AND a.status IN ('published','registration_open','registration_closed')
+		GROUP BY a.id, mine.state, mine.queue_position, mine.offer_expires_at
+	`, adventureID, userID).Scan(
+		&item.ID, &item.Title, &item.Description, &item.Hook, &item.MeetingPlace, &item.Status,
+		&starts, &duration, &item.MinLevel, &item.MaxLevel, &item.Seats, &item.Occupied,
+		&myState, &queuePosition, &offerExpires,
+	)
+	if err == sql.ErrNoRows {
+		writeError(w, http.StatusNotFound, "приключение не найдено или недоступно")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "не удалось получить подробности приключения")
+		return
+	}
+	if starts.Valid { item.StartsAt = &starts.String }
+	if duration.Valid { value := int(duration.Int64); item.DurationMin = &value }
+	if myState.Valid { item.MyState = &myState.String }
+	if queuePosition.Valid { value := int(queuePosition.Int64); item.MyQueuePosition = &value }
+	if offerExpires.Valid { item.OfferExpiresAt = &offerExpires.String }
+	writeJSON(w, http.StatusOK, item)
 }
 
 func (h *Handler) listOwnAdventureSignups(w http.ResponseWriter, r *http.Request, userID string) {
