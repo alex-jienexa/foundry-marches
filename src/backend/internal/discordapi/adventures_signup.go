@@ -33,21 +33,21 @@ type adventureListItem struct {
 
 
 type adventureDetailsResponse struct {
-	ID string `json:"id"`
-	Title string `json:"title"`
-	Description string `json:"description"`
-	Hook string `json:"hook"`
-	MeetingPlace string `json:"meeting_place"`
-	Status string `json:"status"`
-	StartsAt *string `json:"starts_at"`
-	DurationMin *int `json:"duration_min"`
-	MinLevel int `json:"min_level"`
-	MaxLevel int `json:"max_level"`
-	Seats int `json:"seats"`
-	Occupied int `json:"occupied"`
-	MyState *string `json:"my_signup_state"`
-	MyQueuePosition *int `json:"my_queue_position"`
-	OfferExpiresAt *string `json:"offer_expires_at"`
+	ID              string  `json:"id"`
+	Title           string  `json:"title"`
+	Description     string  `json:"description"`
+	Hook            string  `json:"hook"`
+	MeetingPlace    string  `json:"meeting_place"`
+	Status          string  `json:"status"`
+	StartsAt        *string `json:"starts_at"`
+	DurationMin     *int    `json:"duration_min"`
+	MinLevel        int     `json:"min_level"`
+	MaxLevel        int     `json:"max_level"`
+	Seats           int     `json:"seats"`
+	Occupied        int     `json:"occupied"`
+	MyState         *string `json:"my_signup_state"`
+	MyQueuePosition *int    `json:"my_queue_position"`
+	OfferExpiresAt  *string `json:"offer_expires_at"`
 }
 
 type adventureOwnSignup struct {
@@ -212,11 +212,23 @@ func (h *Handler) getPublishedAdventureDetails(w http.ResponseWriter, r *http.Re
 		writeError(w, http.StatusInternalServerError, "не удалось получить подробности приключения")
 		return
 	}
-	if starts.Valid { item.StartsAt = &starts.String }
-	if duration.Valid { value := int(duration.Int64); item.DurationMin = &value }
-	if myState.Valid { item.MyState = &myState.String }
-	if queuePosition.Valid { value := int(queuePosition.Int64); item.MyQueuePosition = &value }
-	if offerExpires.Valid { item.OfferExpiresAt = &offerExpires.String }
+	if starts.Valid {
+		item.StartsAt = &starts.String
+	}
+	if duration.Valid {
+		value := int(duration.Int64)
+		item.DurationMin = &value
+	}
+	if myState.Valid {
+		item.MyState = &myState.String
+	}
+	if queuePosition.Valid {
+		value := int(queuePosition.Int64)
+		item.MyQueuePosition = &value
+	}
+	if offerExpires.Valid {
+		item.OfferExpiresAt = &offerExpires.String
+	}
 	writeJSON(w, http.StatusOK, item)
 }
 
