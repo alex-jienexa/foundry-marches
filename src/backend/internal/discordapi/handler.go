@@ -165,6 +165,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.reserveAdventureCharacter(w, r)
 	case AdventureSignupPath:
 		h.adventureSignup(w, r)
+	case AdventureAnnouncementPath:
+		h.registerAdventureAnnouncement(w, r)
 	case AdventureOutboxClaimPath:
 		h.claimAdventureDiscordNotifications(w, r)
 	case AdventureOutboxAckPath:

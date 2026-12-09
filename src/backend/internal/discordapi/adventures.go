@@ -487,7 +487,10 @@ func (h *Handler) getAdventureDetails(w http.ResponseWriter, r *http.Request, ad
 		MinLevel     int     `json:"min_level"`
 		MaxLevel     int     `json:"max_level"`
 		Seats        int     `json:"seats"`
-		Occupied     int     `json:"occupied"`
+		Occupied                int    `json:"occupied"`
+		AnnouncementGuildID     string `json:"announcement_guild_id,omitempty"`
+		AnnouncementChannelID   string `json:"announcement_channel_id,omitempty"`
+		AnnouncementMessageID   string `json:"announcement_message_id,omitempty"`
 	}
 	var starts sql.NullString
 	var duration sql.NullInt64
@@ -505,6 +508,7 @@ GROUP BY a.id
 		&result.ID, &result.Title, &result.Description, &result.Hook,
 		&result.MeetingPlace, &result.Status, &starts, &duration,
 		&result.MinLevel, &result.MaxLevel, &result.Seats, &result.Occupied,
+		&result.AnnouncementGuildID, &result.AnnouncementChannelID, &result.AnnouncementMessageID,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "приключение не найдено в активной кампании")
