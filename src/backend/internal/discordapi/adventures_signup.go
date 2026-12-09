@@ -31,7 +31,6 @@ type adventureListItem struct {
 	MyState     *string `json:"my_signup_state"`
 }
 
-
 type adventureDetailsResponse struct {
 	ID              string  `json:"id"`
 	Title           string  `json:"title"`
@@ -169,7 +168,6 @@ ORDER BY a.starts_at NULLS LAST, a.created_at DESC
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"adventures": items})
 }
-
 
 func (h *Handler) getPublishedAdventureDetails(w http.ResponseWriter, r *http.Request, userID, adventureID string) {
 	var item adventureDetailsResponse

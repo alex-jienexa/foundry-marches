@@ -27,21 +27,21 @@ type adventureListResponse struct {
 }
 
 type adventureDetails struct {
-	ID           string  `json:"id"`
-	Title        string  `json:"title"`
-	Description  string  `json:"description"`
-	Hook         string  `json:"hook"`
-	MeetingPlace string  `json:"meeting_place"`
-	Status       string  `json:"status"`
-	StartsAt     *string `json:"starts_at"`
-	DurationMin  *int    `json:"duration_min"`
-	MinLevel     int     `json:"min_level"`
-	MaxLevel     int     `json:"max_level"`
-	Seats        int     `json:"seats"`
-	Occupied     int     `json:"occupied"`
-	MyState      *string `json:"my_signup_state"`
-	MyQueuePosition *int `json:"my_queue_position"`
-	OfferExpiresAt *string `json:"offer_expires_at"`
+	ID              string  `json:"id"`
+	Title           string  `json:"title"`
+	Description     string  `json:"description"`
+	Hook            string  `json:"hook"`
+	MeetingPlace    string  `json:"meeting_place"`
+	Status          string  `json:"status"`
+	StartsAt        *string `json:"starts_at"`
+	DurationMin     *int    `json:"duration_min"`
+	MinLevel        int     `json:"min_level"`
+	MaxLevel        int     `json:"max_level"`
+	Seats           int     `json:"seats"`
+	Occupied        int     `json:"occupied"`
+	MyState         *string `json:"my_signup_state"`
+	MyQueuePosition *int    `json:"my_queue_position"`
+	OfferExpiresAt  *string `json:"offer_expires_at"`
 }
 
 type adventureSignupListResponse struct {
@@ -172,7 +172,7 @@ func (b *bot) handleAdventureCommand(s *discordgo.Session, i *discordgo.Interact
 		var result adventureListResponse
 		payload := struct {
 			identity
-			Action string `json:"action"`
+			Action      string `json:"action"`
 		}{id, "list"}
 		if err := b.post(AdventureSignupPath, payload, &result); err != nil {
 			b.edit(s, i, "Не удалось получить приключения: "+err.Error(), nil)
@@ -219,8 +219,12 @@ func (b *bot) handleAdventureCommand(s *discordgo.Session, i *discordgo.Interact
 		embed.Footer = &discordgo.MessageEmbedFooter{Text: "Подробности приключения · FoundryMarches"}
 		if detail.MyState != nil {
 			state := adventureSignupStateLabel(*detail.MyState)
-			if detail.MyQueuePosition != nil { state += fmt.Sprintf(" · позиция в очереди: %d", *detail.MyQueuePosition) }
-			if detail.OfferExpiresAt != nil { state += " · предложение до " + *detail.OfferExpiresAt }
+			if detail.MyQueuePosition != nil {
+				state += fmt.Sprintf(" · позиция в очереди: %d", *detail.MyQueuePosition)
+			}
+			if detail.OfferExpiresAt != nil {
+				state += " · предложение до " + *detail.OfferExpiresAt
+			}
 			embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{Name: "Ваша заявка", Value: state, Inline: false})
 		} else {
 			embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{Name: "Ваша заявка", Value: "Пока не подана. Используйте /adventure-apply.", Inline: false})
