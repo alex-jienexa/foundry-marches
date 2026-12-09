@@ -34,7 +34,7 @@ func TestAdventureNextStepExplainsLifecycle(t *testing.T) {
 
 func TestAdventureManagementButtonsFollowLifecycle(t *testing.T) {
 	tests := []struct {
-		status string
+		status  string
 		actions []string
 	}{
 		{"draft", []string{"submit"}},
@@ -110,7 +110,6 @@ func TestAdventureScheduleLabelKeepsUnknownDateExplicit(t *testing.T) {
 		t.Fatalf("unknown schedule label = %q", got)
 	}
 }
-
 
 func TestAdventureCommandsExposeManagementAndPlayerAnnouncementFlow(t *testing.T) {
 	commands := adventureCommands()

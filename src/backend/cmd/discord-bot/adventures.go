@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/bwmarrin/discordgo"
@@ -341,7 +342,7 @@ func (b *bot) handleAdventureCommand(s *discordgo.Session, i *discordgo.Interact
 			return
 		}
 		_, err = s.ChannelMessageSendComplex(i.ChannelID, &discordgo.MessageSend{
-			Embeds: []*discordgo.MessageEmbed{adventureAnnouncementEmbed(detail)},
+			Embeds:     []*discordgo.MessageEmbed{adventureAnnouncementEmbed(detail)},
 			Components: adventureAnnouncementComponents(detail.ID),
 		})
 		if err != nil {
@@ -437,7 +438,6 @@ func (b *bot) deliverAdventureNotifications(ctx context.Context, s *discordgo.Se
 	}
 }
 
-
 func (b *bot) fetchAdventureDetails(id identity, adventureID string) (adventureDetails, error) {
 	var detail adventureDetails
 	payload := map[string]any{
@@ -495,8 +495,8 @@ func adventureManageEmbed(detail adventureDetails) *discordgo.MessageEmbed {
 		embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{Name: "Следующий шаг", Value: next, Inline: false})
 	}
 	embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{
-		Name: "Дополнительное управление",
-		Value: "Изменить черновик: `/adventure-edit`. Перенести, вернуть на доработку, отменить готовность или полностью отменить: `/adventure-manage` с соответствующим действием и причиной, если она требуется.",
+		Name:   "Дополнительное управление",
+		Value:  "Изменить черновик: `/adventure-edit`. Перенести, вернуть на доработку, отменить готовность или полностью отменить: `/adventure-manage` с соответствующим действием и причиной, если она требуется.",
 		Inline: false,
 	})
 	return embed
@@ -557,14 +557,17 @@ func adventureScheduleLabel(startsAt *string, duration *int) string {
 }
 
 func adventureManageComponents(adventureID, status string) []discordgo.MessageComponent {
-	actions := map[string][]struct{ action, label string; style discordgo.ButtonStyle }{
-		"draft":                {{"submit", "Отправить на одобрение", discordgo.PrimaryButton}},
-		"pending_approval":     {{"approve", "Одобрить", discordgo.SuccessButton}},
-		"approved":             {{"publish", "Опубликовать", discordgo.SuccessButton}},
-		"published":            {{"open_registration", "Открыть регистрацию", discordgo.SuccessButton}},
-		"registration_open":    {{"close_registration", "Закрыть регистрацию", discordgo.SecondaryButton}, {"start", "Начать", discordgo.SuccessButton}},
-		"registration_closed":  {{"open_registration", "Открыть регистрацию", discordgo.SuccessButton}, {"start", "Начать", discordgo.SuccessButton}},
-		"running":              {{"complete", "Завершить", discordgo.SuccessButton}},
+	actions := map[string][]struct {
+		action, label string
+		style         discordgo.ButtonStyle
+	}{
+		"draft":               {{"submit", "Отправить на одобрение", discordgo.PrimaryButton}},
+		"pending_approval":    {{"approve", "Одобрить", discordgo.SuccessButton}},
+		"approved":            {{"publish", "Опубликовать", discordgo.SuccessButton}},
+		"published":           {{"open_registration", "Открыть регистрацию", discordgo.SuccessButton}},
+		"registration_open":   {{"close_registration", "Закрыть регистрацию", discordgo.SecondaryButton}, {"start", "Начать", discordgo.SuccessButton}},
+		"registration_closed": {{"open_registration", "Открыть регистрацию", discordgo.SuccessButton}, {"start", "Начать", discordgo.SuccessButton}},
+		"running":             {{"complete", "Завершить", discordgo.SuccessButton}},
 	}
 	available := actions[status]
 	if len(available) == 0 {
@@ -598,9 +601,9 @@ func adventureAnnouncementEmbed(detail adventureDetails) *discordgo.MessageEmbed
 		description = "Мастер приглашает вас в новое приключение!"
 	}
 	embed := &discordgo.MessageEmbed{
-		Title: truncateLabel(detail.Title),
+		Title:       truncateLabel(detail.Title),
 		Description: truncateMessage(description),
-		Color: 0x5865F2,
+		Color:       0x5865F2,
 		Fields: []*discordgo.MessageEmbedField{
 			{Name: "Уровни", Value: fmt.Sprintf("%d–%d", detail.MinLevel, detail.MaxLevel), Inline: true},
 			{Name: "Свободные места", Value: fmt.Sprintf("%d", max(0, detail.Seats-detail.Occupied)), Inline: true},
@@ -638,7 +641,7 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 			return true
 		}
 		_, err = s.ChannelMessageSendComplex(i.ChannelID, &discordgo.MessageSend{
-			Embeds: []*discordgo.MessageEmbed{adventureAnnouncementEmbed(detail)},
+			Embeds:     []*discordgo.MessageEmbed{adventureAnnouncementEmbed(detail)},
 			Components: adventureAnnouncementComponents(detail.ID),
 		})
 		if err != nil {
@@ -666,7 +669,9 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 			"guild_id": i.GuildID, "discord_user_id": u.ID, "discord_role_ids": b.identity(i, u).DiscordRoleIDs,
 			"action": parts[2], "adventure_id": parts[1],
 		}
-		var result struct { Status string `json:"status"` }
+		var result struct {
+			Status string `json:"status"`
+		}
 		if err := b.post(AdventureManagePath, payload, &result); err != nil {
 			b.edit(s, i, "Не удалось выполнить действие. Возможно, статус уже изменился или у тебя нет прав: "+err.Error(), nil)
 			return true
@@ -681,7 +686,9 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 		embeds := []*discordgo.MessageEmbed{adventureManageEmbed(detail)}
 		components := adventureManageComponents(detail.ID, detail.Status)
 		_, err = s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Content: &content, Embeds: &embeds, Components: &components})
-		if err != nil { log.Printf("Discord adventure action card update: %v", err) }
+		if err != nil {
+			log.Printf("Discord adventure action card update: %v", err)
+		}
 		return true
 	}
 	if strings.HasPrefix(data.CustomID, "fm-adventure-signup:") {
@@ -694,7 +701,9 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
 			Type: discordgo.InteractionResponseDeferredChannelMessageWithSource,
 			Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral},
-		}); err != nil { return true }
+		}); err != nil {
+			return true
+		}
 		var result myCharactersResult
 		if err := b.post(MyCharactersPath, b.identity(i, u), &result); err != nil {
 			b.edit(s, i, "Не удалось получить персонажей: "+err.Error(), nil)
@@ -702,11 +711,15 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 		}
 		options := make([]discordgo.SelectMenuOption, 0, 25)
 		for _, character := range result.Characters {
-			if character.Status != "active" { continue }
-			if len(options) == 25 { break }
+			if character.Status != "active" {
+				continue
+			}
+			if len(options) == 25 {
+				break
+			}
 			options = append(options, discordgo.SelectMenuOption{
-				Label: truncateLabel(character.Name),
-				Value: character.ID,
+				Label:       truncateLabel(character.Name),
+				Value:       character.ID,
 				Description: fmt.Sprintf("Уровень %d · %s", character.Level, character.Class),
 			})
 		}
@@ -721,7 +734,9 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 		}}}
 		content := "Выбери персонажа, которым хочешь записаться. Уровень будет зафиксирован на момент подачи заявки."
 		_, err := s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Content: &content, Components: &components})
-		if err != nil { log.Printf("Discord adventure character selector: %v", err) }
+		if err != nil {
+			log.Printf("Discord adventure character selector: %v", err)
+		}
 		return true
 	}
 	if strings.HasPrefix(data.CustomID, "fm-adventure-character:") {
@@ -735,13 +750,15 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 			b.reply(s, i, "Не удалось определить пользователя.", nil)
 			return true
 		}
-		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil { return true }
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+			return true
+		}
 		payload := map[string]any{
-			"guild_id": i.GuildID, "discord_user_id": u.ID, "discord_role_ids": interactionRoleIDs(i),
+			"guild_id": i.GuildID, "discord_user_id": u.ID, "discord_role_ids": b.identity(i, u).DiscordRoleIDs,
 			"action": "apply", "adventure_id": adventureID, "character_id": data.Values[0],
 		}
 		var result struct {
-			Status string `json:"status"`
+			Status   string `json:"status"`
 			SignupID string `json:"signup_id"`
 		}
 		if err := b.post(AdventureSignupPath, payload, &result); err != nil {

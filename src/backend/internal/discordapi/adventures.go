@@ -470,25 +470,24 @@ func nullableString(value *string) any {
 	return strings.TrimSpace(*value)
 }
 
-
 func (h *Handler) getAdventureDetails(w http.ResponseWriter, r *http.Request, adventureID string) {
 	if adventureID == "" {
 		writeError(w, http.StatusBadRequest, "adventure_id обязателен")
 		return
 	}
 	var result struct {
-		ID          string  `json:"id"`
-		Title       string  `json:"title"`
-		Description string  `json:"description"`
-		Hook        string  `json:"hook"`
-		MeetingPlace string `json:"meeting_place"`
-		Status      string  `json:"status"`
-		StartsAt    *string `json:"starts_at"`
-		DurationMin *int    `json:"duration_min"`
-		MinLevel    int     `json:"min_level"`
-		MaxLevel    int     `json:"max_level"`
-		Seats       int     `json:"seats"`
-		Occupied    int     `json:"occupied"`
+		ID           string  `json:"id"`
+		Title        string  `json:"title"`
+		Description  string  `json:"description"`
+		Hook         string  `json:"hook"`
+		MeetingPlace string  `json:"meeting_place"`
+		Status       string  `json:"status"`
+		StartsAt     *string `json:"starts_at"`
+		DurationMin  *int    `json:"duration_min"`
+		MinLevel     int     `json:"min_level"`
+		MaxLevel     int     `json:"max_level"`
+		Seats        int     `json:"seats"`
+		Occupied     int     `json:"occupied"`
 	}
 	var starts sql.NullString
 	var duration sql.NullInt64
@@ -525,7 +524,6 @@ GROUP BY a.id
 	writeJSON(w, http.StatusOK, result)
 }
 
-
 func adventureStatusName(status string) string {
 	names := map[string]string{
 		"draft": "черновик", "pending_approval": "ожидает одобрения",
@@ -541,13 +539,13 @@ func adventureStatusName(status string) string {
 
 func adventureAllowedActions(status string) string {
 	actions := map[string][]string{
-		"draft": {"отправить на одобрение", "редактировать черновик", "полностью отменить", "перенести расписание"},
-		"pending_approval": {"одобрить", "вернуть в черновик с причиной", "полностью отменить", "перенести расписание"},
-		"approved": {"опубликовать", "полностью отменить", "перенести расписание"},
-		"published": {"открыть регистрацию", "полностью отменить", "перенести расписание"},
-		"registration_open": {"закрыть регистрацию", "начать приключение", "полностью отменить", "перенести расписание"},
+		"draft":               {"отправить на одобрение", "редактировать черновик", "полностью отменить", "перенести расписание"},
+		"pending_approval":    {"одобрить", "вернуть в черновик с причиной", "полностью отменить", "перенести расписание"},
+		"approved":            {"опубликовать", "полностью отменить", "перенести расписание"},
+		"published":           {"открыть регистрацию", "полностью отменить", "перенести расписание"},
+		"registration_open":   {"закрыть регистрацию", "начать приключение", "полностью отменить", "перенести расписание"},
 		"registration_closed": {"снова открыть регистрацию", "начать приключение", "отменить готовность с причиной", "полностью отменить", "перенести расписание"},
-		"running": {"завершить", "полностью отменить"},
+		"running":             {"завершить", "полностью отменить"},
 	}
 	available := actions[status]
 	if len(available) == 0 {

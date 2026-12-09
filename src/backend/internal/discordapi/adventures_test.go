@@ -46,7 +46,6 @@ func TestAdventureScheduleRequiresPositiveDurationWhenProvided(t *testing.T) {
 
 func adventureIntPtr(value int) *int { return &value }
 
-
 func TestAdventureAllowedActionsExplainCurrentLifecycle(t *testing.T) {
 	tests := []struct {
 		status string
