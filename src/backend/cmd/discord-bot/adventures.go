@@ -726,7 +726,7 @@ func (b *bot) showAdventurePanel(s *discordgo.Session,i *discordgo.InteractionCr
 }
 
 func (b *bot) handleAdventurePanelComponent(s *discordgo.Session,i *discordgo.InteractionCreate,customID string) bool {
-	p:=strings.Split(customID,":"); if len(p)<4||p[0]!="fm-adventure-panel" { return false }
+	p:=strings.Split(customID,":"); if len(p)<3||p[0]!="fm-adventure-panel" { return false }
 	u:=interactionUser(i); if u==nil { b.reply(s,i,"Не удалось определить пользователя.",nil); return true }
 	id:=b.identity(i,u)
 	if err:=s.InteractionRespond(i.Interaction,&discordgo.InteractionResponse{Type:discordgo.InteractionResponseDeferredMessageUpdate}); err!=nil { return true }
