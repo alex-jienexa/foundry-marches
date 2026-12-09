@@ -1,4 +1,12 @@
-## Latest checkpoint — TASK-005 adventure Discord UX complete in code (2026-12-09)
+## Latest checkpoint — TASK-005 принят в DEV; следующий этап и расширение GM панели (2026-12-09)
+
+- Владелец подтвердил успешную ручную DEV-приёмку приключений: создание, lifecycle-переходы, /adventure-panel, Embed-анонс и запись через приватный выбор персонажа.
+- Последний проверенный кодовый checkpoint: 24fdfea6bd9a83eb462a06f9b80a8ea61702c702; Project checks run 48256594296 passed. Подтверждение относится к DEV, не к Production.
+- TASK-005 переведён в done. Дополнительные кнопки мастера для состава/очереди, ручного порядка и заявок выделены в TASK-025.
+- По PR #6: Stage 4 (регистрация/очередь) в основном реализован; Stage 5 API и Stage 6 Discord реализованы на базовом уровне. Остатки Stage 4/6 и полноценный UI Stage 7 остаются в плане.
+- Не путать нумерацию: Stage 4 PR #6 — очередь заявок; Stage 4 основной roadmap — награды и экономика (TASK-006).
+
+## Previous checkpoint — TASK-005 adventure Discord UX complete in code (2026-12-09)
 
 - Branch: `feat/v0.3`; latest feature commit: `24fdfea6bd9a83eb462a06f9b80a8ea61702c702`.
 - UX commit: `a33718cd39dc2d8dad4a05a23e40068940396d8f`; build/test correction: `b1838d12e3604e4fe9b181042250a91e9bf8c2df`; command test correction: `b0929917ad64457f467cc9654d178b5aabd54bd8`.
