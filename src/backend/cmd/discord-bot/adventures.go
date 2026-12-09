@@ -41,7 +41,10 @@ type adventureDetails struct {
 	Occupied        int     `json:"occupied"`
 	MyState         *string `json:"my_signup_state"`
 	MyQueuePosition *int    `json:"my_queue_position"`
-	OfferExpiresAt  *string `json:"offer_expires_at"`
+	OfferExpiresAt        *string `json:"offer_expires_at"`
+	AnnouncementGuildID   string  `json:"announcement_guild_id"`
+	AnnouncementChannelID string  `json:"announcement_channel_id"`
+	AnnouncementMessageID string  `json:"announcement_message_id"`
 }
 
 type adventureSignupListResponse struct {
@@ -73,8 +76,20 @@ type adventurePanelResponse struct {
 	MaxLevel int                        `json:"max_level"`
 	Seats    int                        `json:"seats"`
 	Occupied int                        `json:"occupied"`
-	Queued   int                        `json:"queued"`
-	Signups  []adventurePanelSignupItem `json:"signups"`
+	Queued                 int                        `json:"queued"`
+	AnnouncementGuildID    string                     `json:"announcement_guild_id"`
+	AnnouncementChannelID  string                     `json:"announcement_channel_id"`
+	AnnouncementMessageID  string                     `json:"announcement_message_id"`
+	Signups                []adventurePanelSignupItem `json:"signups"`
+	Events                 []adventurePanelEvent      `json:"events"`
+}
+
+type adventurePanelEvent struct {
+	Kind       string `json:"kind"`
+	FromStatus string `json:"from_status"`
+	ToStatus   string `json:"to_status"`
+	Reason     string `json:"reason"`
+	CreatedAt  string `json:"created_at"`
 }
 
 type adventureNotificationBatch struct {
@@ -82,13 +97,29 @@ type adventureNotificationBatch struct {
 }
 
 type adventureDiscordNotification struct {
-	EventID        int64  `json:"event_id"`
-	LeaseToken     string `json:"lease_token"`
-	DiscordUserID  string `json:"discord_user_id"`
-	AdventureTitle string `json:"adventure_title"`
-	SignupID       string `json:"signup_id"`
-	CharacterName  string `json:"character_name"`
-	OfferExpiresAt string `json:"offer_expires_at"`
+	EventID               int64   `json:"event_id"`
+	LeaseToken            string  `json:"lease_token"`
+	EventKind             string  `json:"event_kind"`
+	DiscordUserID         *string `json:"discord_user_id"`
+	AdventureID           string  `json:"adventure_id"`
+	AdventureTitle        string  `json:"adventure_title"`
+	Description           string  `json:"description"`
+	Hook                  string  `json:"hook"`
+	MeetingPlace          string  `json:"meeting_place"`
+	AdventureStatus       string  `json:"adventure_status"`
+	StartsAt              *string `json:"starts_at"`
+	DurationMin           *int    `json:"duration_min"`
+	MinLevel              int     `json:"min_level"`
+	MaxLevel              int     `json:"max_level"`
+	Seats                 int     `json:"seats"`
+	Occupied              int     `json:"occupied"`
+	SignupID              *string `json:"signup_id"`
+	CharacterName         *string `json:"character_name"`
+	OfferExpiresAt        *string `json:"offer_expires_at"`
+	NotificationReason    *string `json:"notification_reason"`
+	AnnouncementGuildID   *string `json:"announcement_guild_id"`
+	AnnouncementChannelID *string `json:"announcement_channel_id"`
+	AnnouncementMessageID *string `json:"announcement_message_id"`
 }
 
 func adventureCommands() []*discordgo.ApplicationCommand {
@@ -172,7 +203,7 @@ func (b *bot) handleAdventureCommand(s *discordgo.Session, i *discordgo.Interact
 		var result adventureListResponse
 		payload := struct {
 			identity
-			Action      string `json:"action"`
+			Action string `json:"action"`
 		}{id, "list"}
 		if err := b.post(AdventureSignupPath, payload, &result); err != nil {
 			b.edit(s, i, "Не удалось получить приключения: "+err.Error(), nil)
@@ -208,7 +239,7 @@ func (b *bot) handleAdventureCommand(s *discordgo.Session, i *discordgo.Interact
 		var detail adventureDetails
 		payload := struct {
 			identity
-			Action string `json:"action"`
+			Action      string `json:"action"`
 			AdventureID string `json:"adventure_id"`
 		}{id, "details", o["adventure_id"]}
 		if err := b.post(AdventureSignupPath, payload, &detail); err != nil {
@@ -406,19 +437,7 @@ func (b *bot) handleAdventureCommand(s *discordgo.Session, i *discordgo.Interact
 			b.edit(s, i, "Не удалось подготовить анонс: "+err.Error(), nil)
 			return
 		}
-		if detail.Status != "registration_open" {
-			b.edit(s, i, "Анонс с кнопкой записи можно публиковать только при открытой регистрации. Сейчас: **"+adventureStatusLabel(detail.Status)+"**.", nil)
-			return
-		}
-		_, err = s.ChannelMessageSendComplex(i.ChannelID, &discordgo.MessageSend{
-			Embeds:     []*discordgo.MessageEmbed{adventureAnnouncementEmbed(detail)},
-			Components: adventureAnnouncementComponents(detail.ID),
-		})
-		if err != nil {
-			b.edit(s, i, "Не удалось отправить анонс в этот канал. Проверь права бота «Отправлять сообщения» и «Встраивать ссылки».", nil)
-			return
-		}
-		b.edit(s, i, "📣 **Анонс опубликован в этом канале.** Игроки могут нажать «Записаться» и выбрать персонажа.", nil)
+		b.publishAdventureAnnouncement(s, i, id, detail)
 	case "adventure-reserve":
 		payload := struct {
 			identity
@@ -469,42 +488,164 @@ func (b *bot) runAdventureNotificationWorker(ctx context.Context, s *discordgo.S
 
 func (b *bot) deliverAdventureNotifications(ctx context.Context, s *discordgo.Session) {
 	var batch adventureNotificationBatch
-	if err := b.post(AdventureOutboxClaimPath, struct {
-		Limit int `json:"limit"`
-	}{25}, &batch); err != nil {
+	if err := b.post(AdventureOutboxClaimPath, struct { Limit int `json:"limit"` }{25}, &batch); err != nil {
 		b.reportAdminError("claim adventure Discord notifications", err)
 		return
 	}
 	for _, notification := range batch.Notifications {
-		if ctx.Err() != nil {
-			return
-		}
-		channel, err := s.UserChannelCreate(notification.DiscordUserID)
-		if err == nil {
-			embed := &discordgo.MessageEmbed{
-				Title: "Тебе предложено место в приключении",
-				Description: fmt.Sprintf("**%s**\nПерсонаж: **%s**\nПредложение действительно до: **%s**\n\nЧтобы принять или отклонить место, выполни на сервере команду /adventure-offer с ID заявки ниже.",
-					truncateLabel(notification.AdventureTitle), truncateLabel(notification.CharacterName), notification.OfferExpiresAt),
-				Color:  0x57F287,
-				Fields: []*discordgo.MessageEmbedField{{Name: "ID заявки", Value: notification.SignupID, Inline: false}},
-				Footer: &discordgo.MessageEmbedFooter{Text: "FoundryMarches · Личное уведомление"},
-			}
-			_, err = s.ChannelMessageSendEmbed(channel.ID, embed)
+		if ctx.Err() != nil { return }
+		var deliveryErr error
+		if notification.EventKind == "adventure.announcement.updated" {
+			deliveryErr = b.updateAdventureAnnouncement(s, notification)
+		} else {
+			deliveryErr = b.sendAdventureNotificationDM(s, notification)
 		}
 		ack := struct {
-			EventID    int64  `json:"event_id"`
+			EventID int64 `json:"event_id"`
 			LeaseToken string `json:"lease_token"`
-			Delivered  bool   `json:"delivered"`
-			Error      string `json:"error,omitempty"`
-		}{EventID: notification.EventID, LeaseToken: notification.LeaseToken, Delivered: err == nil}
-		if err != nil {
-			ack.Error = err.Error()
-			b.reportAdminError("send adventure offer DM", err)
+			Delivered bool `json:"delivered"`
+			Error string `json:"error,omitempty"`
+		}{EventID: notification.EventID, LeaseToken: notification.LeaseToken, Delivered: deliveryErr == nil}
+		if deliveryErr != nil {
+			ack.Error = deliveryErr.Error()
+			b.reportAdminError("deliver adventure Discord notification", deliveryErr)
 		}
-		if ackErr := b.post(AdventureOutboxAckPath, ack, nil); ackErr != nil {
-			log.Printf("adventure notification acknowledgement failed event=%d: %v", notification.EventID, ackErr)
+		if err := b.post(AdventureOutboxAckPath, ack, nil); err != nil {
+			log.Printf("adventure notification acknowledgement failed event=%d: %v", notification.EventID, err)
 		}
 	}
+}
+
+func (b *bot) updateAdventureAnnouncement(s *discordgo.Session, n adventureDiscordNotification) error {
+	if n.AnnouncementChannelID == nil || n.AnnouncementMessageID == nil ||
+		*n.AnnouncementChannelID == "" || *n.AnnouncementMessageID == "" {
+		return fmt.Errorf("announcement event %d has no registered Discord message", n.EventID)
+	}
+	detail := adventureDetails{
+		ID: n.AdventureID, Title: n.AdventureTitle, Description: n.Description, Hook: n.Hook,
+		MeetingPlace: n.MeetingPlace, Status: n.AdventureStatus, StartsAt: n.StartsAt,
+		DurationMin: n.DurationMin, MinLevel: n.MinLevel, MaxLevel: n.MaxLevel,
+		Seats: n.Seats, Occupied: n.Occupied,
+	}
+	embeds := []*discordgo.MessageEmbed{adventureAnnouncementEmbed(detail)}
+	components := []discordgo.MessageComponent{}
+	if detail.Status == "registration_open" { components = adventureAnnouncementComponents(detail.ID) }
+	_, err := s.ChannelMessageEditComplex(&discordgo.MessageEdit{
+		ID: *n.AnnouncementMessageID, Channel: *n.AnnouncementChannelID,
+		Embeds: &embeds, Components: &components,
+	})
+	return err
+}
+
+func (b *bot) sendAdventureNotificationDM(s *discordgo.Session, n adventureDiscordNotification) error {
+	if n.DiscordUserID == nil || strings.TrimSpace(*n.DiscordUserID) == "" {
+		return fmt.Errorf("event %d (%s) has no registered Discord recipient", n.EventID, n.EventKind)
+	}
+	channel, err := s.UserChannelCreate(*n.DiscordUserID)
+	if err != nil { return err }
+	marker := fmt.Sprintf("FoundryMarches · событие #%d", n.EventID)
+	messages, err := s.ChannelMessages(channel.ID, 100, "", "", "")
+	if err != nil { return fmt.Errorf("check duplicate notification %d: %w", n.EventID, err) }
+	for _, message := range messages {
+		if message.Author == nil || s.State.User == nil || message.Author.ID != s.State.User.ID { continue }
+		for _, embed := range message.Embeds {
+			if embed.Footer != nil && embed.Footer.Text == marker { return nil }
+		}
+	}
+	embed := adventureNotificationEmbed(n)
+	embed.Footer = &discordgo.MessageEmbedFooter{Text: marker}
+	_, err = s.ChannelMessageSendEmbed(channel.ID, embed)
+	return err
+}
+
+func adventureNotificationEmbed(n adventureDiscordNotification) *discordgo.MessageEmbed {
+	title := "Обновление приключения"
+	description := "**" + truncateLabel(n.AdventureTitle) + "**"
+	if n.CharacterName != nil && *n.CharacterName != "" { description += "\nПерсонаж: **" + truncateLabel(*n.CharacterName) + "**" }
+	if n.SignupID != nil && *n.SignupID != "" { description += "\nID заявки: `" + *n.SignupID + "`" }
+	color := 0x5865F2
+	switch n.EventKind {
+	case "adventure.signup.offered":
+		title, color = "Тебе предложено место в приключении", 0x57F287
+		if n.OfferExpiresAt != nil { description += "\nПредложение действительно до: **" + *n.OfferExpiresAt + "**" }
+		description += "\nЧтобы принять или отклонить место, используй на сервере /adventure-offer."
+	case "adventure.signup.expired":
+		title, color = "Предложение места истекло", 0xED4245
+		description += "\nВремя на ответ закончилось; очередь продвинута автоматически."
+	case "adventure.signup.created", "adventure.signup.requeued":
+		title = "Новая заявка на приключение"
+		description += "\nИгрок добавлен в очередь; панель мастера обновлена."
+	case "adventure.signup.withdrawn":
+		title = "Игрок отозвал заявку"
+	case "adventure.signup.accepted":
+		title, color = "Игрок принял предложение", 0x57F287
+	case "adventure.signup.declined":
+		title = "Игрок отклонил предложение"
+	case "adventure.signup.removed":
+		title, color = "Мастер снял заявку", 0xED4245
+	case "adventure.signup.cancelled":
+		title = "Заявка отозвана"
+	case "adventure.lifecycle.notification":
+		eventType, reason, _ := strings.Cut(valueOrEmpty(n.NotificationReason), "\n")
+		switch eventType {
+		case "schedule_changed": title = "Изменилось расписание приключения"
+		case "completed": title, color = "Приключение завершено", 0x57F287
+		case "cancelled": title, color = "Приключение отменено", 0xED4245
+		}
+		if reason != "" { description += "\nПричина: " + truncateMessage(reason) }
+		description += "\nНачало: " + adventureScheduleLabel(n.StartsAt, n.DurationMin)
+	default:
+		description += "\n" + adventureStatusLabel(n.AdventureStatus)
+	}
+	return &discordgo.MessageEmbed{
+		Title: title, Description: truncateMessage(description), Color: color,
+		Fields: []*discordgo.MessageEmbedField{
+			{Name: "Уровни", Value: fmt.Sprintf("%d–%d", n.MinLevel, n.MaxLevel), Inline: true},
+			{Name: "Места", Value: fmt.Sprintf("%d/%d", n.Occupied, n.Seats), Inline: true},
+		},
+	}
+}
+
+func valueOrEmpty(value *string) string {
+	if value == nil { return "" }
+	return *value
+}
+
+func (b *bot) publishAdventureAnnouncement(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, detail adventureDetails) {
+	if detail.Status != "registration_open" {
+		b.edit(s, i, "Анонс с кнопкой записи можно публиковать только при открытой регистрации. Сейчас: **"+adventureStatusLabel(detail.Status)+"**.", nil)
+		return
+	}
+	embeds := []*discordgo.MessageEmbed{adventureAnnouncementEmbed(detail)}
+	components := adventureAnnouncementComponents(detail.ID)
+	if detail.AnnouncementGuildID == id.GuildID && detail.AnnouncementChannelID != "" && detail.AnnouncementMessageID != "" {
+		_, err := s.ChannelMessageEditComplex(&discordgo.MessageEdit{
+			ID: detail.AnnouncementMessageID, Channel: detail.AnnouncementChannelID,
+			Embeds: &embeds, Components: &components,
+		})
+		if err == nil {
+			b.edit(s, i, "📣 **Анонс обновлён** в <#"+detail.AnnouncementChannelID+">. Новая публикация не создавалась.", nil)
+			return
+		}
+		log.Printf("existing adventure announcement update failed adventure=%s: %v; creating replacement", detail.ID, err)
+	}
+	message, err := s.ChannelMessageSendComplex(i.ChannelID, &discordgo.MessageSend{Embeds: embeds, Components: components})
+	if err != nil {
+		b.edit(s, i, "Не удалось отправить анонс. Проверь права бота в канале.", nil)
+		return
+	}
+	payload := map[string]any{
+		"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID,
+		"discord_role_ids": id.DiscordRoleIDs, "action": "register",
+		"adventure_id": detail.ID, "announcement_channel_id": i.ChannelID,
+		"announcement_message_id": message.ID,
+	}
+	if err := b.post(AdventureAnnouncementPath, payload, nil); err != nil {
+		_ = s.ChannelMessageDelete(i.ChannelID, message.ID)
+		b.edit(s, i, "Анонс отправлен, но API не смог зарегистрировать его для обновлений: "+err.Error(), nil)
+		return
+	}
+	b.edit(s, i, "📣 **Анонс опубликован и зарегистрирован.** Изменения состава и расписания будут обновлять эту карточку.", nil)
 }
 
 func (b *bot) fetchAdventureDetails(id identity, adventureID string) (adventureDetails, error) {
@@ -626,39 +767,29 @@ func adventureScheduleLabel(startsAt *string, duration *int) string {
 }
 
 func adventureManageComponents(adventureID, status string) []discordgo.MessageComponent {
-	actions := map[string][]struct {
-		action, label string
-		style         discordgo.ButtonStyle
-	}{
-		"draft":               {{"submit", "Отправить на одобрение", discordgo.PrimaryButton}},
-		"pending_approval":    {{"approve", "Одобрить", discordgo.SuccessButton}},
-		"approved":            {{"publish", "Опубликовать", discordgo.SuccessButton}},
-		"published":           {{"open_registration", "Открыть регистрацию", discordgo.SuccessButton}},
-		"registration_open":   {{"close_registration", "Закрыть регистрацию", discordgo.SecondaryButton}, {"start", "Начать", discordgo.SuccessButton}},
-		"registration_closed": {{"open_registration", "Открыть регистрацию", discordgo.SuccessButton}, {"start", "Начать", discordgo.SuccessButton}},
-		"running":             {{"complete", "Завершить", discordgo.SuccessButton}},
+	actions := map[string][]struct { action, label string; style discordgo.ButtonStyle }{
+		"draft": {{"submit","Отправить на одобрение",discordgo.PrimaryButton},{"cancel","Отменить",discordgo.DangerButton}},
+		"pending_approval": {{"approve","Одобрить",discordgo.SuccessButton},{"return","Вернуть на доработку",discordgo.SecondaryButton},{"cancel","Отменить",discordgo.DangerButton}},
+		"approved": {{"publish","Опубликовать",discordgo.SuccessButton},{"cancel","Отменить",discordgo.DangerButton}},
+		"published": {{"open_registration","Открыть регистрацию",discordgo.SuccessButton},{"cancel","Отменить",discordgo.DangerButton}},
+		"registration_open": {{"close_registration","Закрыть регистрацию",discordgo.SecondaryButton},{"start","Начать",discordgo.SuccessButton},{"cancel","Отменить",discordgo.DangerButton}},
+		"registration_closed": {{"open_registration","Открыть регистрацию",discordgo.SuccessButton},{"start","Начать",discordgo.SuccessButton},{"cancel_readiness","Отменить готовность",discordgo.SecondaryButton},{"cancel","Отменить",discordgo.DangerButton}},
+		"running": {{"complete","Завершить",discordgo.SuccessButton},{"cancel","Отменить",discordgo.DangerButton}},
 	}
 	buttons := make([]discordgo.MessageComponent, 0, len(actions[status])+1)
 	for _, action := range actions[status] {
-		buttons = append(buttons, discordgo.Button{
-			Label: action.label, Style: action.style,
-			CustomID: "fm-adventure-action:" + adventureID + ":" + action.action,
-		})
+		buttons = append(buttons, discordgo.Button{Label: action.label, Style: action.style, CustomID: "fm-adventure-action:"+adventureID+":"+action.action})
 	}
 	if status == "registration_open" {
-		buttons = append(buttons, discordgo.Button{
-			Label: "Опубликовать анонс", Style: discordgo.PrimaryButton,
-			CustomID: "fm-adventure-announce:" + adventureID,
-		})
+		buttons = append(buttons, discordgo.Button{Label:"Опубликовать / обновить анонс",Style:discordgo.PrimaryButton,CustomID:"fm-adventure-announce:"+adventureID})
 	}
 	rows := []discordgo.MessageComponent{}
-	if len(buttons) > 0 {
-		rows = append(rows, discordgo.ActionsRow{Components: buttons})
+	for start:=0; start<len(buttons); start+=5 {
+		end:=min(start+5,len(buttons))
+		rows=append(rows,discordgo.ActionsRow{Components:buttons[start:end]})
 	}
-	rows = append(rows, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
-		discordgo.Button{Label: "Состав и очередь", Style: discordgo.SecondaryButton,
-			CustomID: "fm-adventure-panel:view:" + adventureID,
-			Emoji:    &discordgo.ComponentEmoji{Name: "👥"}},
+	rows=append(rows,discordgo.ActionsRow{Components:[]discordgo.MessageComponent{
+		discordgo.Button{Label:"Состав и очередь",Style:discordgo.SecondaryButton,CustomID:"fm-adventure-panel:view:"+adventureID,Emoji:&discordgo.ComponentEmoji{Name:"👥"}},
 	}})
 	return rows
 }
@@ -742,6 +873,20 @@ func adventurePanelEmbed(panel adventurePanelResponse) *discordgo.MessageEmbed {
 		}
 		sections[signup.State] = append(sections[signup.State], line)
 	}
+	if panel.AnnouncementGuildID != "" && panel.AnnouncementChannelID != "" && panel.AnnouncementMessageID != "" {
+		url := fmt.Sprintf("https://discord.com/channels/%s/%s/%s", panel.AnnouncementGuildID, panel.AnnouncementChannelID, panel.AnnouncementMessageID)
+		embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{Name: "Публичный анонс", Value: "[Открыть карточку](" + url + ")", Inline: false})
+	}
+	if len(panel.Events) > 0 {
+		lines := make([]string, 0, len(panel.Events))
+		for _, event := range panel.Events {
+			label := event.Kind
+			if event.FromStatus != "" || event.ToStatus != "" { label += ": " + adventureStatusLabel(event.FromStatus) + " → " + adventureStatusLabel(event.ToStatus) }
+			if event.Reason != "" { label += " · " + truncateLabel(event.Reason) }
+			lines = append(lines, "• "+label+" · "+event.CreatedAt)
+		}
+		embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{Name: "Последние события", Value: truncateMessage(strings.Join(lines, "\n")), Inline: false})
+	}
 	for _, section := range []struct {
 		key   string
 		title string
@@ -778,6 +923,9 @@ func adventurePanelComponents(panel adventurePanelResponse) []discordgo.MessageC
 				Disabled: panel.Seats >= 100,
 			},
 		)
+	}
+	if panel.Status == "registration_open" {
+		controls = append(controls, discordgo.Button{Label: "Анонс", Style: discordgo.PrimaryButton, CustomID: "fm-adventure-announce:" + panel.ID})
 	}
 	controls = append(controls,
 		discordgo.Button{
@@ -1008,13 +1156,13 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 			b.edit(s, i, "Анонс недоступен: проверь права мастера и убедись, что регистрация открыта.", nil)
 			return true
 		}
-		_, err = s.ChannelMessageSendComplex(i.ChannelID, &discordgo.MessageSend{
-			Embeds:     []*discordgo.MessageEmbed{adventureAnnouncementEmbed(detail)},
-			Components: adventureAnnouncementComponents(detail.ID),
-		})
+		detail, err := b.fetchAdventureDetails(b.identity(i, u), adventureID)
 		if err != nil {
-			b.edit(s, i, "Не удалось опубликовать анонс. Проверь права бота в канале.", nil)
+			b.edit(s, i, "Не удалось подготовить анонс: "+err.Error(), nil)
 			return true
+		}
+		b.publishAdventureAnnouncement(s, i, b.identity(i, u), detail)
+		return true
 		}
 		b.edit(s, i, "📣 **Анонс опубликован в этом канале.**", []discordgo.MessageComponent{})
 		return true
@@ -1036,6 +1184,7 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 		payload := map[string]any{
 			"guild_id": i.GuildID, "discord_user_id": u.ID, "discord_role_ids": b.identity(i, u).DiscordRoleIDs,
 			"action": parts[2], "adventure_id": parts[1],
+			"reason": "Действие мастера выполнено из панели приключения",
 		}
 		var result struct {
 			Status string `json:"status"`

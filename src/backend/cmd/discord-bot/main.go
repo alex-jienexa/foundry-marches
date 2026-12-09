@@ -62,6 +62,7 @@ const (
 	AdventurePanelPath       = "/api/internal/discord/adventure/panel"
 	AdventureOutboxClaimPath = "/api/internal/discord/adventure/outbox/claim"
 	AdventureOutboxAckPath   = "/api/internal/discord/adventure/outbox/ack"
+	AdventureAnnouncementPath = "/api/internal/discord/adventure/announcement"
 )
 
 type bot struct {
