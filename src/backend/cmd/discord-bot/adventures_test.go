@@ -133,7 +133,6 @@ func TestCommandOptionsReadBooleanValue(t *testing.T) {
 	}
 }
 
-
 func TestAdventurePanelControlsExposeQueueAndCapacity(t *testing.T) {
 	position := 2
 	panel := adventurePanelResponse{

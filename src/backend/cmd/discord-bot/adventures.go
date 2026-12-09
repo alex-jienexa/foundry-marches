@@ -64,15 +64,15 @@ type adventurePanelSignupItem struct {
 	GMReserved bool `json:"is_gm_reserved"`
 }
 type adventurePanelResponse struct {
-	ID string `json:"id"`
-	Title string `json:"title"`
-	Status string `json:"status"`
-	MinLevel int `json:"min_level"`
-	MaxLevel int `json:"max_level"`
-	Seats int `json:"seats"`
-	Occupied int `json:"occupied"`
-	Queued int `json:"queued"`
-	Signups []adventurePanelSignupItem `json:"signups"`
+	ID       string                     `json:"id"`
+	Title    string                     `json:"title"`
+	Status   string                     `json:"status"`
+	MinLevel int                        `json:"min_level"`
+	MaxLevel int                        `json:"max_level"`
+	Seats    int                        `json:"seats"`
+	Occupied int                        `json:"occupied"`
+	Queued   int                        `json:"queued"`
+	Signups  []adventurePanelSignupItem `json:"signups"`
 }
 
 type adventureNotificationBatch struct {
@@ -660,15 +660,14 @@ func adventureAnnouncementComponents(adventureID string) []discordgo.MessageComp
 	}}}
 }
 
-
 func (b *bot) fetchAdventurePanel(id identity, adventureID string) (adventurePanelResponse, error) {
 	var result adventurePanelResponse
 	payload := map[string]any{
-		"guild_id": id.GuildID,
-		"discord_user_id": id.DiscordUserID,
+		"guild_id":         id.GuildID,
+		"discord_user_id":  id.DiscordUserID,
 		"discord_role_ids": id.DiscordRoleIDs,
-		"action": "view",
-		"adventure_id": adventureID,
+		"action":           "view",
+		"adventure_id":     adventureID,
 	}
 	if err := b.post(AdventurePanelPath, payload, &result); err != nil {
 		return result, err
@@ -681,14 +680,14 @@ func adventurePanelEmbed(panel adventurePanelResponse) *discordgo.MessageEmbed {
 		Title: truncateLabel(panel.Title) + " — состав и очередь",
 		Description: fmt.Sprintf("**%s** · Уровни %d–%d\nЗанято мест: **%d/%d** · Очередь: **%d**",
 			adventureStatusLabel(panel.Status), panel.MinLevel, panel.MaxLevel, panel.Occupied, panel.Seats, panel.Queued),
-		Color: adventureStatusColor(panel.Status),
+		Color:  adventureStatusColor(panel.Status),
 		Footer: &discordgo.MessageEmbedFooter{Text: "Сведения доступны только мастерам"},
 	}
 	sections := map[string][]string{
-		"confirmed": {},
+		"confirmed":            {},
 		"pending_confirmation": {},
-		"offered": {},
-		"queued": {},
+		"offered":              {},
+		"queued":               {},
 	}
 	for _, signup := range panel.Signups {
 		line := fmt.Sprintf("**%s** · ур. %d · %s",
@@ -721,7 +720,7 @@ func adventurePanelEmbed(panel adventurePanelResponse) *discordgo.MessageEmbed {
 			value = strings.Join(sections[section.key], "\n")
 		}
 		embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{
-			Name: section.title,
+			Name:  section.title,
 			Value: truncateMessage(value),
 		})
 	}
@@ -769,8 +768,8 @@ func adventurePanelComponents(panel adventurePanelResponse) []discordgo.MessageC
 			description = fmt.Sprintf("Очередь: %d", *signup.QueuePosition)
 		}
 		options = append(options, discordgo.SelectMenuOption{
-			Label: truncateLabel(signup.CharacterName),
-			Value: signup.SignupID,
+			Label:       truncateLabel(signup.CharacterName),
+			Value:       signup.SignupID,
 			Description: truncateLabel(description),
 		})
 	}
@@ -778,12 +777,12 @@ func adventurePanelComponents(panel adventurePanelResponse) []discordgo.MessageC
 		one := 1
 		rows = append(rows, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
 			discordgo.SelectMenu{
-				MenuType: discordgo.StringSelectMenu,
-				CustomID: "fm-adventure-panel:select:" + panel.ID,
+				MenuType:    discordgo.StringSelectMenu,
+				CustomID:    "fm-adventure-panel:select:" + panel.ID,
 				Placeholder: "Выбери заявку для управления",
-				MinValues: &one,
-				MaxValues: one,
-				Options: options,
+				MinValues:   &one,
+				MaxValues:   one,
+				Options:     options,
 			},
 		}})
 	}
@@ -952,7 +951,6 @@ func (b *bot) handleAdventurePanelComponent(s *discordgo.Session, i *discordgo.I
 	}
 	return true
 }
-
 
 func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
 	data := i.MessageComponentData()
