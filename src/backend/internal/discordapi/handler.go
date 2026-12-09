@@ -159,6 +159,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.editCalendarMetadata(w, r)
 	case AdventureManagePath:
 		h.manageAdventure(w, r)
+	case AdventurePanelPath:
+		h.adventurePanel(w, r)
 	case AdventureReservePath:
 		h.reserveAdventureCharacter(w, r)
 	case AdventureSignupPath:
