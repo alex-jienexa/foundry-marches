@@ -1024,6 +1024,9 @@ func (b *bot) startMyCharacterLookup(s *discordgo.Session, i *discordgo.Interact
 }
 
 func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	if b.handleAdventureComponent(s, i) {
+		return
+	}
 	data := i.MessageComponentData()
 	if strings.HasPrefix(data.CustomID, "fm-link:") || strings.HasPrefix(data.CustomID, "fm-unlink-confirm:") || strings.HasPrefix(data.CustomID, "fm-connect-undo:") || strings.HasPrefix(data.CustomID, "fm-character-review:") {
 		b.handleButton(s, i)
@@ -2963,7 +2966,7 @@ func commandOptions(options []*discordgo.ApplicationCommandInteractionDataOption
 			if ok {
 				out[o.Name] = value
 			}
-		case discordgo.ApplicationCommandOptionInteger:
+		case discordgo.ApplicationCommandOptionInteger, discordgo.ApplicationCommandOptionBoolean:
 			out[o.Name] = fmt.Sprint(o.Value)
 		}
 	}

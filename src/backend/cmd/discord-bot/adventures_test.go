@@ -1,0 +1,135 @@
+package main
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/bwmarrin/discordgo"
+)
+
+func TestAdventureNextStepExplainsLifecycle(t *testing.T) {
+	tests := []struct {
+		status string
+		want   string
+	}{
+		{"draft", "отправить на одобрение"},
+		{"pending_approval", "Одобрить"},
+		{"approved", "Опубликовать"},
+		{"published", "Открыть регистрацию"},
+		{"registration_open", "закрыть регистрацию"},
+		{"registration_closed", "отменить готовность"},
+		{"running", "Завершить"},
+		{"completed", "конечным"},
+		{"cancelled", "отменено"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.status, func(t *testing.T) {
+			next, explanation := adventureNextStep(tt.status)
+			if next == "" || !strings.Contains(strings.ToLower(next+" "+explanation), strings.ToLower(tt.want)) {
+				t.Fatalf("adventureNextStep(%q) = %q / %q, want %q", tt.status, next, explanation, tt.want)
+			}
+		})
+	}
+}
+
+func TestAdventureManagementButtonsFollowLifecycle(t *testing.T) {
+	tests := []struct {
+		status string
+		actions []string
+	}{
+		{"draft", []string{"submit"}},
+		{"pending_approval", []string{"approve"}},
+		{"approved", []string{"publish"}},
+		{"published", []string{"open_registration"}},
+		{"registration_open", []string{"close_registration", "start", "announce"}},
+		{"registration_closed", []string{"open_registration", "start"}},
+		{"running", []string{"complete"}},
+		{"completed", nil},
+		{"cancelled", nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.status, func(t *testing.T) {
+			components := adventureManageComponents("adventure-id", tt.status)
+			var got []string
+			for _, component := range components {
+				row := component.(discordgo.ActionsRow)
+				for _, item := range row.Components {
+					button := item.(discordgo.Button)
+					switch {
+					case strings.HasSuffix(button.CustomID, ":submit"):
+						got = append(got, "submit")
+					case strings.HasSuffix(button.CustomID, ":approve"):
+						got = append(got, "approve")
+					case strings.HasSuffix(button.CustomID, ":publish"):
+						got = append(got, "publish")
+					case strings.HasSuffix(button.CustomID, ":open_registration"):
+						got = append(got, "open_registration")
+					case strings.HasSuffix(button.CustomID, ":close_registration"):
+						got = append(got, "close_registration")
+					case strings.HasSuffix(button.CustomID, ":start"):
+						got = append(got, "start")
+					case strings.HasSuffix(button.CustomID, ":complete"):
+						got = append(got, "complete")
+					case strings.HasPrefix(button.CustomID, "fm-adventure-announce:"):
+						got = append(got, "announce")
+					}
+				}
+			}
+			if strings.Join(got, ",") != strings.Join(tt.actions, ",") {
+				t.Fatalf("buttons = %v, want %v", got, tt.actions)
+			}
+		})
+	}
+}
+
+func TestAdventureAnnouncementRequiresOpenRegistrationAndHasSignupButton(t *testing.T) {
+	detail := adventureDetails{
+		ID: "adventure-id", Title: "Проверка", Description: "Описание приключения",
+		Status: "registration_open", MinLevel: 1, MaxLevel: 2, Seats: 2, Occupied: 1,
+	}
+	embed := adventureAnnouncementEmbed(detail)
+	if embed.Title != "Проверка" || !strings.Contains(embed.Description, "Описание приключения") {
+		t.Fatalf("unexpected announcement embed: %+v", embed)
+	}
+	if len(embed.Fields) < 3 || !strings.Contains(embed.Fields[1].Value, "1") {
+		t.Fatalf("announcement does not show available seats: %+v", embed.Fields)
+	}
+	components := adventureAnnouncementComponents(detail.ID)
+	if len(components) != 1 {
+		t.Fatalf("announcement components = %d, want one row", len(components))
+	}
+	row := components[0].(discordgo.ActionsRow)
+	button := row.Components[0].(discordgo.Button)
+	if button.Label != "Записаться" || button.CustomID != "fm-adventure-signup:adventure-id" {
+		t.Fatalf("signup button = %+v", button)
+	}
+}
+
+func TestAdventureScheduleLabelKeepsUnknownDateExplicit(t *testing.T) {
+	if got := adventureScheduleLabel(nil, nil); got != "На неопределённый срок" {
+		t.Fatalf("unknown schedule label = %q", got)
+	}
+}
+
+
+func TestAdventureCommandsExposeManagementAndPlayerAnnouncementFlow(t *testing.T) {
+	commands := adventureCommands()
+	names := make(map[string]bool, len(commands))
+	for _, command := range commands {
+		names[command.Name] = true
+	}
+	for _, name := range []string{"adventure-create", "adventure-manage", "adventure-edit", "adventure-announce", "adventure-reserve", "adventure-apply"} {
+		if !names[name] {
+			t.Errorf("adventure command %q is not registered", name)
+		}
+	}
+}
+
+func TestCommandOptionsReadBooleanValue(t *testing.T) {
+	options := []*discordgo.ApplicationCommandInteractionDataOption{
+		{Name: "clear_schedule", Type: discordgo.ApplicationCommandOptionBoolean, Value: true},
+	}
+	if got := commandOptions(options)["clear_schedule"]; got != "true" {
+		t.Fatalf("clear_schedule option = %q, want true", got)
+	}
+}

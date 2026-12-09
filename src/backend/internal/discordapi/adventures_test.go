@@ -45,3 +45,37 @@ func TestAdventureScheduleRequiresPositiveDurationWhenProvided(t *testing.T) {
 }
 
 func adventureIntPtr(value int) *int { return &value }
+
+
+func TestAdventureAllowedActionsExplainCurrentLifecycle(t *testing.T) {
+	tests := []struct {
+		status string
+		want   []string
+	}{
+		{"draft", []string{"отправить на одобрение", "редактировать черновик"}},
+		{"pending_approval", []string{"одобрить", "вернуть в черновик с причиной"}},
+		{"approved", []string{"опубликовать"}},
+		{"published", []string{"открыть регистрацию"}},
+		{"registration_open", []string{"закрыть регистрацию", "начать приключение"}},
+		{"registration_closed", []string{"снова открыть регистрацию", "отменить готовность с причиной"}},
+		{"running", []string{"завершить"}},
+		{"completed", []string{"дальнейшие переходы отсутствуют"}},
+		{"cancelled", []string{"дальнейшие переходы отсутствуют"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.status, func(t *testing.T) {
+			got := adventureAllowedActions(tt.status)
+			for _, want := range tt.want {
+				if !strings.Contains(got, want) {
+					t.Errorf("adventureAllowedActions(%q) = %q, want it to contain %q", tt.status, got, want)
+				}
+			}
+		})
+	}
+}
+
+func TestAdventureStatusNameIsLocalized(t *testing.T) {
+	if got := adventureStatusName("registration_open"); got != "регистрация открыта" {
+		t.Fatalf("status label = %q", got)
+	}
+}

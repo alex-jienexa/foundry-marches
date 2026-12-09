@@ -23,7 +23,7 @@ Runtime-пользователь foundry_api не имеет UPDATE privilege н
 - registration_open или registration_closed → running → completed;
 - отмена в cancelled из поддерживаемых незавершённых состояний.
 
-Прямой draft → approved и восстановление cancelled → draft запрещены.
+Прямой draft → approved и восстановление cancelled → draft запрещены.\n\nПолная таблица переходов: draft → pending_approval → approved → published → registration_open; registration_open ↔ registration_closed; registration_open/registration_closed → running → completed. Из незавершённых состояний разрешена отмена в cancelled. Из pending_approval мастер может вернуть приключение в draft с причиной. Отмена готовности разрешена только из registration_closed и возвращает в registration_open, очищая расписание. Перенос разрешён до running/completed/cancelled, но не меняет статус. Редактирование полей разрешено только в draft.
 
 ## Предварительное резервирование мастером
 
@@ -76,4 +76,4 @@ expire_adventure_signup_offers() переводит просроченные off
 - POST /api/internal/discord/adventure/reserve — предварительно закрепить персонажа за приключением.
 - POST /api/internal/discord/adventure/signup — действия list, mine, apply, withdraw, accept, decline.
 
-Discord slash-команды: /adventures, /adventure-apply, /adventure-mine, /adventure-withdraw, /adventure-offer, /adventure-create, /adventure-manage и /adventure-reserve. Ответы команд приватные; предложения отправляются адресату в DM. Claim использует lease token и сверяет snapshot срока предложения, чтобы не отправлять устаревшие уведомления. Ручная DEV-приёмка описана в docs/testing/adventure-dev-acceptance.md.
+Discord slash-команды: /adventures, /adventure-apply, /adventure-mine, /adventure-withdraw, /adventure-offer, /adventure-create, /adventure-manage, /adventure-edit, /adventure-announce и /adventure-reserve. Карточка мастера показывает следующий допустимый переход и применимые кнопки. Публичный Embed-анонс содержит кнопку «Записаться», которая открывает приватный выбор активного персонажа пользователя; backend повторно проверяет владельца и регистрацию. Ответы команд приватные; предложения отправляются адресату в DM. Claim использует lease token и сверяет snapshot срока предложения, чтобы не отправлять устаревшие уведомления. Ручная DEV-приёмка описана в docs/testing/adventure-dev-acceptance.md.

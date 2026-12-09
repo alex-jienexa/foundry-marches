@@ -61,7 +61,7 @@ labels:
 
 - 0016: защищённые переходы приключений через `transition_adventure()`, append-only `adventure_events`, GM reservations, неизменяемые снимки уровня и поддержка неизвестной даты.
 - Backend: lifecycle API, GM reservation, player signup/withdraw/offer decisions, очередь и TTL expiry worker.
-- Discord: player slash-команды /adventures, /adventure-apply, /adventure-mine, /adventure-withdraw, /adventure-offer; GM slash-команды /adventure-create, /adventure-manage и /adventure-reserve.
+- Discord: player slash-команды /adventures, /adventure-apply, /adventure-mine, /adventure-withdraw, /adventure-offer; GM slash-команды /adventure-create, /adventure-manage, /adventure-edit, /adventure-announce и /adventure-reserve. Карточка мастера подсказывает следующий допустимый переход и показывает контекстные кнопки; публичный Embed-анонс позволяет игроку выбрать своего активного персонажа и записаться.
 - Discord DM delivery: outbox offers are claimed with a DB lease token and acknowledged after sending. Предложения отправляются адресату в личные сообщения; предварительные GM reservations не порождают player-visible events. Stale offer events are filtered by the current expiry snapshot.
 
 ## Verification
@@ -73,6 +73,7 @@ labels:
 - Discord integration commits: c52e5645 (commands + outbox delivery), 9be0995e (gofmt and test correction), ad7ea7fa (hide GM reservations from player lists until publication), 834565d1 (cross-user withdrawal denial test).
 - PostgreSQL fixture now uses three independent users/Discord IDs to verify character ownership, cross-user offer decisions and withdrawal denial, queue promotion, correct DM recipient mapping, lease retry and pre-publication reservation visibility.
 - Manual DEV acceptance is pending. Migrations 0016–0018 have not been applied to DEV or Production; no deployment was performed.
+- Discord UX follow-up: management cards and valid-state buttons, localized next-step guidance, `/adventure-edit`, public `/adventure-announce` Embed with a private active-character selector and server-validated signup. CI pending.
 - 2026-12-02 — GitHub Actions Project checks run `46904273877` (run 624) passed on commit `e01a3a131f97edfa5fc4a25bb4156909df3f5d72`: docs validation, Go format/tests/vet, Compose, operations, PostgreSQL 15/16/18 baseline checks, incremental migrations including 0016 and rerun, runtime grants/append-only boundary, adventure lifecycle fixture, Foundry persistence/sync integration tests and isolated PostgreSQL 18 restore rehearsal.
 - Manual DEV acceptance is not performed. Migrations 0016–0018 have not been applied to DEV or Production; no deployment was performed.
 
@@ -82,4 +83,5 @@ labels:
 - 2026-11-17 — Создана из полного этапа v0.3. Реализация не начата.
 - 2026-12-02 — Владелец утвердил правила предварительных GM reservations, snapshot уровня, переноса/отмены и неопределённой даты. Начата совместная реализация частей A и B.
 - 2026-12-02 — Project checks run 46904273877 passed; manual DEV acceptance remains pending.
-- 2026-12-02 — части C/D и Discord-интеграция реализованы. Slash-команды игроков/мастера, приватные DM предложений, leased outbox delivery и тесты межпользовательской изоляции добавлены. Project checks run 46923474876 прошёл на 834565d; ручная DEV-приёмка ожидает явного разрешения на применение миграций 0016–0018.
+- 2026-12-02 — части C/D и базовая Discord-интеграция реализованы. Slash-команды игроков/мастера, приватные DM предложений, leased outbox delivery и тесты межпользовательской изоляции добавлены. Project checks run 46923474876 прошёл на 834565d.
+- 2026-12-09 — UX-улучшение приключений: карточка мастера с подсказкой следующего допустимого перехода и кнопками, подробная ошибка при недопустимом переходе, редактирование черновика и публичный Embed-анонс с приватным выбором персонажа. Проверки CI ожидают запуска; ручная DEV-приёмка после применения миграций 0016–0018 остаётся отдельным этапом.

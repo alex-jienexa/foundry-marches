@@ -69,6 +69,10 @@ func (h *Handler) manageAdventure(w http.ResponseWriter, r *http.Request) {
 		h.editAdventureDraft(w, r, userID, req)
 		return
 	}
+	if req.Action == "details" {
+		h.getAdventureDetails(w, r, req.AdventureID)
+		return
+	}
 	if req.AdventureID == "" {
 		writeError(w, http.StatusBadRequest, "adventure_id обязателен")
 		return
@@ -145,7 +149,7 @@ SELECT set_config('app.user_id',$1,true), set_config('app.reason',$2,true)
 		targetStatus = "cancelled"
 	case "cancel_readiness":
 		if currentStatus != "registration_closed" {
-			writeError(w, http.StatusConflict, "отменить готовность можно только у приключения с закрытой регистрацией")
+			writeError(w, http.StatusConflict, "отменить готовность можно только при закрытой регистрации. Текущее состояние: «"+adventureStatusName(currentStatus)+"». Доступно: "+adventureAllowedActions(currentStatus)+".")
 			return
 		}
 		if _, err := tx.ExecContext(r.Context(), `
@@ -159,7 +163,7 @@ WHERE id=$1
 		targetStatus = "registration_open"
 	case "reschedule":
 		if currentStatus == "running" || currentStatus == "completed" || currentStatus == "cancelled" {
-			writeError(w, http.StatusConflict, "нельзя переносить приключение в текущем состоянии")
+			writeError(w, http.StatusConflict, "перенос недоступен в состоянии «"+adventureStatusName(currentStatus)+"». Доступно: "+adventureAllowedActions(currentStatus)+".")
 			return
 		}
 		if _, err := tx.ExecContext(r.Context(), `
@@ -192,7 +196,7 @@ VALUES($1,'user','adventure.rescheduled','adventure',$2,jsonb_build_object('star
 	if err := tx.QueryRowContext(r.Context(), `
 SELECT transition_adventure($1,$2)
 `, req.AdventureID, targetStatus).Scan(&newStatus); err != nil {
-		writeError(w, http.StatusConflict, "недопустимый переход состояния приключения")
+		writeError(w, http.StatusConflict, "недопустимый переход из состояния «"+adventureStatusName(currentStatus)+"». Сейчас доступны: "+adventureAllowedActions(currentStatus)+".")
 		return
 	}
 	if req.Action == "cancel" {
@@ -343,7 +347,7 @@ func (h *Handler) editAdventureDraft(w http.ResponseWriter, r *http.Request, use
 		return
 	}
 	if status != "draft" {
-		writeError(w, http.StatusConflict, "редактировать можно только черновик")
+		writeError(w, http.StatusConflict, "редактировать можно только черновик. Текущее состояние: «"+adventureStatusName(status)+"». Доступно: "+adventureAllowedActions(status)+".")
 		return
 	}
 	if _, err := tx.ExecContext(r.Context(), `
@@ -464,4 +468,90 @@ func nullableString(value *string) any {
 		return nil
 	}
 	return strings.TrimSpace(*value)
+}
+
+
+func (h *Handler) getAdventureDetails(w http.ResponseWriter, r *http.Request, adventureID string) {
+	if adventureID == "" {
+		writeError(w, http.StatusBadRequest, "adventure_id обязателен")
+		return
+	}
+	var result struct {
+		ID          string  `json:"id"`
+		Title       string  `json:"title"`
+		Description string  `json:"description"`
+		Hook        string  `json:"hook"`
+		MeetingPlace string `json:"meeting_place"`
+		Status      string  `json:"status"`
+		StartsAt    *string `json:"starts_at"`
+		DurationMin *int    `json:"duration_min"`
+		MinLevel    int     `json:"min_level"`
+		MaxLevel    int     `json:"max_level"`
+		Seats       int     `json:"seats"`
+		Occupied    int     `json:"occupied"`
+	}
+	var starts sql.NullString
+	var duration sql.NullInt64
+	err := h.db.QueryRowContext(r.Context(), `
+SELECT a.id::text, a.title, COALESCE(a.description,''), COALESCE(a.hook,''),
+       COALESCE(a.meeting_place,''), a.status, a.starts_at::text, a.duration_min,
+       a.min_level, a.max_level, a.seats,
+       count(s.id) FILTER (WHERE s.state IN ('pending_confirmation','confirmed','offered'))::integer
+FROM adventures a
+JOIN application_state st ON st.singleton_id=1 AND st.active_campaign_id=a.campaign_id
+LEFT JOIN adventure_signups s ON s.adventure_id=a.id
+WHERE a.id=$1
+GROUP BY a.id
+`, adventureID).Scan(
+		&result.ID, &result.Title, &result.Description, &result.Hook,
+		&result.MeetingPlace, &result.Status, &starts, &duration,
+		&result.MinLevel, &result.MaxLevel, &result.Seats, &result.Occupied,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "приключение не найдено в активной кампании")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "не удалось получить карточку приключения")
+		return
+	}
+	if starts.Valid {
+		result.StartsAt = &starts.String
+	}
+	if duration.Valid {
+		value := int(duration.Int64)
+		result.DurationMin = &value
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+
+func adventureStatusName(status string) string {
+	names := map[string]string{
+		"draft": "черновик", "pending_approval": "ожидает одобрения",
+		"approved": "одобрено", "published": "опубликовано",
+		"registration_open": "регистрация открыта", "registration_closed": "регистрация закрыта",
+		"running": "идёт", "completed": "завершено", "cancelled": "отменено",
+	}
+	if name := names[status]; name != "" {
+		return name
+	}
+	return status
+}
+
+func adventureAllowedActions(status string) string {
+	actions := map[string][]string{
+		"draft": {"отправить на одобрение", "редактировать черновик", "полностью отменить", "перенести расписание"},
+		"pending_approval": {"одобрить", "вернуть в черновик с причиной", "полностью отменить", "перенести расписание"},
+		"approved": {"опубликовать", "полностью отменить", "перенести расписание"},
+		"published": {"открыть регистрацию", "полностью отменить", "перенести расписание"},
+		"registration_open": {"закрыть регистрацию", "начать приключение", "полностью отменить", "перенести расписание"},
+		"registration_closed": {"снова открыть регистрацию", "начать приключение", "отменить готовность с причиной", "полностью отменить", "перенести расписание"},
+		"running": {"завершить", "полностью отменить"},
+	}
+	available := actions[status]
+	if len(available) == 0 {
+		return "дальнейшие переходы отсутствуют"
+	}
+	return strings.Join(available, ", ")
 }

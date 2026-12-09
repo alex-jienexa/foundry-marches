@@ -25,6 +25,21 @@ type adventureListResponse struct {
 	} `json:"adventures"`
 }
 
+type adventureDetails struct {
+	ID           string  `json:"id"`
+	Title        string  `json:"title"`
+	Description  string  `json:"description"`
+	Hook         string  `json:"hook"`
+	MeetingPlace string  `json:"meeting_place"`
+	Status       string  `json:"status"`
+	StartsAt     *string `json:"starts_at"`
+	DurationMin  *int    `json:"duration_min"`
+	MinLevel     int     `json:"min_level"`
+	MaxLevel     int     `json:"max_level"`
+	Seats        int     `json:"seats"`
+	Occupied     int     `json:"occupied"`
+}
+
 type adventureSignupListResponse struct {
 	Signups []struct {
 		SignupID       string  `json:"signup_id"`
@@ -94,6 +109,16 @@ func adventureCommands() []*discordgo.ApplicationCommand {
 		{Name: "adventure-reserve", Description: "Заранее закрепить персонажа за приключением (мастер)", Options: []*discordgo.ApplicationCommandOption{
 			str("adventure_id", "ID приключения", true), str("character_id", "ID персонажа из /characters", true),
 			str("reason", "Причина предварительного резерва", true),
+		}},
+		{Name: "adventure-edit", Description: "Изменить параметры черновика приключения (мастер)", Options: []*discordgo.ApplicationCommandOption{
+			str("adventure_id", "ID приключения", true), str("title", "Новое название", false),
+			str("description", "Описание", false), str("hook", "Завязка", false), str("meeting_place", "Место встречи", false),
+			integer("min_level", "Минимальный уровень", false), integer("max_level", "Максимальный уровень", false),
+			integer("seats", "Количество мест", false),
+			{Name: "clear_schedule", Description: "Очистить дату и длительность", Type: discordgo.ApplicationCommandOptionBoolean, Required: false},
+		}},
+		{Name: "adventure-announce", Description: "Опубликовать Embed-анонс с кнопкой записи в текущем канале (мастер)", Options: []*discordgo.ApplicationCommandOption{
+			str("adventure_id", "ID опубликованного приключения", true),
 		}},
 	}
 }
@@ -254,7 +279,7 @@ func (b *bot) handleAdventureCommand(s *discordgo.Session, i *discordgo.Interact
 			b.edit(s, i, "Не удалось создать черновик приключения: "+err.Error(), nil)
 			return
 		}
-		b.edit(s, i, fmt.Sprintf("Черновик приключения создан. ID: %s. Дальше используй /adventure-manage с действием submit.", created.AdventureID), nil)
+		b.showAdventureManageCard(s, i, id, created.AdventureID, "Черновик создан. Следующий шаг — отправить его на одобрение.")
 	case "adventure-manage":
 		payload := map[string]any{"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs, "action": o["action"], "adventure_id": o["adventure_id"]}
 		if o["reason"] != "" {
@@ -278,7 +303,52 @@ func (b *bot) handleAdventureCommand(s *discordgo.Session, i *discordgo.Interact
 			b.edit(s, i, "Не удалось выполнить действие мастера: "+err.Error(), nil)
 			return
 		}
-		b.edit(s, i, "Операция выполнена. Текущее состояние приключения: **"+adventureStatusLabel(result.Status)+"**.", nil)
+		b.showAdventureManageCard(s, i, id, o["adventure_id"], "Действие выполнено: **"+adventureStatusLabel(result.Status)+"**.")
+	case "adventure-edit":
+		payload := map[string]any{"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs,
+			"action": "edit", "adventure_id": o["adventure_id"]}
+		for _, field := range []string{"title", "description", "hook", "meeting_place"} {
+			if value, ok := o[field]; ok && value != "" {
+				payload[field] = value
+			}
+		}
+		for _, field := range []string{"min_level", "max_level", "seats"} {
+			if value := o[field]; value != "" {
+				n, err := strconv.Atoi(value)
+				if err != nil {
+					b.edit(s, i, "Поля уровня и количества мест должны быть целыми числами.", nil)
+					return
+				}
+				payload[field] = n
+			}
+		}
+		if value, ok := o["clear_schedule"]; ok && value == "true" {
+			payload["clear_schedule"] = true
+		}
+		if err := b.post(AdventureManagePath, payload, nil); err != nil {
+			b.edit(s, i, "Не удалось изменить черновик. Изменять параметры можно только до отправки на одобрение: "+err.Error(), nil)
+			return
+		}
+		b.showAdventureManageCard(s, i, id, o["adventure_id"], "Параметры черновика обновлены.")
+	case "adventure-announce":
+		detail, err := b.fetchAdventureDetails(id, o["adventure_id"])
+		if err != nil {
+			b.edit(s, i, "Не удалось подготовить анонс: "+err.Error(), nil)
+			return
+		}
+		if detail.Status != "registration_open" {
+			b.edit(s, i, "Анонс с кнопкой записи можно публиковать только при открытой регистрации. Сейчас: **"+adventureStatusLabel(detail.Status)+"**.", nil)
+			return
+		}
+		_, err = s.ChannelMessageSendComplex(i.ChannelID, &discordgo.MessageSend{
+			Embeds: []*discordgo.MessageEmbed{adventureAnnouncementEmbed(detail)},
+			Components: adventureAnnouncementComponents(detail.ID),
+		})
+		if err != nil {
+			b.edit(s, i, "Не удалось отправить анонс в этот канал. Проверь права бота «Отправлять сообщения» и «Встраивать ссылки».", nil)
+			return
+		}
+		b.edit(s, i, "📣 **Анонс опубликован в этом канале.** Игроки могут нажать «Записаться» и выбрать персонажа.", nil)
 	case "adventure-reserve":
 		payload := struct {
 			identity
@@ -365,4 +435,321 @@ func (b *bot) deliverAdventureNotifications(ctx context.Context, s *discordgo.Se
 			log.Printf("adventure notification acknowledgement failed event=%d: %v", notification.EventID, ackErr)
 		}
 	}
+}
+
+
+func (b *bot) fetchAdventureDetails(id identity, adventureID string) (adventureDetails, error) {
+	var detail adventureDetails
+	payload := map[string]any{
+		"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID,
+		"discord_role_ids": id.DiscordRoleIDs, "action": "details", "adventure_id": adventureID,
+	}
+	if err := b.post(AdventureManagePath, payload, &detail); err != nil {
+		return detail, err
+	}
+	return detail, nil
+}
+
+func (b *bot) showAdventureManageCard(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, adventureID, notice string) {
+	detail, err := b.fetchAdventureDetails(id, adventureID)
+	if err != nil {
+		b.edit(s, i, notice+"\n\nНе удалось загрузить карточку управления: "+err.Error(), nil)
+		return
+	}
+	content := notice
+	embeds := []*discordgo.MessageEmbed{adventureManageEmbed(detail)}
+	components := adventureManageComponents(detail.ID, detail.Status)
+	_, err = s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{
+		Content: &content, Embeds: &embeds, Components: &components,
+	})
+	if err != nil {
+		log.Printf("Discord adventure management card: %v", err)
+	}
+}
+
+func adventureManageEmbed(detail adventureDetails) *discordgo.MessageEmbed {
+	next, explanation := adventureNextStep(detail.Status)
+	description := explanation
+	if detail.Description != "" {
+		description = truncateMessage(detail.Description) + "\n\n" + explanation
+	}
+	embed := &discordgo.MessageEmbed{
+		Title:       "⚔️ " + truncateLabel(detail.Title),
+		Description: description,
+		Color:       adventureStatusColor(detail.Status),
+		Fields: []*discordgo.MessageEmbedField{
+			{Name: "Состояние", Value: "**" + adventureStatusLabel(detail.Status) + "**", Inline: true},
+			{Name: "Уровни", Value: fmt.Sprintf("%d–%d", detail.MinLevel, detail.MaxLevel), Inline: true},
+			{Name: "Места", Value: fmt.Sprintf("%d из %d занято", detail.Occupied, detail.Seats), Inline: true},
+			{Name: "Начало", Value: adventureScheduleLabel(detail.StartsAt, detail.DurationMin), Inline: true},
+		},
+		Footer: &discordgo.MessageEmbedFooter{Text: "FoundryMarches · Панель мастера · " + detail.ID},
+	}
+	if detail.MeetingPlace != "" {
+		embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{Name: "Место встречи", Value: truncateLabel(detail.MeetingPlace), Inline: true})
+	}
+	if detail.Hook != "" {
+		embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{Name: "Завязка", Value: truncateMessage(detail.Hook), Inline: false})
+	}
+	if next != "" {
+		embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{Name: "Следующий шаг", Value: next, Inline: false})
+	}
+	embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{
+		Name: "Дополнительное управление",
+		Value: "Изменить черновик: `/adventure-edit`. Перенести, вернуть на доработку, отменить готовность или полностью отменить: `/adventure-manage` с соответствующим действием и причиной, если она требуется.",
+		Inline: false,
+	})
+	return embed
+}
+
+func adventureNextStep(status string) (string, string) {
+	switch status {
+	case "draft":
+		return "Нажми **«Отправить на одобрение»**.", "📝 Приключение создано как черновик. Игроки его пока не видят. Проверь описание, уровни, места и расписание, затем отправь на одобрение."
+	case "pending_approval":
+		return "Ожидается решение пользователя с правом одобрения. Доступно **«Одобрить»** или возврат на доработку через `/adventure-manage`.", "🔎 Приключение отправлено на проверку. После одобрения его можно будет опубликовать."
+	case "approved":
+		return "Нажми **«Опубликовать»**.", "✅ Приключение одобрено, но ещё не опубликовано для игроков. Публикация сделает его доступным в списке приключений."
+	case "published":
+		return "Нажми **«Открыть регистрацию»**.", "📣 Приключение опубликовано. Игроки уже могут его видеть, но подать заявку смогут только после открытия регистрации."
+	case "registration_open":
+		return "Можно **закрыть регистрацию** или **начать приключение**.", "🟢 Регистрация открыта. Игроки могут подавать заявки; очередь автоматически предлагает освободившиеся места."
+	case "registration_closed":
+		return "Можно **снова открыть регистрацию**, **начать приключение** или **отменить готовность** через `/adventure-manage`.", "⏸️ Регистрация закрыта. Новые заявки не принимаются. Если планы изменились, отмена готовности очистит дату и вернёт регистрацию в открытое состояние."
+	case "running":
+		return "Когда игра завершится, нажми **«Завершить»**.", "🎲 Приключение проводится. После завершения зафиксируй его итог."
+	case "completed":
+		return "Приключение завершено. Переходов больше нет.", "🏁 Приключение завершено; состояние является конечным."
+	case "cancelled":
+		return "Приключение отменено. Переходов больше нет.", "⛔ Приключение полностью отменено; активные заявки отозваны."
+	default:
+		return "", "Состояние приключения неизвестно. Обратись к администратору."
+	}
+}
+
+func adventureStatusColor(status string) int {
+	switch status {
+	case "registration_open":
+		return 0x57F287
+	case "cancelled":
+		return 0xED4245
+	case "completed":
+		return 0x5865F2
+	case "running":
+		return 0xFEE75C
+	default:
+		return 0x5865F2
+	}
+}
+
+func adventureScheduleLabel(startsAt *string, duration *int) string {
+	if startsAt == nil || *startsAt == "" {
+		return "На неопределённый срок"
+	}
+	label := *startsAt
+	if parsed, err := time.Parse(time.RFC3339, *startsAt); err == nil {
+		label = fmt.Sprintf("<t:%d:F>", parsed.Unix())
+	}
+	if duration != nil {
+		label += fmt.Sprintf(" · %d мин.", *duration)
+	}
+	return label
+}
+
+func adventureManageComponents(adventureID, status string) []discordgo.MessageComponent {
+	actions := map[string][]struct{ action, label string; style discordgo.ButtonStyle }{
+		"draft":                {{"submit", "Отправить на одобрение", discordgo.PrimaryButton}},
+		"pending_approval":     {{"approve", "Одобрить", discordgo.SuccessButton}},
+		"approved":             {{"publish", "Опубликовать", discordgo.SuccessButton}},
+		"published":            {{"open_registration", "Открыть регистрацию", discordgo.SuccessButton}},
+		"registration_open":    {{"close_registration", "Закрыть регистрацию", discordgo.SecondaryButton}, {"start", "Начать", discordgo.SuccessButton}},
+		"registration_closed":  {{"open_registration", "Открыть регистрацию", discordgo.SuccessButton}, {"start", "Начать", discordgo.SuccessButton}},
+		"running":              {{"complete", "Завершить", discordgo.SuccessButton}},
+	}
+	available := actions[status]
+	if len(available) == 0 {
+		return nil
+	}
+	buttons := make([]discordgo.MessageComponent, 0, len(available)+1)
+	for _, action := range available {
+		buttons = append(buttons, discordgo.Button{
+			Label: action.label, Style: action.style,
+			CustomID: "fm-adventure-action:" + adventureID + ":" + action.action,
+		})
+	}
+	if status == "registration_open" {
+		buttons = append(buttons, discordgo.Button{
+			Label: "Опубликовать анонс", Style: discordgo.PrimaryButton,
+			CustomID: "fm-adventure-announce:" + adventureID,
+		})
+	}
+	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: buttons}}
+}
+
+func adventureAnnouncementEmbed(detail adventureDetails) *discordgo.MessageEmbed {
+	description := detail.Description
+	if detail.Hook != "" {
+		if description != "" {
+			description += "\n\n"
+		}
+		description += "**Завязка**\n" + detail.Hook
+	}
+	if description == "" {
+		description = "Мастер приглашает вас в новое приключение!"
+	}
+	embed := &discordgo.MessageEmbed{
+		Title: truncateLabel(detail.Title),
+		Description: truncateMessage(description),
+		Color: 0x5865F2,
+		Fields: []*discordgo.MessageEmbedField{
+			{Name: "Уровни", Value: fmt.Sprintf("%d–%d", detail.MinLevel, detail.MaxLevel), Inline: true},
+			{Name: "Свободные места", Value: fmt.Sprintf("%d", max(0, detail.Seats-detail.Occupied)), Inline: true},
+			{Name: "Расписание", Value: adventureScheduleLabel(detail.StartsAt, detail.DurationMin), Inline: false},
+		},
+		Footer: &discordgo.MessageEmbedFooter{Text: "Нажми «Записаться», чтобы выбрать персонажа. Запись проверяется сервером."},
+	}
+	if detail.MeetingPlace != "" {
+		embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{Name: "Место встречи", Value: truncateLabel(detail.MeetingPlace), Inline: true})
+	}
+	return embed
+}
+
+func adventureAnnouncementComponents(adventureID string) []discordgo.MessageComponent {
+	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{Label: "Записаться", Style: discordgo.SuccessButton, CustomID: "fm-adventure-signup:" + adventureID, Emoji: &discordgo.ComponentEmoji{Name: "🗡️"}},
+	}}}
+}
+
+func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
+	data := i.MessageComponentData()
+	if strings.HasPrefix(data.CustomID, "fm-adventure-announce:") {
+		adventureID := strings.TrimPrefix(data.CustomID, "fm-adventure-announce:")
+		u := interactionUser(i)
+		if u == nil {
+			b.reply(s, i, "Не удалось определить пользователя.", nil)
+			return true
+		}
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+			return true
+		}
+		detail, err := b.fetchAdventureDetails(b.identity(i, u), adventureID)
+		if err != nil || detail.Status != "registration_open" {
+			b.edit(s, i, "Анонс недоступен: проверь права мастера и убедись, что регистрация открыта.", nil)
+			return true
+		}
+		_, err = s.ChannelMessageSendComplex(i.ChannelID, &discordgo.MessageSend{
+			Embeds: []*discordgo.MessageEmbed{adventureAnnouncementEmbed(detail)},
+			Components: adventureAnnouncementComponents(detail.ID),
+		})
+		if err != nil {
+			b.edit(s, i, "Не удалось опубликовать анонс. Проверь права бота в канале.", nil)
+			return true
+		}
+		b.edit(s, i, "📣 **Анонс опубликован в этом канале.**", []discordgo.MessageComponent{})
+		return true
+	}
+	if strings.HasPrefix(data.CustomID, "fm-adventure-action:") {
+		parts := strings.Split(data.CustomID, ":")
+		if len(parts) != 3 {
+			b.reply(s, i, "Кнопка управления приключением повреждена. Открой карточку заново.", nil)
+			return true
+		}
+		u := interactionUser(i)
+		if u == nil {
+			b.reply(s, i, "Не удалось определить пользователя.", nil)
+			return true
+		}
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+			return true
+		}
+		payload := map[string]any{
+			"guild_id": i.GuildID, "discord_user_id": u.ID, "discord_role_ids": b.identity(i, u).DiscordRoleIDs,
+			"action": parts[2], "adventure_id": parts[1],
+		}
+		var result struct { Status string `json:"status"` }
+		if err := b.post(AdventureManagePath, payload, &result); err != nil {
+			b.edit(s, i, "Не удалось выполнить действие. Возможно, статус уже изменился или у тебя нет прав: "+err.Error(), nil)
+			return true
+		}
+		id := b.identity(i, u)
+		detail, err := b.fetchAdventureDetails(id, parts[1])
+		if err != nil {
+			b.edit(s, i, "Действие выполнено, но обновить карточку не удалось: "+err.Error(), nil)
+			return true
+		}
+		content := "✅ Действие выполнено: **" + adventureStatusLabel(result.Status) + "**."
+		embeds := []*discordgo.MessageEmbed{adventureManageEmbed(detail)}
+		components := adventureManageComponents(detail.ID, detail.Status)
+		_, err = s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Content: &content, Embeds: &embeds, Components: &components})
+		if err != nil { log.Printf("Discord adventure action card update: %v", err) }
+		return true
+	}
+	if strings.HasPrefix(data.CustomID, "fm-adventure-signup:") {
+		adventureID := strings.TrimPrefix(data.CustomID, "fm-adventure-signup:")
+		u := interactionUser(i)
+		if u == nil {
+			b.reply(s, i, "Не удалось определить пользователя.", nil)
+			return true
+		}
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionResponseDeferredChannelMessageWithSource,
+			Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral},
+		}); err != nil { return true }
+		var result myCharactersResult
+		if err := b.post(MyCharactersPath, b.identity(i, u), &result); err != nil {
+			b.edit(s, i, "Не удалось получить персонажей: "+err.Error(), nil)
+			return true
+		}
+		options := make([]discordgo.SelectMenuOption, 0, 25)
+		for _, character := range result.Characters {
+			if character.Status != "active" { continue }
+			if len(options) == 25 { break }
+			options = append(options, discordgo.SelectMenuOption{
+				Label: truncateLabel(character.Name),
+				Value: character.ID,
+				Description: fmt.Sprintf("Уровень %d · %s", character.Level, character.Class),
+			})
+		}
+		if len(options) == 0 {
+			b.edit(s, i, "У тебя нет активных персонажей, которыми можно записаться. Проверь /my-characters или обратись к мастеру.", nil)
+			return true
+		}
+		minValues := 1
+		components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-adventure-character:" + adventureID,
+				Placeholder: "Выбери персонажа для записи", MinValues: &minValues, MaxValues: 1, Options: options},
+		}}}
+		content := "Выбери персонажа, которым хочешь записаться. Уровень будет зафиксирован на момент подачи заявки."
+		_, err := s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Content: &content, Components: &components})
+		if err != nil { log.Printf("Discord adventure character selector: %v", err) }
+		return true
+	}
+	if strings.HasPrefix(data.CustomID, "fm-adventure-character:") {
+		adventureID := strings.TrimPrefix(data.CustomID, "fm-adventure-character:")
+		if len(data.Values) != 1 {
+			b.reply(s, i, "Выбери ровно одного персонажа.", nil)
+			return true
+		}
+		u := interactionUser(i)
+		if u == nil {
+			b.reply(s, i, "Не удалось определить пользователя.", nil)
+			return true
+		}
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil { return true }
+		payload := map[string]any{
+			"guild_id": i.GuildID, "discord_user_id": u.ID, "discord_role_ids": interactionRoleIDs(i),
+			"action": "apply", "adventure_id": adventureID, "character_id": data.Values[0],
+		}
+		var result struct {
+			Status string `json:"status"`
+			SignupID string `json:"signup_id"`
+		}
+		if err := b.post(AdventureSignupPath, payload, &result); err != nil {
+			b.edit(s, i, "Не удалось записаться. Возможно, регистрация закрылась или персонаж не подходит по условиям: "+err.Error(), nil)
+			return true
+		}
+		b.edit(s, i, fmt.Sprintf("✅ **Заявка отправлена!**\nСостояние: **%s**.\nПроверь /adventure-mine — там будет отображаться очередь и срок предложения места.", adventureSignupStateLabel(result.Status)), []discordgo.MessageComponent{})
+		return true
+	}
+	return false
 }
