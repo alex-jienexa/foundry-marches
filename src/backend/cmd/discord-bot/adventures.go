@@ -54,25 +54,25 @@ type adventureSignupListResponse struct {
 
 
 type adventurePanelSignupItem struct {
-	SignupID string \`json:"signup_id"\`
-	CharacterName string \`json:"character_name"\`
-	DiscordUserID string \`json:"discord_user_id"\`
-	State string \`json:"state"\`
-	LevelAtSignup int \`json:"level_at_signup"\`
-	OfferExpiresAt *string \`json:"offer_expires_at"\`
-	QueuePosition *int \`json:"queue_position"\`
-	GMReserved bool \`json:"is_gm_reserved"\`
+	SignupID string `json:"signup_id"`
+	CharacterName string `json:"character_name"`
+	DiscordUserID string `json:"discord_user_id"`
+	State string `json:"state"`
+	LevelAtSignup int `json:"level_at_signup"`
+	OfferExpiresAt *string `json:"offer_expires_at"`
+	QueuePosition *int `json:"queue_position"`
+	GMReserved bool `json:"is_gm_reserved"`
 }
 type adventurePanelResponse struct {
-	ID string \`json:"id"\`
-	Title string \`json:"title"\`
-	Status string \`json:"status"\`
-	MinLevel int \`json:"min_level"\`
-	MaxLevel int \`json:"max_level"\`
-	Seats int \`json:"seats"\`
-	Occupied int \`json:"occupied"\`
-	Queued int \`json:"queued"\`
-	Signups []adventurePanelSignupItem \`json:"signups"\`
+	ID string `json:"id"`
+	Title string `json:"title"`
+	Status string `json:"status"`
+	MinLevel int `json:"min_level"`
+	MaxLevel int `json:"max_level"`
+	Seats int `json:"seats"`
+	Occupied int `json:"occupied"`
+	Queued int `json:"queued"`
+	Signups []adventurePanelSignupItem `json:"signups"`
 }
 
 type adventureNotificationBatch struct {
@@ -663,108 +663,296 @@ func adventureAnnouncementComponents(adventureID string) []discordgo.MessageComp
 
 func (b *bot) fetchAdventurePanel(id identity, adventureID string) (adventurePanelResponse, error) {
 	var result adventurePanelResponse
-	payload:=map[string]any{"guild_id":id.GuildID,"discord_user_id":id.DiscordUserID,"discord_role_ids":id.DiscordRoleIDs,"action":"view","adventure_id":adventureID}
-	if err:=b.post(AdventurePanelPath,payload,&result); err!=nil { return result,err }
-	return result,nil
+	payload := map[string]any{
+		"guild_id": id.GuildID,
+		"discord_user_id": id.DiscordUserID,
+		"discord_role_ids": id.DiscordRoleIDs,
+		"action": "view",
+		"adventure_id": adventureID,
+	}
+	if err := b.post(AdventurePanelPath, payload, &result); err != nil {
+		return result, err
+	}
+	return result, nil
 }
 
 func adventurePanelEmbed(panel adventurePanelResponse) *discordgo.MessageEmbed {
-	embed:=&discordgo.MessageEmbed{Title:"👥 "+truncateLabel(panel.Title)+" — состав и очередь",
-		Description:fmt.Sprintf("**%s** · Уровни %d–%d\nЗанято мест: **%d/%d** · Очередь: **%d**",adventureStatusLabel(panel.Status),panel.MinLevel,panel.MaxLevel,panel.Occupied,panel.Seats,panel.Queued),
-		Color:adventureStatusColor(panel.Status),Footer:&discordgo.MessageEmbedFooter{Text:"Сведения доступны только мастерам"}}
-	sections:=map[string][]string{"confirmed":{},"pending_confirmation":{},"offered":{},"queued":{}}
-	for _,s:=range panel.Signups {
-		line:=fmt.Sprintf("**%s** · ур. %d · %s",truncateLabel(s.CharacterName),s.LevelAtSignup,adventureSignupStateLabel(s.State))
-		if s.DiscordUserID!="" { line+=" · <@"+s.DiscordUserID+">" }
-		if s.GMReserved { line+=" · закреплён мастером" }
-		if s.OfferExpiresAt!=nil { line+=" · до "+*s.OfferExpiresAt }
-		if s.QueuePosition!=nil { line=fmt.Sprintf("**%d.** ",*s.QueuePosition)+line }
-		sections[s.State]=append(sections[s.State],line)
+	embed := &discordgo.MessageEmbed{
+		Title: truncateLabel(panel.Title) + " — состав и очередь",
+		Description: fmt.Sprintf("**%s** · Уровни %d–%d\nЗанято мест: **%d/%d** · Очередь: **%d**",
+			adventureStatusLabel(panel.Status), panel.MinLevel, panel.MaxLevel, panel.Occupied, panel.Seats, panel.Queued),
+		Color: adventureStatusColor(panel.Status),
+		Footer: &discordgo.MessageEmbedFooter{Text: "Сведения доступны только мастерам"},
 	}
-	for _,section:=range []struct{key,title string}{{"confirmed","Подтверждены"},{"pending_confirmation","Ожидают подтверждения"},{"offered","Предложение места"},{"queued","Очередь ожидания"}} {
-		value:="—"; if len(sections[section.key])>0 { value=strings.Join(sections[section.key],"\n") }
-		embed.Fields=append(embed.Fields,&discordgo.MessageEmbedField{Name:section.title,Value:truncateMessage(value)})
+	sections := map[string][]string{
+		"confirmed": {},
+		"pending_confirmation": {},
+		"offered": {},
+		"queued": {},
+	}
+	for _, signup := range panel.Signups {
+		line := fmt.Sprintf("**%s** · ур. %d · %s",
+			truncateLabel(signup.CharacterName), signup.LevelAtSignup, adventureSignupStateLabel(signup.State))
+		if signup.DiscordUserID != "" {
+			line += " · <@" + signup.DiscordUserID + ">"
+		}
+		if signup.GMReserved {
+			line += " · закреплён мастером"
+		}
+		if signup.OfferExpiresAt != nil {
+			line += " · до " + *signup.OfferExpiresAt
+		}
+		if signup.QueuePosition != nil {
+			line = fmt.Sprintf("**%d.** ", *signup.QueuePosition) + line
+		}
+		sections[signup.State] = append(sections[signup.State], line)
+	}
+	for _, section := range []struct {
+		key   string
+		title string
+	}{
+		{key: "confirmed", title: "Подтверждены"},
+		{key: "pending_confirmation", title: "Ожидают подтверждения"},
+		{key: "offered", title: "Предложение места"},
+		{key: "queued", title: "Очередь ожидания"},
+	} {
+		value := "—"
+		if len(sections[section.key]) > 0 {
+			value = strings.Join(sections[section.key], "\n")
+		}
+		embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{
+			Name: section.title,
+			Value: truncateMessage(value),
+		})
 	}
 	return embed
 }
 
 func adventurePanelComponents(panel adventurePanelResponse) []discordgo.MessageComponent {
-	controls:=[]discordgo.MessageComponent{}
-	if panel.Status=="registration_open" || panel.Status=="registration_closed" {
-		controls=append(controls,
-			discordgo.Button{Label:"− место",Style:discordgo.SecondaryButton,CustomID:"fm-adventure-panel:capacity:"+panel.ID+":-1",Disabled:panel.Seats<=panel.Occupied||panel.Seats<=1},
-			discordgo.Button{Label:"+ место",Style:discordgo.SuccessButton,CustomID:"fm-adventure-panel:capacity:"+panel.ID+":1",Disabled:panel.Seats>=100})
+	controls := []discordgo.MessageComponent{}
+	if panel.Status == "registration_open" || panel.Status == "registration_closed" {
+		controls = append(controls,
+			discordgo.Button{
+				Label: "− место", Style: discordgo.SecondaryButton,
+				CustomID: "fm-adventure-panel:capacity:" + panel.ID + ":-1",
+				Disabled: panel.Seats <= panel.Occupied || panel.Seats <= 1,
+			},
+			discordgo.Button{
+				Label: "+ место", Style: discordgo.SuccessButton,
+				CustomID: "fm-adventure-panel:capacity:" + panel.ID + ":1",
+				Disabled: panel.Seats >= 100,
+			},
+		)
 	}
-	controls=append(controls,discordgo.Button{Label:"Обновить",Style:discordgo.SecondaryButton,CustomID:"fm-adventure-panel:refresh:"+panel.ID},discordgo.Button{Label:"Назад",Style:discordgo.PrimaryButton,CustomID:"fm-adventure-panel:back:"+panel.ID})
-	rows:=[]discordgo.MessageComponent{discordgo.ActionsRow{Components:controls}}
-	options:=[]discordgo.SelectMenuOption{}
-	for _,s:=range panel.Signups {
-		if s.State!="queued" && s.State!="offered" { continue }
-		if len(options)==25 { break }
-		desc:=adventureSignupStateLabel(s.State); if s.QueuePosition!=nil { desc=fmt.Sprintf("Очередь: %d",*s.QueuePosition) }
-		options=append(options,discordgo.SelectMenuOption{Label:truncateLabel(s.CharacterName),Value:s.SignupID,Description:truncateLabel(desc)})
+	controls = append(controls,
+		discordgo.Button{
+			Label: "Обновить", Style: discordgo.SecondaryButton,
+			CustomID: "fm-adventure-panel:refresh:" + panel.ID,
+		},
+		discordgo.Button{
+			Label: "Назад", Style: discordgo.PrimaryButton,
+			CustomID: "fm-adventure-panel:back:" + panel.ID,
+		},
+	)
+	rows := []discordgo.MessageComponent{discordgo.ActionsRow{Components: controls}}
+
+	options := make([]discordgo.SelectMenuOption, 0, 25)
+	for _, signup := range panel.Signups {
+		if signup.State != "queued" && signup.State != "offered" {
+			continue
+		}
+		if len(options) == 25 {
+			break
+		}
+		description := adventureSignupStateLabel(signup.State)
+		if signup.QueuePosition != nil {
+			description = fmt.Sprintf("Очередь: %d", *signup.QueuePosition)
+		}
+		options = append(options, discordgo.SelectMenuOption{
+			Label: truncateLabel(signup.CharacterName),
+			Value: signup.SignupID,
+			Description: truncateLabel(description),
+		})
 	}
-	if len(options)>0 { one:=1; rows=append(rows,discordgo.ActionsRow{Components:[]discordgo.MessageComponent{discordgo.SelectMenu{MenuType:discordgo.StringSelectMenu,CustomID:"fm-adventure-panel:select:"+panel.ID,Placeholder:"Выбери заявку для управления",MinValues:&one,MaxValues:one,Options:options}}}) }
+	if len(options) > 0 {
+		one := 1
+		rows = append(rows, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.SelectMenu{
+				MenuType: discordgo.StringSelectMenu,
+				CustomID: "fm-adventure-panel:select:" + panel.ID,
+				Placeholder: "Выбери заявку для управления",
+				MinValues: &one,
+				MaxValues: one,
+				Options: options,
+			},
+		}})
+	}
 	return rows
 }
 
-func adventurePanelSignupComponents(adventureID string,s adventurePanelSignupItem) []discordgo.MessageComponent {
-	actions:=[]discordgo.MessageComponent{}
-	if s.State=="queued" && s.QueuePosition!=nil {
-		if *s.QueuePosition>1 { actions=append(actions,discordgo.Button{Label:"↑ Выше",Style:discordgo.SecondaryButton,CustomID:fmt.Sprintf("fm-adventure-panel:move:%s:%s:%d",adventureID,s.SignupID,*s.QueuePosition-1)}) }
-		actions=append(actions,discordgo.Button{Label:"↓ Ниже",Style:discordgo.SecondaryButton,CustomID:fmt.Sprintf("fm-adventure-panel:move:%s:%s:%d",adventureID,s.SignupID,*s.QueuePosition+1)})
+func adventurePanelSignupComponents(adventureID string, signup adventurePanelSignupItem) []discordgo.MessageComponent {
+	actions := []discordgo.MessageComponent{}
+	if signup.State == "queued" && signup.QueuePosition != nil {
+		if *signup.QueuePosition > 1 {
+			actions = append(actions, discordgo.Button{
+				Label: "↑ Выше", Style: discordgo.SecondaryButton,
+				CustomID: fmt.Sprintf("fm-adventure-panel:move:%s:%s:%d",
+					adventureID, signup.SignupID, *signup.QueuePosition-1),
+			})
+		}
+		actions = append(actions, discordgo.Button{
+			Label: "↓ Ниже", Style: discordgo.SecondaryButton,
+			CustomID: fmt.Sprintf("fm-adventure-panel:move:%s:%s:%d",
+				adventureID, signup.SignupID, *signup.QueuePosition+1),
+		})
 	}
-	actions=append(actions,discordgo.Button{Label:"Снять заявку",Style:discordgo.DangerButton,CustomID:"fm-adventure-panel:remove:"+adventureID+":"+s.SignupID},discordgo.Button{Label:"К составу",Style:discordgo.PrimaryButton,CustomID:"fm-adventure-panel:refresh:"+adventureID})
-	return []discordgo.MessageComponent{discordgo.ActionsRow{Components:actions}}
+	actions = append(actions,
+		discordgo.Button{
+			Label: "Снять заявку", Style: discordgo.DangerButton,
+			CustomID: "fm-adventure-panel:remove:" + adventureID + ":" + signup.SignupID,
+		},
+		discordgo.Button{
+			Label: "К составу", Style: discordgo.PrimaryButton,
+			CustomID: "fm-adventure-panel:refresh:" + adventureID,
+		},
+	)
+	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: actions}}
 }
 
-func (b *bot) showAdventurePanel(s *discordgo.Session,i *discordgo.InteractionCreate,id identity,adventureID,notice string) {
-	panel,err:=b.fetchAdventurePanel(id,adventureID); if err!=nil { b.edit(s,i,"Не удалось загрузить состав: "+err.Error(),nil); return }
-	content:=notice; embeds:=[]*discordgo.MessageEmbed{adventurePanelEmbed(panel)}; components:=adventurePanelComponents(panel)
-	_,err=s.InteractionResponseEdit(i.Interaction,&discordgo.WebhookEdit{Content:&content,Embeds:&embeds,Components:&components})
-	if err!=nil { log.Printf("Discord adventure panel update: %v",err) }
+func (b *bot) showAdventurePanel(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, adventureID, notice string) {
+	panel, err := b.fetchAdventurePanel(id, adventureID)
+	if err != nil {
+		b.edit(s, i, "Не удалось загрузить состав: "+err.Error(), nil)
+		return
+	}
+	content := notice
+	embeds := []*discordgo.MessageEmbed{adventurePanelEmbed(panel)}
+	components := adventurePanelComponents(panel)
+	_, err = s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{
+		Content: &content, Embeds: &embeds, Components: &components,
+	})
+	if err != nil {
+		log.Printf("Discord adventure panel update: %v", err)
+	}
 }
 
-func (b *bot) handleAdventurePanelComponent(s *discordgo.Session,i *discordgo.InteractionCreate,customID string) bool {
-	p:=strings.Split(customID,":"); if len(p)<3||p[0]!="fm-adventure-panel" { return false }
-	u:=interactionUser(i); if u==nil { b.reply(s,i,"Не удалось определить пользователя.",nil); return true }
-	id:=b.identity(i,u)
-	if err:=s.InteractionRespond(i.Interaction,&discordgo.InteractionResponse{Type:discordgo.InteractionResponseDeferredMessageUpdate}); err!=nil { return true }
-	advID:=p[2]
-	switch p[1] {
-	case "view","refresh": b.showAdventurePanel(s,i,id,advID,"Панель состава и очереди.")
-	case "back": b.showAdventureManageCard(s,i,id,advID,"Панель управления приключением.")
+func (b *bot) handleAdventurePanelComponent(s *discordgo.Session, i *discordgo.InteractionCreate, customID string) bool {
+	parts := strings.Split(customID, ":")
+	if len(parts) < 3 || parts[0] != "fm-adventure-panel" {
+		return false
+	}
+	user := interactionUser(i)
+	if user == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return true
+	}
+	id := b.identity(i, user)
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseDeferredMessageUpdate,
+	}); err != nil {
+		return true
+	}
+	adventureID := parts[2]
+
+	switch parts[1] {
+	case "view", "refresh":
+		b.showAdventurePanel(s, i, id, adventureID, "Панель состава и очереди.")
+	case "back":
+		b.showAdventureManageCard(s, i, id, adventureID, "Панель управления приключением.")
 	case "capacity":
-		if len(p)!=4 { b.edit(s,i,"Некорректная кнопка вместимости.",nil); return true }
-		delta,err:=strconv.Atoi(p[3]); if err!=nil||(delta!=-1&&delta!=1) { b.edit(s,i,"Некорректное изменение вместимости.",nil); return true }
-		payload:=map[string]any{"guild_id":id.GuildID,"discord_user_id":id.DiscordUserID,"discord_role_ids":id.DiscordRoleIDs,"action":"capacity","adventure_id":advID,"delta":delta}
-		var result struct { Seats int \`json:"seats"\` }
-		if err:=b.post(AdventurePanelPath,payload,&result); err!=nil { b.edit(s,i,"Не удалось изменить места: "+err.Error(),nil); return true }
-		b.showAdventurePanel(s,i,id,advID,fmt.Sprintf("Вместимость теперь **%d**.",result.Seats))
+		if len(parts) != 4 {
+			b.edit(s, i, "Некорректная кнопка вместимости.", nil)
+			return true
+		}
+		delta, err := strconv.Atoi(parts[3])
+		if err != nil || (delta != -1 && delta != 1) {
+			b.edit(s, i, "Некорректное изменение вместимости.", nil)
+			return true
+		}
+		payload := map[string]any{
+			"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID,
+			"discord_role_ids": id.DiscordRoleIDs, "action": "capacity",
+			"adventure_id": adventureID, "delta": delta,
+		}
+		var result struct {
+			Seats int `json:"seats"`
+		}
+		if err := b.post(AdventurePanelPath, payload, &result); err != nil {
+			b.edit(s, i, "Не удалось изменить места: "+err.Error(), nil)
+			return true
+		}
+		b.showAdventurePanel(s, i, id, adventureID,
+			fmt.Sprintf("Вместимость теперь **%d**.", result.Seats))
 	case "select":
-		data:=i.MessageComponentData(); if len(data.Values)!=1 { b.edit(s,i,"Выбери одну заявку.",nil); return true }
-		panel,err:=b.fetchAdventurePanel(id,advID); if err!=nil { b.edit(s,i,"Не удалось обновить очередь: "+err.Error(),nil); return true }
-		for _,signup:=range panel.Signups { if signup.SignupID==data.Values[0]&&(signup.State=="queued"||signup.State=="offered") {
-			content:=fmt.Sprintf("Управление заявкой **%s** · %s.",truncateLabel(signup.CharacterName),adventureSignupStateLabel(signup.State))
-			embeds:=[]*discordgo.MessageEmbed{adventurePanelEmbed(panel)}; components:=adventurePanelSignupComponents(advID,signup)
-			_,err=s.InteractionResponseEdit(i.Interaction,&discordgo.WebhookEdit{Content:&content,Embeds:&embeds,Components:&components}); if err!=nil { log.Printf("Discord signup controls: %v",err) }; return true
-		} }
-		b.edit(s,i,"Заявка уже изменилась или недоступна.",nil)
+		data := i.MessageComponentData()
+		if len(data.Values) != 1 {
+			b.edit(s, i, "Выбери одну заявку.", nil)
+			return true
+		}
+		panel, err := b.fetchAdventurePanel(id, adventureID)
+		if err != nil {
+			b.edit(s, i, "Не удалось обновить очередь: "+err.Error(), nil)
+			return true
+		}
+		for _, signup := range panel.Signups {
+			if signup.SignupID == data.Values[0] && (signup.State == "queued" || signup.State == "offered") {
+				content := fmt.Sprintf("Управление заявкой **%s** · %s.",
+					truncateLabel(signup.CharacterName), adventureSignupStateLabel(signup.State))
+				embeds := []*discordgo.MessageEmbed{adventurePanelEmbed(panel)}
+				components := adventurePanelSignupComponents(adventureID, signup)
+				_, err = s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{
+					Content: &content, Embeds: &embeds, Components: &components,
+				})
+				if err != nil {
+					log.Printf("Discord signup controls: %v", err)
+				}
+				return true
+			}
+		}
+		b.edit(s, i, "Заявка уже изменилась или недоступна.", nil)
 	case "move":
-		if len(p)!=5 { b.edit(s,i,"Некорректная кнопка очереди.",nil); return true }
-		pos,err:=strconv.Atoi(p[4]); if err!=nil||pos<1 { b.edit(s,i,"Некорректная позиция.",nil); return true }
-		payload:=map[string]any{"guild_id":id.GuildID,"discord_user_id":id.DiscordUserID,"discord_role_ids":id.DiscordRoleIDs,"action":"reorder","adventure_id":advID,"signup_id":p[3],"position":pos,"reason":"Мастер изменил порядок очереди через панель"}
-		if err:=b.post(AdventurePanelPath,payload,nil); err!=nil { b.edit(s,i,"Не удалось изменить очередь: "+err.Error(),nil); return true }
-		b.showAdventurePanel(s,i,id,advID,"Порядок очереди обновлён.")
+		if len(parts) != 5 {
+			b.edit(s, i, "Некорректная кнопка очереди.", nil)
+			return true
+		}
+		position, err := strconv.Atoi(parts[4])
+		if err != nil || position < 1 {
+			b.edit(s, i, "Некорректная позиция.", nil)
+			return true
+		}
+		payload := map[string]any{
+			"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID,
+			"discord_role_ids": id.DiscordRoleIDs, "action": "reorder",
+			"adventure_id": adventureID, "signup_id": parts[3],
+			"position": position, "reason": "Мастер изменил порядок очереди через панель",
+		}
+		if err := b.post(AdventurePanelPath, payload, nil); err != nil {
+			b.edit(s, i, "Не удалось изменить очередь: "+err.Error(), nil)
+			return true
+		}
+		b.showAdventurePanel(s, i, id, adventureID, "Порядок очереди обновлён.")
 	case "remove":
-		signupID:=p[len(p)-1]
-		payload:=map[string]any{"guild_id":id.GuildID,"discord_user_id":id.DiscordUserID,"discord_role_ids":id.DiscordRoleIDs,"action":"remove","adventure_id":advID,"signup_id":signupID,"reason":"Мастер снял заявку через панель"}
-		if err:=b.post(AdventurePanelPath,payload,nil); err!=nil { b.edit(s,i,"Не удалось снять заявку: "+err.Error(),nil); return true }
-		b.showAdventurePanel(s,i,id,advID,"Заявка снята; очередь пересчитана.")
-	default: b.edit(s,i,"Неизвестное действие панели.",nil)
+		if len(parts) != 4 {
+			b.edit(s, i, "Некорректная кнопка снятия заявки.", nil)
+			return true
+		}
+		payload := map[string]any{
+			"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID,
+			"discord_role_ids": id.DiscordRoleIDs, "action": "remove",
+			"adventure_id": adventureID, "signup_id": parts[3],
+			"reason": "Мастер снял заявку через панель",
+		}
+		if err := b.post(AdventurePanelPath, payload, nil); err != nil {
+			b.edit(s, i, "Не удалось снять заявку: "+err.Error(), nil)
+			return true
+		}
+		b.showAdventurePanel(s, i, id, adventureID, "Заявка снята; очередь пересчитана.")
+	default:
+		b.edit(s, i, "Неизвестное действие панели.", nil)
 	}
 	return true
 }
+
 
 func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
 	data := i.MessageComponentData()
