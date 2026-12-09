@@ -34,15 +34,15 @@ type adventurePanelSignup struct {
 }
 
 type adventurePanelView struct {
-	ID          string                 `json:"id"`
-	Title       string                 `json:"title"`
-	Status      string                 `json:"status"`
-	MinLevel    int                    `json:"min_level"`
-	MaxLevel    int                    `json:"max_level"`
-	Seats       int                    `json:"seats"`
-	Occupied    int                    `json:"occupied"`
-	Queued      int                    `json:"queued"`
-	Signups     []adventurePanelSignup `json:"signups"`
+	ID       string                 `json:"id"`
+	Title    string                 `json:"title"`
+	Status   string                 `json:"status"`
+	MinLevel int                    `json:"min_level"`
+	MaxLevel int                    `json:"max_level"`
+	Seats    int                    `json:"seats"`
+	Occupied int                    `json:"occupied"`
+	Queued   int                    `json:"queued"`
+	Signups  []adventurePanelSignup `json:"signups"`
 }
 
 func (h *Handler) adventurePanel(w http.ResponseWriter, r *http.Request) {
