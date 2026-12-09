@@ -1151,20 +1151,13 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
 			return true
 		}
-		detail, err := b.fetchAdventureDetails(b.identity(i, u), adventureID)
-		if err != nil || detail.Status != "registration_open" {
-			b.edit(s, i, "Анонс недоступен: проверь права мастера и убедись, что регистрация открыта.", nil)
-			return true
-		}
-		detail, err := b.fetchAdventureDetails(b.identity(i, u), adventureID)
+		id := b.identity(i, u)
+		detail, err := b.fetchAdventureDetails(id, adventureID)
 		if err != nil {
 			b.edit(s, i, "Не удалось подготовить анонс: "+err.Error(), nil)
 			return true
 		}
-		b.publishAdventureAnnouncement(s, i, b.identity(i, u), detail)
-		return true
-		}
-		b.edit(s, i, "📣 **Анонс опубликован в этом канале.**", []discordgo.MessageComponent{})
+		b.publishAdventureAnnouncement(s, i, id, detail)
 		return true
 	}
 	if strings.HasPrefix(data.CustomID, "fm-adventure-action:") {

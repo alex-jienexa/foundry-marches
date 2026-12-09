@@ -208,17 +208,17 @@ BEGIN
   PERFORM create_adventure_signup(a,c2);
   PERFORM set_config('app.user_id',u3::text,true);
   PERFORM create_adventure_signup(a,c3);
-  SELECT id INTO s4 FROM adventure_signups
-  WHERE adventure_id=a AND character_id=c2 AND state='queued';
-  SELECT id INTO s5 FROM adventure_signups
-  WHERE adventure_id=a AND character_id=c3 AND state='queued';
+  SELECT s.id INTO s4 FROM adventure_signups s
+  WHERE s.adventure_id=a AND s.character_id=c2 AND s.state='queued';
+  SELECT s.id INTO s5 FROM adventure_signups s
+  WHERE s.adventure_id=a AND s.character_id=c3 AND s.state='queued';
   IF s4 IS NULL OR s5 IS NULL THEN
     RAISE EXCEPTION 'panel queue fixture did not create two queued signups';
   END IF;
   PERFORM set_config('app.user_id',u1::text,true);
   PERFORM reorder_adventure_signup(a,s5,1);
-  IF (SELECT id FROM adventure_signups WHERE adventure_id=a AND state='queued'
-      ORDER BY manual_order NULLS LAST,queued_at,id LIMIT 1) <> s5 THEN
+  IF (SELECT s.id FROM adventure_signups s WHERE s.adventure_id=a AND s.state='queued'
+      ORDER BY s.manual_order NULLS LAST,s.queued_at,s.id LIMIT 1) <> s5 THEN
     RAISE EXCEPTION 'GM queue reorder did not move signup to first position';
   END IF;
   IF remove_adventure_signup(s4,'Проверка удаления из очереди') <> 'removed' THEN
