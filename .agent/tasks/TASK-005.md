@@ -5,7 +5,7 @@ status: in_progress
 priority: high
 assignee: unassigned
 created_at: '2026-11-17'
-updated_at: '2026-12-02'
+updated_at: '2026-12-09'
 estimate: null
 parent: null
 depends_on:
@@ -72,8 +72,9 @@ labels:
 - Final Project checks run 46923474876 passed on commit 834565d1670701efa935d477718d4ac81c10b8b0: backend formatting/tests/vet, Compose, operations, documentation and PostgreSQL 15/16/18.
 - Discord integration commits: c52e5645 (commands + outbox delivery), 9be0995e (gofmt and test correction), ad7ea7fa (hide GM reservations from player lists until publication), 834565d1 (cross-user withdrawal denial test).
 - PostgreSQL fixture now uses three independent users/Discord IDs to verify character ownership, cross-user offer decisions and withdrawal denial, queue promotion, correct DM recipient mapping, lease retry and pre-publication reservation visibility.
+- Project checks run 48255313348 passed on commit b0929917ad64457f467cc9654d178b5aabd54bd8: backend formatting/tests/vet, Compose image build, operations, documentation, PostgreSQL 15/16/18 and isolated PostgreSQL 18 restore rehearsal.
 - Manual DEV acceptance is pending. Migrations 0016–0018 have not been applied to DEV or Production; no deployment was performed.
-- Discord UX follow-up: management cards and valid-state buttons, localized next-step guidance, `/adventure-edit`, public `/adventure-announce` Embed with a private active-character selector and server-validated signup. CI pending.
+- Discord UX follow-up implemented: state-aware GM Embed cards with only valid lifecycle buttons and next-step guidance; API errors list allowed actions for current state; `/adventure-edit` supports draft-only edits; `/adventure-announce` posts a public Embed with a private active-character selector and server-validated signup.
 - 2026-12-02 — GitHub Actions Project checks run `46904273877` (run 624) passed on commit `e01a3a131f97edfa5fc4a25bb4156909df3f5d72`: docs validation, Go format/tests/vet, Compose, operations, PostgreSQL 15/16/18 baseline checks, incremental migrations including 0016 and rerun, runtime grants/append-only boundary, adventure lifecycle fixture, Foundry persistence/sync integration tests and isolated PostgreSQL 18 restore rehearsal.
 - Manual DEV acceptance is not performed. Migrations 0016–0018 have not been applied to DEV or Production; no deployment was performed.
 
@@ -84,4 +85,4 @@ labels:
 - 2026-12-02 — Владелец утвердил правила предварительных GM reservations, snapshot уровня, переноса/отмены и неопределённой даты. Начата совместная реализация частей A и B.
 - 2026-12-02 — Project checks run 46904273877 passed; manual DEV acceptance remains pending.
 - 2026-12-02 — части C/D и базовая Discord-интеграция реализованы. Slash-команды игроков/мастера, приватные DM предложений, leased outbox delivery и тесты межпользовательской изоляции добавлены. Project checks run 46923474876 прошёл на 834565d.
-- 2026-12-09 — UX-улучшение приключений: карточка мастера с подсказкой следующего допустимого перехода и кнопками, подробная ошибка при недопустимом переходе, редактирование черновика и публичный Embed-анонс с приватным выбором персонажа. Проверки CI ожидают запуска; ручная DEV-приёмка после применения миграций 0016–0018 остаётся отдельным этапом.
+- 2026-12-09 — UX-улучшение приключений: карточка мастера с подсказкой следующего допустимого перехода и контекстными кнопками, подробные сообщения о допустимых действиях, редактирование черновика и публичный Embed-анонс с приватным выбором персонажа. Project checks run 48255313348 прошёл на b092991; ручная DEV-приёмка после применения миграций 0016–0018 остаётся отдельным этапом.

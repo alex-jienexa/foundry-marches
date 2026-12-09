@@ -1,16 +1,13 @@
-## Latest checkpoint — TASK-005 Discord integration complete in code (2026-12-02)
+## Latest checkpoint — TASK-005 adventure Discord UX complete in code (2026-12-09)
 
-- Branch: `feat/v0.3`; latest commit: `834565d1670701efa935d477718d4ac81c10b8b0`.
-- Functional Discord integration commit: `c52e5645dda28b43027ecc9768af012a2e7659f9` — player/GM slash commands, private ephemeral replies, offer DMs and leased transactional outbox delivery.
-- Formatting/test correction: `9be0995eac96c4609daf77dec9e8dcb10aa34707`.
-- Additional player isolation regression: `834565d1670701efa935d477718d4ac81c10b8b0` verifies a different user cannot withdraw the signup.
-- Privacy correction: `ad7ea7fa54b6d52405c94ba3e1c0bda4c8dac91c` hides GM-reserved signups from `/adventure-mine` until the adventure is published; SQL fixture verifies they become visible after publication and do not generate offer DMs.
-- Commands: `/adventures`, `/adventure-apply`, `/adventure-mine`, `/adventure-withdraw`, `/adventure-offer`, `/adventure-create`, `/adventure-manage`, `/adventure-reserve`.
-- Migration 0018 adds leased Discord outbox delivery with unique lease tokens, retry state and delivered timestamp. Offer expiry snapshots prevent stale offer events from generating duplicate notifications. Delivery is at-least-once; a rare duplicate DM is possible if Discord accepted a message but the bot failed before ACK.
-- Player isolation fixture uses three separate synthetic users/Discord IDs and verifies character ownership, cross-user offer decision and withdrawal denial, queue promotion and recipient mapping. This specifically covers player operations without requiring a second real Discord account.
-- Final Project checks run `46923474876` passed on latest commit `834565d`: backend, Compose, operations, documentation and PostgreSQL 15/16/18.
-- Manual DEV acceptance scenario: `docs/testing/adventure-dev-acceptance.md`. It uses only North / Северное Королевство and includes GM, player, reservation visibility and DM delivery checks.
-- No DEV or Production migrations have been applied; no deployment was performed. Manual DEV acceptance remains pending explicit owner approval to apply migrations 0016–0018.
+- Branch: `feat/v0.3`; latest feature commit: `b0929917ad64457f467cc9654d178b5aabd54bd8`; state checkpoint updated after its successful CI run.
+- Feature commit: `a33718cd39dc2d8dad4a05a23e40068940396d8f` — state-aware GM cards, valid lifecycle buttons, localized next-step guidance, detailed API transition errors, draft editing and public Embed announcements with private character selection.
+- Build/test correction: `b1838d12e3604e4fe9b181042250a91e9bf8c2df`; command registration regression coverage: `b0929917ad64457f467cc9654d178b5aabd54bd8`.
+- GM card is shown after adventure create/manage/edit. It explains the current state and next allowed step; buttons are restricted to valid transitions. Actions requiring a reason or schedule fields remain in `/adventure-manage`; draft fields can be changed with `/adventure-edit`.
+- `/adventure-announce` publishes an Embed to the channel where invoked. While registration is open, the GM card also offers an announce button. Players click **Записаться**, receive a private selector of their own active characters, and submit through the existing ownership/level/registration checks.
+- API action `details` is protected by `adventures.publish` and scoped to the active campaign. Transition errors include current status and allowed actions.
+- Project checks run `48255313348` passed on latest commit: backend formatting/tests/vet, Compose image build, operations, documentation, PostgreSQL 15/16/18 and isolated PostgreSQL 18 restore rehearsal.
+- Manual DEV acceptance remains pending. Migrations 0016–0018 have not been applied to DEV or Production; no deployment was performed. Use `docs/testing/adventure-dev-acceptance.md` after explicit approval to apply them.
 
 ## Latest checkpoint — TASK-005 parts A/B implementation started (2026-12-02)
 
@@ -47,7 +44,7 @@
 
 ## Next actions
 
-1. TASK-005: review migration 0017/API, run CI and finish Discord slash commands/outbox delivery; defer manual DEV acceptance until all TASK-005 parts are complete. Apply migrations only after explicit owner approval; do not deploy automatically.
+1. TASK-005: code and CI are complete through adventure management UX and player signup announcement. After explicit owner approval, back up DEV, apply migrations 0016–0018 and run docs/testing/adventure-dev-acceptance.md. Do not apply to Production or deploy automatically.
 2. TASK-004: finish the remaining DEV acceptance for character-connect restrictions and sync outage/recovery matrix; do not infer acceptance from unit/CI tests.
 3. TASK-003/TASK-014: complete RBAC route/audit review, verify Production backup schedule, off-host copy, isolated restore from a real Production archive, and host health report. No destructive Production operations.
 4. TASK-017/TASK-018: retain release/deployment gates; no automatic Production CD without backup/restore gate and explicit owner approval.
