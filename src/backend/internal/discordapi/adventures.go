@@ -498,7 +498,9 @@ func (h *Handler) getAdventureDetails(w http.ResponseWriter, r *http.Request, ad
 SELECT a.id::text, a.title, COALESCE(a.description,''), COALESCE(a.hook,''),
        COALESCE(a.meeting_place,''), a.status, a.starts_at::text, a.duration_min,
        a.min_level, a.max_level, a.seats,
-       count(s.id) FILTER (WHERE s.state IN ('pending_confirmation','confirmed','offered'))::integer
+       count(s.id) FILTER (WHERE s.state IN ('pending_confirmation','confirmed','offered'))::integer,
+       COALESCE(a.discord_announcement_guild_id,''), COALESCE(a.discord_announcement_channel_id,''),
+       COALESCE(a.discord_announcement_message_id,'')
 FROM adventures a
 JOIN application_state st ON st.singleton_id=1 AND st.active_campaign_id=a.campaign_id
 LEFT JOIN adventure_signups s ON s.adventure_id=a.id
