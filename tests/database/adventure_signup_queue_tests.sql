@@ -16,6 +16,8 @@ DECLARE
   s1 uuid;
   s2 uuid;
   s3 uuid;
+  s4 uuid;
+  s5 uuid;
   campaign uuid;
   world uuid;
   state text;
