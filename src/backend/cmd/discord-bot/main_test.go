@@ -890,6 +890,7 @@ func TestAdventureCommandsAreRegistered(t *testing.T) {
 		"adventures": false, "adventure-apply": false, "adventure-mine": false,
 		"adventure-withdraw": false, "adventure-offer": false, "adventure-create": false,
 		"adventure-manage": false, "adventure-reserve": false,
+		"adventure-edit": false, "adventure-announce": false,
 	}
 	for _, command := range adventureCommands() {
 		if _, ok := want[command.Name]; !ok {
