@@ -173,10 +173,11 @@ ORDER BY a.starts_at NULLS LAST, a.created_at DESC
 
 func (h *Handler) getPublishedAdventureDetails(w http.ResponseWriter, r *http.Request, userID, adventureID string) {
 	var item adventureDetailsResponse
+	var description, hook, meetingPlace sql.NullString
 	var starts, myState, offerExpires sql.NullString
 	var duration, queuePosition sql.NullInt64
 	err := h.db.QueryRowContext(r.Context(), `
-		SELECT a.id::text, a.title, a.description, a.hook, a.meeting_place, a.status,
+		SELECT a.id::text, a.title, COALESCE(a.description,''), COALESCE(a.hook,''), COALESCE(a.meeting_place,''), a.status,
 		       a.starts_at::text, a.duration_min, a.min_level, a.max_level, a.seats,
 		       count(s.id) FILTER (WHERE s.state IN ('pending_confirmation','confirmed','offered'))::integer,
 		       mine.state, mine.queue_position, mine.offer_expires_at::text
@@ -193,14 +194,18 @@ func (h *Handler) getPublishedAdventureDetails(w http.ResponseWriter, r *http.Re
 		    WHERE adventure_id=a.id AND state='queued'
 		  ) positions ON positions.id=own.id
 		  WHERE own.adventure_id=a.id AND own.user_id=$2
-		    AND own.state IN ('pending_confirmation','confirmed','offered','queued')
+		    AND own.state IN ('pending_confirmation','confirmed','offered','queued','revoked')
 		  ORDER BY own.queued_at DESC, own.id
 		  LIMIT 1
 		) mine ON true
-		WHERE a.id=$1 AND a.status IN ('published','registration_open','registration_closed')
+		WHERE a.id=$1 AND (a.status IN ('published','registration_open','registration_closed') OR EXISTS (
+			SELECT 1 FROM adventure_signups visible
+			WHERE visible.adventure_id=a.id AND visible.user_id=$2
+			  AND visible.state IN ('pending_confirmation','confirmed','offered','queued','revoked')
+		))
 		GROUP BY a.id, mine.state, mine.queue_position, mine.offer_expires_at
 	`, adventureID, userID).Scan(
-		&item.ID, &item.Title, &item.Description, &item.Hook, &item.MeetingPlace, &item.Status,
+		&item.ID, &item.Title, &description, &hook, &meetingPlace, &item.Status,
 		&starts, &duration, &item.MinLevel, &item.MaxLevel, &item.Seats, &item.Occupied,
 		&myState, &queuePosition, &offerExpires,
 	)
@@ -212,6 +217,9 @@ func (h *Handler) getPublishedAdventureDetails(w http.ResponseWriter, r *http.Re
 		writeError(w, http.StatusInternalServerError, "не удалось получить подробности приключения")
 		return
 	}
+	item.Description = description.String
+	item.Hook = hook.String
+	item.MeetingPlace = meetingPlace.String
 	if starts.Valid {
 		item.StartsAt = &starts.String
 	}
