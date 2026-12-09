@@ -31,12 +31,15 @@ BEGIN
   FROM adventure_signups
   WHERE adventure_id = p_adventure_id AND state = 'queued';
 
+  PERFORM 1 FROM adventure_signups
+  WHERE adventure_id = p_adventure_id AND state = 'queued'
+  FOR UPDATE;
+
   SELECT position INTO v_current_position
   FROM (
     SELECT id, row_number() OVER (ORDER BY manual_order NULLS LAST, queued_at, id)::integer AS position
     FROM adventure_signups
     WHERE adventure_id = p_adventure_id AND state = 'queued'
-    FOR UPDATE
   ) queued
   WHERE id = p_signup_id;
 

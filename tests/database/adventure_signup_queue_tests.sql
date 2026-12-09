@@ -197,6 +197,40 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'offer creation was not recorded in the transactional outbox';
   END IF;
+
+  -- GM queue controls: deterministic reordering and safe removal of queued rows.
+  PERFORM set_config('app.user_id',u1::text,true);
+  PERFORM set_config('app.reason','Проверка панели мастера',true);
+  PERFORM create_adventure_signup(a,c1);
+  PERFORM set_config('app.user_id',u2::text,true);
+  PERFORM create_adventure_signup(a,c2);
+  PERFORM set_config('app.user_id',u3::text,true);
+  PERFORM create_adventure_signup(a,c3);
+  SELECT id INTO s4 FROM adventure_signups
+  WHERE adventure_id=a AND character_id=c2 AND state='queued';
+  SELECT id INTO s5 FROM adventure_signups
+  WHERE adventure_id=a AND character_id=c3 AND state='queued';
+  IF s4 IS NULL OR s5 IS NULL THEN
+    RAISE EXCEPTION 'panel queue fixture did not create two queued signups';
+  END IF;
+  PERFORM set_config('app.user_id',u1::text,true);
+  PERFORM reorder_adventure_signup(a,s5,1);
+  IF (SELECT id FROM adventure_signups WHERE adventure_id=a AND state='queued'
+      ORDER BY manual_order NULLS LAST,queued_at,id LIMIT 1) <> s5 THEN
+    RAISE EXCEPTION 'GM queue reorder did not move signup to first position';
+  END IF;
+  IF remove_adventure_signup(s4,'Проверка удаления из очереди') <> 'removed' THEN
+    RAISE EXCEPTION 'GM could not remove a queued signup';
+  END IF;
+  IF (SELECT state FROM adventure_signups WHERE id=s4) <> 'removed' THEN
+    RAISE EXCEPTION 'GM queue removal did not mark signup removed';
+  END IF;
+  BEGIN
+    PERFORM remove_adventure_signup(s2,'Нельзя снимать подтверждённого');
+    RAISE EXCEPTION 'GM must not force-remove a confirmed participant';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
 END $$;
 
 ROLLBACK;

@@ -20,6 +20,10 @@
    - `0013_campaign_world_time_scope.sql` добавляет campaign/world scope к временным записям и составные FK без пересчёта абсолютных дней.
    - `0014_campaign_calendar_management.sql` добавляет описание календаря и узкие runtime column grants для создания/редактирования кампаний и изменения метаданных календаря из Discord; календарные правила остаются read-only для runtime role.
    - `0015_campaign_creation_world_lookup.sql` выдаёт `foundry_api` только column-level SELECT на `game_worlds.id` и `game_worlds.slug`: таблица создаётся миграцией 0011 уже после bootstrap-grants.
+   - `0016_adventure_lifecycle.sql` защищает lifecycle приключений, историю и снимки заявок.
+   - `0017_adventure_signup_queue.sql` добавляет атомарную очередь, предложения и TTL.
+   - `0018_adventure_discord_outbox.sql` добавляет leased delivery уведомлений о предложении места.
+   - `0019_adventure_gm_panel.sql` добавляет безопасное перемещение заявок в очереди и ограниченное снятие только queued/offered заявок; confirmed участников нельзя принудительно снимать.
 7. Применение при старте (как в исходном плане) — одним контролируемым migrator/lock, не одновременно API и worker. Runtime-команды не должны получать повышенные права.
 8. Перед production: резервная копия и проверенное восстановление; для необратимого изменения — согласованный план восстановления, а не фиктивный откат DROP.
 

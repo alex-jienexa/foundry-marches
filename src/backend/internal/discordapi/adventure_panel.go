@@ -136,15 +136,18 @@ SELECT set_config('app.user_id',$1,true), set_config('app.reason','Измене�
 	var currentSeats, occupied int
 	var status string
 	err = tx.QueryRowContext(r.Context(), `
-SELECT a.seats, a.status,
-       count(s.id) FILTER (WHERE s.state IN ('pending_confirmation','confirmed','offered'))::integer
+SELECT a.seats, a.status
 FROM adventures a
 JOIN application_state st ON st.singleton_id=1 AND st.active_campaign_id=a.campaign_id
-LEFT JOIN adventure_signups s ON s.adventure_id=a.id
 WHERE a.id=$1
-GROUP BY a.id
 FOR UPDATE OF a
-`, req.AdventureID).Scan(&currentSeats, &status, &occupied)
+`, req.AdventureID).Scan(&currentSeats, &status)
+	if err == nil {
+		err = tx.QueryRowContext(r.Context(), `
+SELECT count(*) FILTER (WHERE state IN ('pending_confirmation','confirmed','offered'))::integer
+FROM adventure_signups WHERE adventure_id=$1
+`, req.AdventureID).Scan(&occupied)
+	}
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "приключение не найдено в активной кампании")
 		return
