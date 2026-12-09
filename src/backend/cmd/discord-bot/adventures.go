@@ -605,12 +605,8 @@ func adventureManageComponents(adventureID, status string) []discordgo.MessageCo
 		"registration_closed": {{"open_registration", "Открыть регистрацию", discordgo.SuccessButton}, {"start", "Начать", discordgo.SuccessButton}},
 		"running":             {{"complete", "Завершить", discordgo.SuccessButton}},
 	}
-	available := actions[status]
-	if len(available) == 0 {
-		return nil
-	}
-	buttons := make([]discordgo.MessageComponent, 0, len(available)+1)
-	for _, action := range available {
+	buttons := make([]discordgo.MessageComponent, 0, len(actions[status])+1)
+	for _, action := range actions[status] {
 		buttons = append(buttons, discordgo.Button{
 			Label: action.label, Style: action.style,
 			CustomID: "fm-adventure-action:" + adventureID + ":" + action.action,
@@ -622,9 +618,17 @@ func adventureManageComponents(adventureID, status string) []discordgo.MessageCo
 			CustomID: "fm-adventure-announce:" + adventureID,
 		})
 	}
-	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: buttons}}
+	rows := []discordgo.MessageComponent{}
+	if len(buttons) > 0 {
+		rows = append(rows, discordgo.ActionsRow{Components: buttons})
+	}
+	rows = append(rows, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{Label: "Состав и очередь", Style: discordgo.SecondaryButton,
+			CustomID: "fm-adventure-panel:view:" + adventureID,
+			Emoji: &discordgo.ComponentEmoji{Name: "👥"}},
+	}})
+	return rows
 }
-
 func adventureAnnouncementEmbed(detail adventureDetails) *discordgo.MessageEmbed {
 	description := detail.Description
 	if detail.Hook != "" {
