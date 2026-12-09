@@ -625,7 +625,7 @@ func adventureManageComponents(adventureID, status string) []discordgo.MessageCo
 	rows = append(rows, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
 		discordgo.Button{Label: "Состав и очередь", Style: discordgo.SecondaryButton,
 			CustomID: "fm-adventure-panel:view:" + adventureID,
-			Emoji: &discordgo.ComponentEmoji{Name: "👥"}},
+			Emoji:    &discordgo.ComponentEmoji{Name: "👥"}},
 	}})
 	return rows
 }

@@ -224,7 +224,7 @@ BEGIN
   IF remove_adventure_signup(s4,'Проверка удаления из очереди') <> 'removed' THEN
     RAISE EXCEPTION 'GM could not remove a queued signup';
   END IF;
-  IF (SELECT state FROM adventure_signups WHERE id=s4) <> 'removed' THEN
+  IF (SELECT s.state FROM adventure_signups s WHERE s.id=s4) <> 'removed' THEN
     RAISE EXCEPTION 'GM queue removal did not mark signup removed';
   END IF;
   BEGIN
