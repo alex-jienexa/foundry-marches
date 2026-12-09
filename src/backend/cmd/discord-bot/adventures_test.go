@@ -117,7 +117,7 @@ func TestAdventureCommandsExposeManagementAndPlayerAnnouncementFlow(t *testing.T
 	for _, command := range commands {
 		names[command.Name] = true
 	}
-	for _, name := range []string{"adventure-create", "adventure-manage", "adventure-edit", "adventure-announce", "adventure-reserve", "adventure-apply"} {
+	for _, name := range []string{"adventure-create", "adventure-manage", "adventure-edit", "adventure-announce", "adventure-reserve", "adventure-apply", "adventure-panel"} {
 		if !names[name] {
 			t.Errorf("adventure command %q is not registered", name)
 		}

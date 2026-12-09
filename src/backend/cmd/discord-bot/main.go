@@ -849,9 +849,6 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			},
 			Footer: &discordgo.MessageEmbedFooter{Text: "FoundryMarches · Изменение игровых часов"},
 		})
-	case "adventures", "adventure-apply", "adventure-mine", "adventure-withdraw", "adventure-offer",
-		"adventure-create", "adventure-manage", "adventure-reserve":
-		b.handleAdventureCommand(s, i, id)
 	case "integration-status":
 		b.showIntegrationStatus(s, i)
 	case "role-grant":
@@ -913,6 +910,10 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			b.edit(s, i, "Такого сопоставления не было.", nil)
 		}
 	default:
+		if isAdventureCommand(i.ApplicationCommandData().Name) {
+			b.handleAdventureCommand(s, i, id)
+			return
+		}
 		b.edit(s, i, "Неизвестная команда.", nil)
 	}
 }

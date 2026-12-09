@@ -121,7 +121,19 @@ func adventureCommands() []*discordgo.ApplicationCommand {
 		{Name: "adventure-announce", Description: "Опубликовать Embed-анонс с кнопкой записи в текущем канале (мастер)", Options: []*discordgo.ApplicationCommandOption{
 			str("adventure_id", "ID опубликованного приключения", true),
 		}},
+		{Name: "adventure-panel", Description: "Открыть карточку управления приключением без изменения состояния (мастер)", Options: []*discordgo.ApplicationCommandOption{
+			str("adventure_id", "ID приключения", true),
+		}},
 	}
+}
+
+func isAdventureCommand(name string) bool {
+	for _, command := range adventureCommands() {
+		if command.Name == name {
+			return true
+		}
+	}
+	return false
 }
 
 func (b *bot) handleAdventureCommand(s *discordgo.Session, i *discordgo.InteractionCreate, id identity) {
@@ -331,6 +343,8 @@ func (b *bot) handleAdventureCommand(s *discordgo.Session, i *discordgo.Interact
 			return
 		}
 		b.showAdventureManageCard(s, i, id, o["adventure_id"], "Параметры черновика обновлены.")
+	case "adventure-panel":
+		b.showAdventureManageCard(s, i, id, o["adventure_id"], "Панель управления приключением. Здесь показаны только допустимые действия.")
 	case "adventure-announce":
 		detail, err := b.fetchAdventureDetails(id, o["adventure_id"])
 		if err != nil {
