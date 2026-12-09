@@ -52,16 +52,15 @@ type adventureSignupListResponse struct {
 	} `json:"signups"`
 }
 
-
 type adventurePanelSignupItem struct {
-	SignupID string `json:"signup_id"`
-	CharacterName string `json:"character_name"`
-	DiscordUserID string `json:"discord_user_id"`
-	State string `json:"state"`
-	LevelAtSignup int `json:"level_at_signup"`
+	SignupID       string  `json:"signup_id"`
+	CharacterName  string  `json:"character_name"`
+	DiscordUserID  string  `json:"discord_user_id"`
+	State          string  `json:"state"`
+	LevelAtSignup  int     `json:"level_at_signup"`
 	OfferExpiresAt *string `json:"offer_expires_at"`
-	QueuePosition *int `json:"queue_position"`
-	GMReserved bool `json:"is_gm_reserved"`
+	QueuePosition  *int    `json:"queue_position"`
+	GMReserved     bool    `json:"is_gm_reserved"`
 }
 type adventurePanelResponse struct {
 	ID       string                     `json:"id"`
@@ -954,7 +953,9 @@ func (b *bot) handleAdventurePanelComponent(s *discordgo.Session, i *discordgo.I
 
 func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
 	data := i.MessageComponentData()
-	if b.handleAdventurePanelComponent(s, i, data.CustomID) { return true }
+	if b.handleAdventurePanelComponent(s, i, data.CustomID) {
+		return true
+	}
 	if strings.HasPrefix(data.CustomID, "fm-adventure-announce:") {
 		adventureID := strings.TrimPrefix(data.CustomID, "fm-adventure-announce:")
 		u := interactionUser(i)
