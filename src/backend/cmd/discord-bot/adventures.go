@@ -39,6 +39,9 @@ type adventureDetails struct {
 	MaxLevel     int     `json:"max_level"`
 	Seats        int     `json:"seats"`
 	Occupied     int     `json:"occupied"`
+	MyState      *string `json:"my_signup_state"`
+	MyQueuePosition *int `json:"my_queue_position"`
+	OfferExpiresAt *string `json:"offer_expires_at"`
 }
 
 type adventureSignupListResponse struct {
@@ -97,6 +100,9 @@ func adventureCommands() []*discordgo.ApplicationCommand {
 	}
 	return []*discordgo.ApplicationCommand{
 		{Name: "adventures", Description: "Показать опубликованные приключения активной кампании"},
+		{Name: "adventure-info", Description: "Подробная информация о доступном приключении", Options: []*discordgo.ApplicationCommandOption{
+			str("adventure_id", "ID приключения из /adventures", true),
+		}},
 		{Name: "adventure-apply", Description: "Подать заявку персонажем на приключение", Options: []*discordgo.ApplicationCommandOption{
 			str("adventure_id", "ID приключения из /adventures", true), str("character_id", "ID персонажа из /my-characters", true),
 		}},
@@ -198,7 +204,30 @@ func (b *bot) handleAdventureCommand(s *discordgo.Session, i *discordgo.Interact
 		}
 		embed.Footer = &discordgo.MessageEmbedFooter{Text: "Для заявки используй /adventure-apply; ID своего персонажа смотри в /my-characters"}
 		b.editEmbed(s, i, embed)
+	case "adventure-info":
+		var detail adventureDetails
+		payload := struct {
+			identity
+			Action string `json:"action"`
+			AdventureID string `json:"adventure_id"`
+		}{id, "details", o["adventure_id"]}
+		if err := b.post(AdventureSignupPath, payload, &detail); err != nil {
+			b.edit(s, i, "Не удалось открыть приключение: "+err.Error(), nil)
+			return
+		}
+		embed := adventureAnnouncementEmbed(detail)
+		embed.Footer = &discordgo.MessageEmbedFooter{Text: "Подробности приключения · FoundryMarches"}
+		if detail.MyState != nil {
+			state := adventureSignupStateLabel(*detail.MyState)
+			if detail.MyQueuePosition != nil { state += fmt.Sprintf(" · позиция в очереди: %d", *detail.MyQueuePosition) }
+			if detail.OfferExpiresAt != nil { state += " · предложение до " + *detail.OfferExpiresAt }
+			embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{Name: "Ваша заявка", Value: state, Inline: false})
+		} else {
+			embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{Name: "Ваша заявка", Value: "Пока не подана. Используйте /adventure-apply.", Inline: false})
+		}
+		b.editEmbed(s, i, embed)
 	case "adventure-apply":
+
 		var result struct {
 			Status   string `json:"status"`
 			SignupID string `json:"signup_id"`
