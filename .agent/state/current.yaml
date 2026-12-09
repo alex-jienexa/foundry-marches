@@ -2,8 +2,8 @@ schema_version: '1.0'
 project_status: active
 health: at_risk
 updated_at: '2026-12-09T11:30:00+03:00'
-current_focus: TASK-006 — следующий продуктовый этап: награды и экономика; TASK-005 принят владельцем после успешной DEV-приёмки
-active_task: TASK-006
+current_focus: "TASK-006 — следующий продуктовый этап: награды и экономика; TASK-005 принят владельцем после успешной DEV-приёмки"
+active_task: TASK-025
 active_branch: feat/v0.3
 last_checkpoint: '2026-12-09: Владелец подтвердил успешную ручную DEV-приёмку TASK-005: создание, lifecycle, панель /adventure-panel, допустимые кнопки, Embed-анонс и запись персонажа работают. CI run 48256594296 passed на 24fdfea6bd9a83eb462a06f9b80a8ea61702c702. TASK-005 принят; следующая задача TASK-006. Дополнительные кнопки GM для состава/очереди выделены в TASK-025; они не считаются реализованными.'
 last_verified_commit: 24fdfea6bd9a83eb462a06f9b80a8ea61702c702

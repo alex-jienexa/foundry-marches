@@ -19,7 +19,7 @@ files_owned:
 - .github/workflows/ci.yml
 labels:
 - stage-3
-- in-progress
+- accepted
 ---
 
 # 3. Приключения
