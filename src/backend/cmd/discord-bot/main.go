@@ -59,6 +59,7 @@ const (
 	AdventureManagePath      = "/api/internal/discord/adventure/manage"
 	AdventureReservePath     = "/api/internal/discord/adventure/reserve"
 	AdventureSignupPath      = "/api/internal/discord/adventure/signup"
+	AdventurePanelPath       = "/api/internal/discord/adventure/panel"
 	AdventureOutboxClaimPath = "/api/internal/discord/adventure/outbox/claim"
 	AdventureOutboxAckPath   = "/api/internal/discord/adventure/outbox/ack"
 )
