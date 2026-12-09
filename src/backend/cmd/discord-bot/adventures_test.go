@@ -135,22 +135,42 @@ func TestCommandOptionsReadBooleanValue(t *testing.T) {
 
 
 func TestAdventurePanelControlsExposeQueueAndCapacity(t *testing.T) {
-	position:=2
-	panel:=adventurePanelResponse{ID:"adv-1",Title:"Тест",Status:"registration_open",Seats:3,Occupied:2,Queued:1,
-		Signups:[]adventurePanelSignupItem{{SignupID:"signup-1",CharacterName:"Герой",State:"queued",QueuePosition:&position}}}
-	rows:=adventurePanelComponents(panel)
-	if len(rows)!=2 { t.Fatalf("panel rows=%d, want controls and queue selector",len(rows)) }
-	control:=rows[0].(discordgo.ActionsRow)
-	if len(control.Components)!=4 { t.Fatalf("control buttons=%d, want 4",len(control.Components)) }
-	menu:=rows[1].(discordgo.ActionsRow).Components[0].(discordgo.SelectMenu)
-	if menu.CustomID!="fm-adventure-panel:select:adv-1"||len(menu.Options)!=1 { t.Fatalf("unexpected queue selector: %+v",menu) }
+	position := 2
+	panel := adventurePanelResponse{
+		ID: "adv-1", Title: "Тест", Status: "registration_open",
+		Seats: 3, Occupied: 2, Queued: 1,
+		Signups: []adventurePanelSignupItem{{
+			SignupID: "signup-1", CharacterName: "Герой",
+			State: "queued", QueuePosition: &position,
+		}},
+	}
+	rows := adventurePanelComponents(panel)
+	if len(rows) != 2 {
+		t.Fatalf("panel rows = %d, want controls and queue selector", len(rows))
+	}
+	control := rows[0].(discordgo.ActionsRow)
+	if len(control.Components) != 4 {
+		t.Fatalf("control buttons = %d, want 4", len(control.Components))
+	}
+	menu := rows[1].(discordgo.ActionsRow).Components[0].(discordgo.SelectMenu)
+	if menu.CustomID != "fm-adventure-panel:select:adv-1" || len(menu.Options) != 1 {
+		t.Fatalf("unexpected queue selector: %+v", menu)
+	}
 }
 
 func TestAdventurePanelQueueControlsRespectPosition(t *testing.T) {
-	position:=2
-	rows:=adventurePanelSignupComponents("adv-1",adventurePanelSignupItem{SignupID:"signup-1",State:"queued",QueuePosition:&position})
-	buttons:=rows[0].(discordgo.ActionsRow).Components
-	if len(buttons)!=4 { t.Fatalf("queue buttons=%d, want up/down/remove/back",len(buttons)) }
-	if got:=buttons[0].(discordgo.Button).CustomID; got!="fm-adventure-panel:move:adv-1:signup-1:1" { t.Fatalf("up button=%q",got) }
-	if got:=buttons[1].(discordgo.Button).CustomID; got!="fm-adventure-panel:move:adv-1:signup-1:3" { t.Fatalf("down button=%q",got) }
+	position := 2
+	rows := adventurePanelSignupComponents("adv-1", adventurePanelSignupItem{
+		SignupID: "signup-1", State: "queued", QueuePosition: &position,
+	})
+	buttons := rows[0].(discordgo.ActionsRow).Components
+	if len(buttons) != 4 {
+		t.Fatalf("queue buttons = %d, want up/down/remove/back", len(buttons))
+	}
+	if got := buttons[0].(discordgo.Button).CustomID; got != "fm-adventure-panel:move:adv-1:signup-1:1" {
+		t.Fatalf("up button = %q", got)
+	}
+	if got := buttons[1].(discordgo.Button).CustomID; got != "fm-adventure-panel:move:adv-1:signup-1:3" {
+		t.Fatalf("down button = %q", got)
+	}
 }
