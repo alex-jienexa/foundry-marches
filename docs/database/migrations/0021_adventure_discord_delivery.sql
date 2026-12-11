@@ -6,7 +6,7 @@ WHERE kind IN ('adventure.signup.offered','adventure.signup.expired','adventure.
  'adventure.signup.requeued','adventure.signup.withdrawn','adventure.signup.accepted',
  'adventure.signup.declined','adventure.signup.removed','adventure.signup.cancelled',
  'adventure.lifecycle.notification','adventure.announcement.updated') AND discord_delivered_at IS NULL;
-CREATE OR REPLACE FUNCTION claim_adventure_discord_notifications(p_limit integer DEFAULT 25)
+CREATE OR REPLACE FUNCTION claim_adventure_discord_notifications_v2(p_limit integer DEFAULT 25)
 RETURNS TABLE (
   event_id bigint,
   lease_token uuid,

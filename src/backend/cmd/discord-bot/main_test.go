@@ -889,7 +889,7 @@ func TestAdventureCommandsAreRegistered(t *testing.T) {
 	want := map[string]bool{
 		"adventures": false, "adventure-apply": false, "adventure-mine": false,
 		"adventure-withdraw": false, "adventure-offer": false, "adventure-create": false,
-		"adventure-manage": false, "adventure-reserve": false,
+		"adventure-manage": false, "adventure-reserve": false, "adventure-info": false,
 		"adventure-edit": false, "adventure-announce": false, "adventure-panel": false,
 	}
 	for _, command := range adventureCommands() {

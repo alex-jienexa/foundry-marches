@@ -152,11 +152,10 @@ CREATE TRIGGER trg_adventure_lifecycle_discord_events
 AFTER UPDATE ON adventures
 FOR EACH ROW EXECUTE FUNCTION enqueue_adventure_lifecycle_discord_events();
 
--- 0018 defines this function with a shorter RETURNS TABLE. PostgreSQL cannot
--- replace a function while changing its OUT parameter row type.
-DROP FUNCTION IF EXISTS claim_adventure_discord_notifications(integer);
-
-CREATE FUNCTION claim_adventure_discord_notifications(p_limit integer DEFAULT 25)
+-- Keep migration 0018's offer-only contract intact. The extended event feed
+-- uses a versioned function so replaying the migration chain never downgrades
+-- or changes the return type of the original function.
+CREATE OR REPLACE FUNCTION claim_adventure_discord_notifications_v2(p_limit integer DEFAULT 25)
 RETURNS TABLE (
   event_id bigint,
   lease_token uuid,
@@ -317,9 +316,9 @@ BEGIN
 END
 $$;
 
-REVOKE ALL ON FUNCTION claim_adventure_discord_notifications(integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION claim_adventure_discord_notifications_v2(integer) FROM PUBLIC;
 REVOKE ALL ON FUNCTION complete_adventure_discord_notification(bigint, uuid, boolean, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION claim_adventure_discord_notifications(integer) TO foundry_api;
+GRANT EXECUTE ON FUNCTION claim_adventure_discord_notifications_v2(integer) TO foundry_api;
 GRANT EXECUTE ON FUNCTION complete_adventure_discord_notification(bigint, uuid, boolean, text) TO foundry_api;
 
 COMMIT;
