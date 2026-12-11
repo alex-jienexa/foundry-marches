@@ -1,12 +1,12 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-12-11T23:30:00+03:00'
-current_focus: "TASK-025 — завершение панели мастера и закрытие PR Stage 4–6; затем TASK-006"
+updated_at: '2026-12-11T23:55:00+03:00'
+current_focus: "TASK-025 — ручная DEV-приёмка и RBAC/stale-interaction review; затем TASK-006"
 active_task: TASK-025
 active_branch: feat/v0.3
 last_checkpoint: '2026-12-11: TASK-025: API-поля анонса/истории, управление очередью/вместимостью, Modal переноса и подтверждения отмены с причиной, обновление Embed через outbox; удалена /character-create. CI и DEV acceptance на актуальном HEAD ещё не подтверждены.'
-last_verified_commit: 24fdfea6bd9a83eb462a06f9b80a8ea61702c702
+last_verified_commit: 72bf5ab7d6a29def24453659e9fb495664a1b0c8
 open_blockers:
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
@@ -23,7 +23,7 @@ open_blockers:
 - Foundry → Discord uses a client-bound chat:subscribe key and explicit publicOnly=true; a dedicated non-GM Foundry user/scopedUserId is not required
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
-- TASK-025: выполнить stale-interaction/RBAC review, дождаться полного CI и провести ручную DEV-приёмку
+- TASK-025: выполнить ручную DEV-приёмку и независимый stale-interaction/RBAC review по docs/testing/adventure-dev-acceptance.md
 - PR Stage 4–6: после TASK-025 закрыть полный RBAC/Discord/outbox gap-аудит
 - TASK-006: начать проектирование валют приложения, append-only ledger, наград, магазинов и бюджета сокровищ с учётом ADR-0003
 - Продолжить DEV acceptance запретов character-connect при активных signup/expedition и полного sync outage/recovery matrix

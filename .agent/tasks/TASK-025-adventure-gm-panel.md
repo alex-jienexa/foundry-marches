@@ -1,7 +1,7 @@
 ---
 id: TASK-025
 title: Расширенная панель мастера приключений
-status: in_progress
+status: review
 priority: medium
 assignee: unassigned
 created_at: '2026-12-09'
@@ -20,7 +20,7 @@ files_owned:
 labels:
 - adventures
 - discord-ux
-- in-progress
+- review
 ---
 
 # Расширенная панель мастера приключений
@@ -77,4 +77,4 @@ labels:
 - Проверки stale interactions, permissions и конкуренции на актуальном HEAD.
 - Ручная DEV-приёмка владельцем после обновления API и Discord-бота.
 
-TASK-025 остаётся `in_progress`: автоматические тесты и наличие компонентов не заменяют обязательную DEV-приёмку.
+TASK-025 переведена в `review`: автоматические проверки пройдены, обязательная ручная DEV-приёмка и независимый RBAC/stale-interaction review остаются за владельцем.
