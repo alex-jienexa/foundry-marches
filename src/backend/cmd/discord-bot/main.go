@@ -66,26 +66,26 @@ const (
 
 type bot struct {
 	apiURL, apiToken, guildID string
-	foundryPublicBaseURL      string
-	campaignRoleID            string
-	adminChannelID            string
-	chatChannelID             string
-	relayBaseURL              string
-	relayClientID             string
-	relayChatReadAPIKey       string
-	relayChatReadUserID       string
-	headlessUserID            string
-	healthInterval            time.Duration
-	client                    *http.Client
-	syncClient                *http.Client
-	session                   *discordgo.Session
-	mu                        sync.Mutex
-	reportMu                  sync.Mutex
-	pending                   map[string]pendingLink
-	pendingUnlinks            map[string]pendingUnlink
-	flows                     map[string]*selectionFlow
-	reportedErrors            map[string]time.Time
-	lastHealthState           string
+	foundryPublicBaseURL string
+	campaignRoleID       string
+	adminChannelID       string
+	chatChannelID        string
+	relayBaseURL         string
+	relayClientID        string
+	relayChatReadAPIKey  string
+	relayChatReadUserID  string
+	headlessUserID       string
+	healthInterval       time.Duration
+	client               *http.Client
+	syncClient           *http.Client
+	session              *discordgo.Session
+	mu                   sync.Mutex
+	reportMu             sync.Mutex
+	pending              map[string]pendingLink
+	pendingUnlinks       map[string]pendingUnlink
+	flows                map[string]*selectionFlow
+	reportedErrors       map[string]time.Time
+	lastHealthState      string
 }
 type pendingLink struct {
 	actorUUID, characterID, discordID, guildID, ownerDiscordID string
@@ -97,10 +97,10 @@ type pendingUnlink struct {
 }
 type selectionFlow struct {
 	mode, stage, discordID, guildID, actorUUID, ownerDiscordID string
-	actors                                                     []actor
-	characters                                                 []character
-	page                                                       int
-	expiresAt                                                  time.Time
+	actors     []actor
+	characters []character
+	page       int
+	expiresAt  time.Time
 }
 type identity struct {
 	GuildID        string   `json:"guild_id"`
@@ -166,7 +166,7 @@ type linkPreview struct {
 }
 
 type characterDetails struct {
-	Identity struct {
+	Identity    struct {
 		Name  string  `json:"name"`
 		UUID  string  `json:"uuid"`
 		Image *string `json:"image"`
@@ -178,7 +178,7 @@ type characterDetails struct {
 			Max   *int `json:"max"`
 		} `json:"experience"`
 	} `json:"progression"`
-	Build struct {
+	Build       struct {
 		Ancestry           *characterReference      `json:"ancestry"`
 		Heritage           *characterReference      `json:"heritage"`
 		Background         *characterReference      `json:"background"`
@@ -187,17 +187,17 @@ type characterDetails struct {
 		AncestryFeatures   []classFeatureReference  `json:"ancestryFeatures"`
 		ClassProficiencies *classProficiencyDetails `json:"classProficiencies"`
 	} `json:"build"`
-	Attributes struct {
-		HP *struct {
+	Attributes  struct {
+		HP    *struct {
 			Current *int `json:"current"`
 			Temp    *int `json:"temp"`
 			Max     *int `json:"max"`
 		} `json:"hp"`
 		Dying *characterDying `json:"dying"`
 	} `json:"attributes"`
-	Statistics struct {
-		AbilitiesDerived bool `json:"abilitiesDerived"`
-		Abilities        map[string]struct {
+	Statistics  struct {
+		AbilitiesDerived       bool `json:"abilitiesDerived"`
+		Abilities              map[string]struct {
 			Score    *int `json:"score"`
 			Modifier *int `json:"modifier"`
 			Derived  bool `json:"derived"`
@@ -208,17 +208,17 @@ type characterDetails struct {
 			Derived  bool `json:"derived"`
 		} `json:"reconstructedAbilities"`
 	} `json:"statistics"`
-	Resources struct {
+	Resources   struct {
 		HeroPoints *struct {
 			Value *int `json:"value"`
 			Max   *int `json:"max"`
 		} `json:"heroPoints"`
 	} `json:"resources"`
-	Skills struct {
+	Skills      struct {
 		Standard map[string]characterSkill `json:"standard"`
 		Lore     map[string]characterSkill `json:"lore"`
 	} `json:"skills"`
-	Items []characterItem `json:"items"`
+	Items       []characterItem `json:"items"`
 }
 type characterDying struct {
 	Current *int `json:"current"`

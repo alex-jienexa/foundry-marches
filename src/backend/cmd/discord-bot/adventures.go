@@ -27,20 +27,20 @@ type adventureListResponse struct {
 }
 
 type adventureDetails struct {
-	ID              string  `json:"id"`
-	Title           string  `json:"title"`
-	Description     string  `json:"description"`
-	Hook            string  `json:"hook"`
-	MeetingPlace    string  `json:"meeting_place"`
-	Status          string  `json:"status"`
-	StartsAt        *string `json:"starts_at"`
-	DurationMin     *int    `json:"duration_min"`
-	MinLevel        int     `json:"min_level"`
-	MaxLevel        int     `json:"max_level"`
-	Seats           int     `json:"seats"`
-	Occupied        int     `json:"occupied"`
-	MyState         *string `json:"my_signup_state"`
-	MyQueuePosition *int    `json:"my_queue_position"`
+	ID                    string  `json:"id"`
+	Title                 string  `json:"title"`
+	Description           string  `json:"description"`
+	Hook                  string  `json:"hook"`
+	MeetingPlace          string  `json:"meeting_place"`
+	Status                string  `json:"status"`
+	StartsAt              *string `json:"starts_at"`
+	DurationMin           *int    `json:"duration_min"`
+	MinLevel              int     `json:"min_level"`
+	MaxLevel              int     `json:"max_level"`
+	Seats                 int     `json:"seats"`
+	Occupied              int     `json:"occupied"`
+	MyState               *string `json:"my_signup_state"`
+	MyQueuePosition       *int    `json:"my_queue_position"`
 	OfferExpiresAt        *string `json:"offer_expires_at"`
 	AnnouncementGuildID   string  `json:"announcement_guild_id"`
 	AnnouncementChannelID string  `json:"announcement_channel_id"`
@@ -69,19 +69,19 @@ type adventurePanelSignupItem struct {
 	GMReserved     bool    `json:"is_gm_reserved"`
 }
 type adventurePanelResponse struct {
-	ID       string                     `json:"id"`
-	Title    string                     `json:"title"`
-	Status   string                     `json:"status"`
-	MinLevel int                        `json:"min_level"`
-	MaxLevel int                        `json:"max_level"`
-	Seats    int                        `json:"seats"`
-	Occupied int                        `json:"occupied"`
-	Queued                 int                        `json:"queued"`
-	AnnouncementGuildID    string                     `json:"announcement_guild_id"`
-	AnnouncementChannelID  string                     `json:"announcement_channel_id"`
-	AnnouncementMessageID  string                     `json:"announcement_message_id"`
-	Signups                []adventurePanelSignupItem `json:"signups"`
-	Events                 []adventurePanelEvent      `json:"events"`
+	ID                    string                     `json:"id"`
+	Title                 string                     `json:"title"`
+	Status                string                     `json:"status"`
+	MinLevel              int                        `json:"min_level"`
+	MaxLevel              int                        `json:"max_level"`
+	Seats                 int                        `json:"seats"`
+	Occupied              int                        `json:"occupied"`
+	Queued                int                        `json:"queued"`
+	AnnouncementGuildID   string                     `json:"announcement_guild_id"`
+	AnnouncementChannelID string                     `json:"announcement_channel_id"`
+	AnnouncementMessageID string                     `json:"announcement_message_id"`
+	Signups               []adventurePanelSignupItem `json:"signups"`
+	Events                []adventurePanelEvent      `json:"events"`
 }
 
 type adventurePanelEvent struct {
@@ -501,10 +501,10 @@ func (b *bot) deliverAdventureNotifications(ctx context.Context, s *discordgo.Se
 			deliveryErr = b.sendAdventureNotificationDM(s, notification)
 		}
 		ack := struct {
-			EventID int64 `json:"event_id"`
+			EventID    int64 `json:"event_id"`
 			LeaseToken string `json:"lease_token"`
-			Delivered bool `json:"delivered"`
-			Error string `json:"error,omitempty"`
+			Delivered  bool `json:"delivered"`
+			Error      string `json:"error,omitempty"`
 		}{EventID: notification.EventID, LeaseToken: notification.LeaseToken, Delivered: deliveryErr == nil}
 		if deliveryErr != nil {
 			ack.Error = deliveryErr.Error()
@@ -897,7 +897,7 @@ func adventurePanelEmbed(panel adventurePanelResponse) *discordgo.MessageEmbed {
 		{key: "queued", title: "Очередь ожидания"},
 	} {
 		value := "—"
-		if len(sections[section.key]) > 0 {
+		if    len(sections[section.key]) > 0 {
 			value = strings.Join(sections[section.key], "\n")
 		}
 		embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{
