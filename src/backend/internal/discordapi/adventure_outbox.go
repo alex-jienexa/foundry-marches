@@ -65,7 +65,7 @@ SELECT event_id, lease_token::text, event_kind, discord_user_id, adventure_id::t
  starts_at::text, duration_min, min_level, max_level, seats, occupied, signup_id::text,
  character_name, offer_expires_at::text, notification_reason, announcement_guild_id,
  announcement_channel_id, announcement_message_id
-FROM claim_adventure_discord_notifications($1)`, req.Limit)
+FROM claim_adventure_discord_notifications_v2($1)`, req.Limit)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "не удалось получить Discord-уведомления о приключениях")
 		return

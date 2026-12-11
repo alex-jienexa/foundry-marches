@@ -181,14 +181,14 @@ BEGIN
      OR (payload->>'signup_id')::uuid <> s3;
 
   -- Claim only a live offer and resolve its recipient from the registered Discord account.
-  SELECT * INTO notification FROM claim_adventure_discord_notifications(10);
+  SELECT * INTO notification FROM claim_adventure_discord_notifications_v2(10);
   IF NOT FOUND OR notification.signup_id <> s3 OR notification.discord_user_id <> 'discord-queue-3' THEN
     RAISE EXCEPTION 'outbox claim returned the wrong recipient or signup: %', row_to_json(notification);
   END IF;
   IF NOT complete_adventure_discord_notification(notification.event_id, notification.lease_token, false, 'test retry') THEN
     RAISE EXCEPTION 'outbox retry acknowledgement failed';
   END IF;
-  IF EXISTS (SELECT 1 FROM claim_adventure_discord_notifications(10)) THEN
+  IF EXISTS (SELECT 1 FROM claim_adventure_discord_notifications_v2(10)) THEN
     RAISE EXCEPTION 'leased notification was claimed twice before retry window elapsed';
   END IF;
 

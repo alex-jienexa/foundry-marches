@@ -67,25 +67,25 @@ const (
 type bot struct {
 	apiURL, apiToken, guildID string
 	foundryPublicBaseURL      string
-	campaignRoleID                  string
-	adminChannelID                  string
-	chatChannelID                    string
-	relayBaseURL                      string
-	relayClientID                    string
-	relayChatReadAPIKey        string
-	relayChatReadUserID        string
-	headlessUserID                  string
-	healthInterval                  time.Duration
-	client                                  *http.Client
-	syncClient                          *http.Client
-	session                                *discordgo.Session
-	mu                                          sync.Mutex
-	reportMu                              sync.Mutex
-	pending                                map[string]pendingLink
-	pendingUnlinks                  map[string]pendingUnlink
-	flows                                    map[string]*selectionFlow
-	reportedErrors                  map[string]time.Time
-	lastHealthState                string
+	campaignRoleID            string
+	adminChannelID            string
+	chatChannelID             string
+	relayBaseURL              string
+	relayClientID             string
+	relayChatReadAPIKey       string
+	relayChatReadUserID       string
+	headlessUserID            string
+	healthInterval            time.Duration
+	client                    *http.Client
+	syncClient                *http.Client
+	session                   *discordgo.Session
+	mu                        sync.Mutex
+	reportMu                  sync.Mutex
+	pending                   map[string]pendingLink
+	pendingUnlinks            map[string]pendingUnlink
+	flows                     map[string]*selectionFlow
+	reportedErrors            map[string]time.Time
+	lastHealthState           string
 }
 type pendingLink struct {
 	actorUUID, characterID, discordID, guildID, ownerDiscordID string
@@ -97,10 +97,10 @@ type pendingUnlink struct {
 }
 type selectionFlow struct {
 	mode, stage, discordID, guildID, actorUUID, ownerDiscordID string
-	actors                                                         []actor
+	actors                                                     []actor
 	characters                                                 []character
-	page                                                             int
-	expiresAt                                                   time.Time
+	page                                                       int
+	expiresAt                                                  time.Time
 }
 type identity struct {
 	GuildID        string   `json:"guild_id"`
