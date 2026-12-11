@@ -487,10 +487,10 @@ func (h *Handler) getAdventureDetails(w http.ResponseWriter, r *http.Request, ad
 		MinLevel              int     `json:"min_level"`
 		MaxLevel              int     `json:"max_level"`
 		Seats                 int     `json:"seats"`
-		Occupied              int    `json:"occupied"`
-		AnnouncementGuildID   string `json:"announcement_guild_id,omitempty"`
-		AnnouncementChannelID string `json:"announcement_channel_id,omitempty"`
-		AnnouncementMessageID string `json:"announcement_message_id,omitempty"`
+		Occupied              int     `json:"occupied"`
+		AnnouncementGuildID   string  `json:"announcement_guild_id,omitempty"`
+		AnnouncementChannelID string  `json:"announcement_channel_id,omitempty"`
+		AnnouncementMessageID string  `json:"announcement_message_id,omitempty"`
 	}
 	var starts sql.NullString
 	var duration sql.NullInt64

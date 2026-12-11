@@ -166,7 +166,7 @@ type linkPreview struct {
 }
 
 type characterDetails struct {
-	Identity    struct {
+	Identity struct {
 		Name  string  `json:"name"`
 		UUID  string  `json:"uuid"`
 		Image *string `json:"image"`
@@ -178,7 +178,7 @@ type characterDetails struct {
 			Max   *int `json:"max"`
 		} `json:"experience"`
 	} `json:"progression"`
-	Build       struct {
+	Build struct {
 		Ancestry           *characterReference      `json:"ancestry"`
 		Heritage           *characterReference      `json:"heritage"`
 		Background         *characterReference      `json:"background"`
@@ -187,17 +187,17 @@ type characterDetails struct {
 		AncestryFeatures   []classFeatureReference  `json:"ancestryFeatures"`
 		ClassProficiencies *classProficiencyDetails `json:"classProficiencies"`
 	} `json:"build"`
-	Attributes  struct {
-		HP    *struct {
+	Attributes struct {
+		HP *struct {
 			Current *int `json:"current"`
 			Temp    *int `json:"temp"`
 			Max     *int `json:"max"`
 		} `json:"hp"`
 		Dying *characterDying `json:"dying"`
 	} `json:"attributes"`
-	Statistics  struct {
-		AbilitiesDerived       bool `json:"abilitiesDerived"`
-		Abilities              map[string]struct {
+	Statistics struct {
+		AbilitiesDerived bool `json:"abilitiesDerived"`
+		Abilities        map[string]struct {
 			Score    *int `json:"score"`
 			Modifier *int `json:"modifier"`
 			Derived  bool `json:"derived"`
@@ -208,17 +208,17 @@ type characterDetails struct {
 			Derived  bool `json:"derived"`
 		} `json:"reconstructedAbilities"`
 	} `json:"statistics"`
-	Resources   struct {
+	Resources struct {
 		HeroPoints *struct {
 			Value *int `json:"value"`
 			Max   *int `json:"max"`
 		} `json:"heroPoints"`
 	} `json:"resources"`
-	Skills      struct {
+	Skills struct {
 		Standard map[string]characterSkill `json:"standard"`
 		Lore     map[string]characterSkill `json:"lore"`
 	} `json:"skills"`
-	Items       []characterItem `json:"items"`
+	Items []characterItem `json:"items"`
 }
 type characterDying struct {
 	Current *int `json:"current"`
@@ -1103,8 +1103,8 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 				guildID: i.GuildID, ownerDiscordID: ownerDiscordID, expiresAt: time.Now().Add(10 * time.Minute),
 			}
 			b.mu.Unlock()
-			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
-				Type: discordgo.InteractionResponseDeferredMessageUpdate
+			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+				Type: discordgo.InteractionResponseDeferredMessageUpdate,
 			}); err != nil {
 				return
 			}
@@ -1120,8 +1120,8 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		if flow.mode == "connect" {
 			delete(b.flows, key)
 			b.mu.Unlock()
-			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
-				Type: discordgo.InteractionResponseDeferredMessageUpdate
+			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+				Type: discordgo.InteractionResponseDeferredMessageUpdate,
 			}); err != nil {
 				return
 			}
@@ -1146,8 +1146,8 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 			mode := flow.mode
 			delete(b.flows, key)
 			b.mu.Unlock()
-			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
-				Type: discordgo.InteractionResponseDeferredMessageUpdate
+			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+				Type: discordgo.InteractionResponseDeferredMessageUpdate,
 			}); err != nil {
 				return
 			}
@@ -1174,8 +1174,8 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		if flow.mode == "draft" {
 			delete(b.flows, key)
 			b.mu.Unlock()
-			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
-				Type: discordgo.InteractionResponseDeferredMessageUpdate
+			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+				Type: discordgo.InteractionResponseDeferredMessageUpdate,
 			}); err != nil {
 				return
 			}
@@ -1213,8 +1213,8 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		actorUUID := flow.actorUUID
 		delete(b.flows, key)
 		b.mu.Unlock()
-		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
-			Type: discordgo.InteractionResponseDeferredMessageUpdate
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionResponseDeferredMessageUpdate,
 		}); err != nil {
 			return
 		}
@@ -1348,8 +1348,8 @@ func (b *bot) handleCharacterDetailButton(s *discordgo.Session, i *discordgo.Int
 		b.reply(s, i, "Карточка устарела. Выполни команду поиска персонажа заново.", nil)
 		return
 	}
-	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
-		Type: discordgo.InteractionResponseDeferredMessageUpdate
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseDeferredMessageUpdate,
 	}); err != nil {
 		return
 	}
@@ -1765,8 +1765,8 @@ func (b *bot) handleUnlinkButton(s *discordgo.Session, i *discordgo.InteractionC
 		b.reply(s, i, "Подтверждение отвязки недействительно или истекло. Повтори /character-unlink.", nil)
 		return
 	}
-	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
-		Type: discordgo.InteractionResponseDeferredMessageUpdate
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseDeferredMessageUpdate,
 	}); err != nil {
 		return
 	}

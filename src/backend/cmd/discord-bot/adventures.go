@@ -793,55 +793,22 @@ func adventureScheduleLabel(startsAt *string, duration *int) string {
 func adventureManageComponents(adventureID, status string) []discordgo.MessageComponent {
 	actions := map[string][]struct {
 		action, label string
-		style          discordgo.ButtonStyle
+		style         discordgo.ButtonStyle
 	}{
-		"draft": {
-			{"submit", "Отправить на одобрение", discordgo.PrimaryButton},
-			{"cancel", "Отменить", discordgo.DangerButton},
-		},
-		"pending_approval": {
-			{"approve", "Одобрить", discordgo.SuccessButton},
-			{"return", "Вернуть на доработку", discordgo.SecondaryButton},
-			{"cancel", "Отменить", discordgo.DangerButton},
-		},
-		"approved": {
-			{"publish", "Опубликовать", discordgo.SuccessButton},
-			{"cancel", "Отменить", discordgo.DangerButton},
-		},
-		"published": {
-			{"open_registration", "Открыть регистрацию", discordgo.SuccessButton},
-			{"cancel", "Отменить", discordgo.DangerButton},
-		},
-		"registration_open": {
-			{"close_registration", "Закрыть регистрацию", discordgo.SecondaryButton},
-			{"start", "Начать", discordgo.SuccessButton},
-			{"cancel", "Отменить", discordgo.DangerButton},
-		},
-		"registration_closed": {
-			{"open_registration", "Открыть регистрацию", discordgo.SuccessButton},
-			{"start", "Начать", discordgo.SuccessButton},
-			{"cancel_readiness", "Отменить готовность", discordgo.SecondaryButton},
-			{"cancel", "Отменить", discordgo.DangerButton},
-		},
-		"running": {
-			{"complete", "Завершить", discordgo.SuccessButton},
-			{"cancel", "Отменить", discordgo.DangerButton},
-		},
+		"draft":               {{"submit", "Отправить на одобрение", discordgo.PrimaryButton}, {"cancel", "Отменить", discordgo.DangerButton}},
+		"pending_approval":    {{"approve", "Одобрить", discordgo.SuccessButton}, {"return", "Вернуть на доработку", discordgo.SecondaryButton}, {"cancel", "Отменить", discordgo.DangerButton}},
+		"approved":            {{"publish", "Опубликовать", discordgo.SuccessButton}, {"cancel", "Отменить", discordgo.DangerButton}},
+		"published":           {{"open_registration", "Открыть регистрацию", discordgo.SuccessButton}, {"cancel", "Отменить", discordgo.DangerButton}},
+		"registration_open":   {{"close_registration", "Закрыть регистрацию", discordgo.SecondaryButton}, {"start", "Начать", discordgo.SuccessButton}, {"cancel", "Отменить", discordgo.DangerButton}},
+		"registration_closed": {{"open_registration", "Открыть регистрацию", discordgo.SuccessButton}, {"start", "Начать", discordgo.SuccessButton}, {"cancel_readiness", "Отменить готовность", discordgo.SecondaryButton}, {"cancel", "Отменить", discordgo.DangerButton}},
+		"running":             {{"complete", "Завершить", discordgo.SuccessButton}, {"cancel", "Отменить", discordgo.DangerButton}},
 	}
 	buttons := make([]discordgo.MessageComponent, 0, len(actions[status])+1)
 	for _, action := range actions[status] {
-		buttons = append(buttons, discordgo.Button{
-			Label:    action.label,
-			Style:    action.style,
-			CustomID: "fm-adventure-action:" + adventureID + ":" + action.action,
-		})
+		buttons = append(buttons, discordgo.Button{Label: action.label, Style: action.style, CustomID: "fm-adventure-action:" + adventureID + ":" + action.action})
 	}
 	if status == "registration_open" {
-		buttons = append(buttons, discordgo.Button{
-			Label:    "Опубликовать / обновить анонс",
-			Style:    discordgo.PrimaryButton,
-			CustomID: "fm-adventure-announce:" + adventureID,
-		})
+		buttons = append(buttons, discordgo.Button{Label: "Опубликовать / обновить анонс", Style: discordgo.PrimaryButton, CustomID: "fm-adventure-announce:" + adventureID})
 	}
 	rows := []discordgo.MessageComponent{}
 	for start := 0; start < len(buttons); start += 5 {
@@ -849,12 +816,7 @@ func adventureManageComponents(adventureID, status string) []discordgo.MessageCo
 		rows = append(rows, discordgo.ActionsRow{Components: buttons[start:end]})
 	}
 	rows = append(rows, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
-		discordgo.Button{
-			Label:    "Состав и очередь",
-			Style:    discordgo.SecondaryButton,
-			CustomID: "fm-adventure-panel:view:" + adventureID,
-			Emoji:    &discordgo.ComponentEmoji{Name: "👥"},
-		},
+		discordgo.Button{Label: "Состав и очередь", Style: discordgo.SecondaryButton, CustomID: "fm-adventure-panel:view:" + adventureID, Emoji: &discordgo.ComponentEmoji{Name: "👥"}},
 	}})
 	return rows
 }
@@ -966,7 +928,7 @@ func adventurePanelEmbed(panel adventurePanelResponse) *discordgo.MessageEmbed {
 		{key: "queued", title: "Очередь ожидания"},
 	} {
 		value := "—"
-		if    len(sections[section.key]) > 0 {
+		if len(sections[section.key]) > 0 {
 			value = strings.Join(sections[section.key], "\n")
 		}
 		embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{
@@ -1217,8 +1179,8 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 			b.reply(s, i, "Не удалось определить пользователя.", nil)
 			return true
 		}
-		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
-			Type: discordgo.InteractionResponseDeferredMessageUpdate
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionResponseDeferredMessageUpdate,
 		}); err != nil {
 			return true
 		}
@@ -1242,8 +1204,8 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 			b.reply(s, i, "Не удалось определить пользователя.", nil)
 			return true
 		}
-		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
-			Type: discordgo.InteractionResponseDeferredMessageUpdate
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionResponseDeferredMessageUpdate,
 		}); err != nil {
 			return true
 		}
@@ -1333,8 +1295,8 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 			b.reply(s, i, "Не удалось определить пользователя.", nil)
 			return true
 		}
-		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
-			Type: discordgo.InteractionResponseDeferredMessageUpdate
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionResponseDeferredMessageUpdate,
 		}); err != nil {
 			return true
 		}

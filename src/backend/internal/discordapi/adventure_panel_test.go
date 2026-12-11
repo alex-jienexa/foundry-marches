@@ -31,14 +31,13 @@ func TestAdventurePanelActionValidation(t *testing.T) {
 	}
 }
 
-
 func TestAdventurePanelViewIncludesAnnouncementAndHistory(t *testing.T) {
 	position := 1
 	view := adventurePanelView{
 		ID: "adventure-1", AnnouncementGuildID: "guild-1",
 		AnnouncementChannelID: "channel-1", AnnouncementMessageID: "message-1",
 		Signups: []adventurePanelSignup{{SignupID: "signup-1", QueuePosition: &position}},
-		Events: []adventurePanelEvent{{Kind: "status_changed", FromStatus: "published", ToStatus: "registration_open", Reason: "Публикация", CreatedAt: "2026-12-11T10:00:00Z"}},
+		Events:  []adventurePanelEvent{{Kind: "status_changed", FromStatus: "published", ToStatus: "registration_open", Reason: "Публикация", CreatedAt: "2026-12-11T10:00:00Z"}},
 	}
 	data, err := json.Marshal(view)
 	if err != nil {
