@@ -791,29 +791,70 @@ func adventureScheduleLabel(startsAt *string, duration *int) string {
 }
 
 func adventureManageComponents(adventureID, status string) []discordgo.MessageComponent {
-	actions := map[string][]struct { action, label string; style discordgo.ButtonStyle }{
-		"draft": {{"submit","Отправить на одобрение",discordgo.PrimaryButton},{"cancel","Отменить",discordgo.DangerButton}},
-		"pending_approval": {{"approve","Одобрить",discordgo.SuccessButton},{"return","Вернуть на доработку",discordgo.SecondaryButton},{"cancel","Отменить",discordgo.DangerButton}},
-		"approved": {{"publish","Опубликовать",discordgo.SuccessButton},{"cancel","Отменить",discordgo.DangerButton}},
-		"published": {{"open_registration","Открыть регистрацию",discordgo.SuccessButton},{"cancel","Отменить",discordgo.DangerButton}},
-		"registration_open": {{"close_registration","Закрыть регистрацию",discordgo.SecondaryButton},{"start","Начать",discordgo.SuccessButton},{"cancel","Отменить",discordgo.DangerButton}},
-		"registration_closed": {{"open_registration","Открыть регистрацию",discordgo.SuccessButton},{"start","Начать",discordgo.SuccessButton},{"cancel_readiness","Отменить готовность",discordgo.SecondaryButton},{"cancel","Отменить",discordgo.DangerButton}},
-		"running": {{"complete","Завершить",discordgo.SuccessButton},{"cancel","Отменить",discordgo.DangerButton}},
+	actions := map[string][]struct {
+		action, label string
+		style          discordgo.ButtonStyle
+	}{
+		"draft": {
+			{"submit", "Отправить на одобрение", discordgo.PrimaryButton},
+			{"cancel", "Отменить", discordgo.DangerButton},
+		},
+		"pending_approval": {
+			{"approve", "Одобрить", discordgo.SuccessButton},
+			{"return", "Вернуть на доработку", discordgo.SecondaryButton},
+			{"cancel", "Отменить", discordgo.DangerButton},
+		},
+		"approved": {
+			{"publish", "Опубликовать", discordgo.SuccessButton},
+			{"cancel", "Отменить", discordgo.DangerButton},
+		},
+		"published": {
+			{"open_registration", "Открыть регистрацию", discordgo.SuccessButton},
+			{"cancel", "Отменить", discordgo.DangerButton},
+		},
+		"registration_open": {
+			{"close_registration", "Закрыть регистрацию", discordgo.SecondaryButton},
+			{"start", "Начать", discordgo.SuccessButton},
+			{"cancel", "Отменить", discordgo.DangerButton},
+		},
+		"registration_closed": {
+			{"open_registration", "Открыть регистрацию", discordgo.SuccessButton},
+			{"start", "Начать", discordgo.SuccessButton},
+			{"cancel_readiness", "Отменить готовность", discordgo.SecondaryButton},
+			{"cancel", "Отменить", discordgo.DangerButton},
+		},
+		"running": {
+			{"complete", "Завершить", discordgo.SuccessButton},
+			{"cancel", "Отменить", discordgo.DangerButton},
+		},
 	}
 	buttons := make([]discordgo.MessageComponent, 0, len(actions[status])+1)
 	for _, action := range actions[status] {
-		buttons = append(buttons, discordgo.Button{Label: action.label, Style: action.style, CustomID: "fm-adventure-action:"+adventureID+":"+action.action})
+		buttons = append(buttons, discordgo.Button{
+			Label:    action.label,
+			Style:    action.style,
+			CustomID: "fm-adventure-action:" + adventureID + ":" + action.action,
+		})
 	}
 	if status == "registration_open" {
-		buttons = append(buttons, discordgo.Button{Label:"Опубликовать / обновить анонс",Style:discordgo.PrimaryButton,CustomID:"fm-adventure-announce:"+adventureID})
+		buttons = append(buttons, discordgo.Button{
+			Label:    "Опубликовать / обновить анонс",
+			Style:    discordgo.PrimaryButton,
+			CustomID: "fm-adventure-announce:" + adventureID,
+		})
 	}
 	rows := []discordgo.MessageComponent{}
-	for start:=0; start<len(buttons); start+=5 {
-		end:=min(start+5,len(buttons))
-		rows=append(rows,discordgo.ActionsRow{Components:buttons[start:end]})
+	for start := 0; start < len(buttons); start += 5 {
+		end := min(start+5, len(buttons))
+		rows = append(rows, discordgo.ActionsRow{Components: buttons[start:end]})
 	}
-	rows=append(rows,discordgo.ActionsRow{Components:[]discordgo.MessageComponent{
-		discordgo.Button{Label:"Состав и очередь",Style:discordgo.SecondaryButton,CustomID:"fm-adventure-panel:view:"+adventureID,Emoji:&discordgo.ComponentEmoji{Name:"👥"}},
+	rows = append(rows, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{
+			Label:    "Состав и очередь",
+			Style:    discordgo.SecondaryButton,
+			CustomID: "fm-adventure-panel:view:" + adventureID,
+			Emoji:    &discordgo.ComponentEmoji{Name: "👥"},
+		},
 	}})
 	return rows
 }
