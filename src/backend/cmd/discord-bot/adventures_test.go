@@ -144,12 +144,12 @@ func TestAdventurePanelControlsExposeQueueAndCapacity(t *testing.T) {
 		}},
 	}
 	rows := adventurePanelComponents(panel)
-	if len(rows) != 2 {
-		t.Fatalf("panel rows = %d, want controls and queue selector", len(rows))
+	if len(rows) != 3 {
+		t.Fatalf("panel rows = %d, want controls, reschedule and queue selector", len(rows))
 	}
 	control := rows[0].(discordgo.ActionsRow)
-	if len(control.Components) != 4 {
-		t.Fatalf("control buttons = %d, want 4", len(control.Components))
+	if len(control.Components) != 5 {
+		t.Fatalf("control buttons = %d, want 5", len(control.Components))
 	}
 	reschedule := rows[1].(discordgo.ActionsRow).Components[0].(discordgo.Button)
 	if reschedule.CustomID != "fm-adventure-reschedule:adv-1" {
