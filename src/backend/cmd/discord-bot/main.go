@@ -25,67 +25,67 @@ import (
 )
 
 const (
-	RegisterPath             = "/api/internal/discord/register"
-	ActorsPath               = "/api/internal/discord/actors"
-	CharactersPath           = "/api/internal/discord/characters"
-	PreviewPath              = "/api/internal/discord/link/preview"
-	LinkPath                 = "/api/internal/discord/link"
-	UnlinkPath               = "/api/internal/discord/unlink"
-	GrantRolePath            = "/api/internal/discord/roles/grant"
-	MapRolePath              = "/api/internal/discord/roles/map"
-	RevokeRolePath           = "/api/internal/discord/roles/revoke"
-	UnmapRolePath            = "/api/internal/discord/roles/unmap"
-	DraftCharacterPath       = "/api/internal/discord/characters/draft"
-	CharacterSearchPath      = "/api/internal/discord/characters/search"
-	CharacterDetailPath      = "/api/internal/discord/characters/detail"
-	MyCharactersPath         = "/api/internal/discord/characters/mine"
-	ConnectActorsPath        = "/api/internal/discord/characters/connect/actors"
-	ConnectActorPath         = "/api/internal/discord/characters/connect"
-	UndoConnectPath          = "/api/internal/discord/characters/connect/undo"
-	CharacterReviewPath      = "/api/internal/discord/characters/connect/review"
-	CharacterLifecyclePath   = "/api/internal/discord/characters/lifecycle"
-	FoundrySyncPath          = "/api/internal/discord/foundry-sync"
-	IntegrationStatusPath    = "/api/internal/discord/integration-status"
-	HelpStatusPath           = "/api/internal/discord/help-status"
-	ChatMessagePath          = "/api/internal/discord/chat/message"
-	CalendarStatePath        = "/api/internal/discord/calendar/state"
-	CalendarClockSetPath     = "/api/internal/discord/calendar/clock/set"
-	CalendarEditPath         = "/api/internal/discord/calendar/edit"
-	CampaignStatePath        = "/api/internal/discord/campaign/state"
-	CampaignActivatePath     = "/api/internal/discord/campaign/activate"
-	CampaignCreatePath       = "/api/internal/discord/campaign/create"
-	CampaignEditPath         = "/api/internal/discord/campaign/edit"
-	AdventureManagePath      = "/api/internal/discord/adventure/manage"
-	AdventureReservePath     = "/api/internal/discord/adventure/reserve"
-	AdventureSignupPath      = "/api/internal/discord/adventure/signup"
-	AdventurePanelPath       = "/api/internal/discord/adventure/panel"
-	AdventureOutboxClaimPath = "/api/internal/discord/adventure/outbox/claim"
-	AdventureOutboxAckPath   = "/api/internal/discord/adventure/outbox/ack"
-	AdventureAnnouncementPath = "/api/internal/discord/adventure/announcement"
+	RegisterPath                          =
+	ActorsPath                              =
+	CharactersPath                      =
+	PreviewPath                            =
+	LinkPath                                  =
+	UnlinkPath                              =
+	GrantRolePath                        =
+	MapRolePath                            =
+	RevokeRolePath                      =
+	UnmapRolePath                        =
+	DraftCharacterPath              =
+	CharacterSearchPath            =
+	CharacterDetailPath            =
+	MyCharactersPath                  =
+	ConnectActorsPath                =
+	ConnectActorPath                  =
+	UndoConnectPath                    =
+	CharacterReviewPath            =
+	CharacterLifecyclePath      =
+	FoundrySyncPath                    =
+	IntegrationStatusPath        =
+	HelpStatusPath                      =
+	ChatMessagePath                    =
+	CalendarStatePath                =
+	CalendarClockSetPath          =
+	CalendarEditPath                  =
+	CampaignStatePath                =
+	CampaignActivatePath          =
+	CampaignCreatePath              =
+	CampaignEditPath                  =
+	AdventureManagePath            =
+	AdventureReservePath          =
+	AdventureSignupPath            =
+	AdventurePanelPath              =
+	AdventureOutboxClaimPath  =
+	AdventureOutboxAckPath      =
+	AdventureAnnouncementPath =
 )
 
 type bot struct {
 	apiURL, apiToken, guildID string
-	foundryPublicBaseURL string
-	campaignRoleID       string
-	adminChannelID       string
-	chatChannelID        string
-	relayBaseURL         string
-	relayClientID        string
-	relayChatReadAPIKey  string
-	relayChatReadUserID  string
-	headlessUserID       string
-	healthInterval       time.Duration
-	client               *http.Client
-	syncClient           *http.Client
-	session              *discordgo.Session
-	mu                   sync.Mutex
-	reportMu             sync.Mutex
-	pending              map[string]pendingLink
-	pendingUnlinks       map[string]pendingUnlink
-	flows                map[string]*selectionFlow
-	reportedErrors       map[string]time.Time
-	lastHealthState      string
+	foundryPublicBaseURL      string
+	campaignRoleID                  string
+	adminChannelID                  string
+	chatChannelID                    string
+	relayBaseURL                      string
+	relayClientID                    string
+	relayChatReadAPIKey        string
+	relayChatReadUserID        string
+	headlessUserID                  string
+	healthInterval                  time.Duration
+	client                                  *http.Client
+	syncClient                          *http.Client
+	session                                *discordgo.Session
+	mu                                          sync.Mutex
+	reportMu                              sync.Mutex
+	pending                                map[string]pendingLink
+	pendingUnlinks                  map[string]pendingUnlink
+	flows                                    map[string]*selectionFlow
+	reportedErrors                  map[string]time.Time
+	lastHealthState                string
 }
 type pendingLink struct {
 	actorUUID, characterID, discordID, guildID, ownerDiscordID string
@@ -97,10 +97,10 @@ type pendingUnlink struct {
 }
 type selectionFlow struct {
 	mode, stage, discordID, guildID, actorUUID, ownerDiscordID string
-	actors     []actor
-	characters []character
-	page       int
-	expiresAt  time.Time
+	actors                                                         []actor
+	characters                                                 []character
+	page                                                             int
+	expiresAt                                                   time.Time
 }
 type identity struct {
 	GuildID        string   `json:"guild_id"`

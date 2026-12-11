@@ -174,6 +174,12 @@ BEGIN
   SELECT s.state INTO state FROM adventure_signups s WHERE id=s3;
   IF state <> 'offered' THEN RAISE EXCEPTION 'queue did not offer the next participant'; END IF;
 
+  -- Earlier lifecycle events are not the subject of this offer-recipient assertion.
+  UPDATE event_outbox
+  SET discord_delivered_at = now()
+  WHERE kind <> 'adventure.signup.offered'
+     OR (payload->>'signup_id')::uuid <> s3;
+
   -- Claim only a live offer and resolve its recipient from the registered Discord account.
   SELECT * INTO notification FROM claim_adventure_discord_notifications(10);
   IF NOT FOUND OR notification.signup_id <> s3 OR notification.discord_user_id <> 'discord-queue-3' THEN

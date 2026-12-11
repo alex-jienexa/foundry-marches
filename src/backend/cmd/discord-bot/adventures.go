@@ -505,9 +505,9 @@ func (b *bot) deliverAdventureNotifications(ctx context.Context, s *discordgo.Se
 			deliveryErr = b.sendAdventureNotificationDM(s, notification)
 		}
 		ack := struct {
-			EventID    int64 `json:"event_id"`
+			EventID    int64  `json:"event_id"`
 			LeaseToken string `json:"lease_token"`
-			Delivered  bool `json:"delivered"`
+			Delivered  bool   `json:"delivered"`
 			Error      string `json:"error,omitempty"`
 		}{EventID: notification.EventID, LeaseToken: notification.LeaseToken, Delivered: deliveryErr == nil}
 		if deliveryErr != nil {
@@ -608,9 +608,12 @@ func adventureNotificationEmbed(n adventureDiscordNotification) *discordgo.Messa
 	case "adventure.lifecycle.notification":
 		eventType, reason, _ := strings.Cut(valueOrEmpty(n.NotificationReason), "\n")
 		switch eventType {
-		case "schedule_changed": title = "Изменилось расписание приключения"
-		case "completed": title, color = "Приключение завершено", 0x57F287
-		case "cancelled": title, color = "Приключение отменено", 0xED4245
+		case "schedule_changed":
+			title = "Изменилось расписание приключения"
+		case "completed":
+			title, color = "Приключение завершено", 0x57F287
+		case "cancelled":
+			title, color = "Приключение отменено", 0xED4245
 		}
 		if reason != "" {
 			description += "\nПричина: " + truncateMessage(reason)
