@@ -808,7 +808,14 @@ func adventureManageComponents(adventureID, status string) []discordgo.MessageCo
 	}
 	buttons := make([]discordgo.MessageComponent, 0, len(actions[status])+1)
 	for _, action := range actions[status] {
-		buttons = append(buttons, discordgo.Button{Label: action.label, Style: action.style, CustomID: "fm-adventure-action:" + adventureID + ":" + action.action})
+		customID := "fm-adventure-action:" + adventureID + ":" + action.action
+		if action.action == "cancel" || action.action == "cancel_readiness" {
+			customID = "fm-adventure-confirm:" + adventureID + ":" + action.action
+		}
+		buttons = append(buttons, discordgo.Button{Label: action.label, Style: action.style, CustomID: customID})
+	}
+	if status != "running" && status != "completed" && status != "cancelled" {
+		buttons = append(buttons, discordgo.Button{Label: "Перенести", Style: discordgo.SecondaryButton, CustomID: "fm-adventure-reschedule:" + adventureID})
 	}
 	if status == "registration_open" {
 		buttons = append(buttons, discordgo.Button{Label: "Опубликовать / обновить анонс", Style: discordgo.PrimaryButton, CustomID: "fm-adventure-announce:" + adventureID})
@@ -972,6 +979,11 @@ func adventurePanelComponents(panel adventurePanelResponse) []discordgo.MessageC
 		},
 	)
 	rows := []discordgo.MessageComponent{discordgo.ActionsRow{Components: controls}}
+	if panel.Status != "running" && panel.Status != "completed" && panel.Status != "cancelled" {
+		rows = append(rows, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.Button{Label: "Перенести", Style: discordgo.SecondaryButton, CustomID: "fm-adventure-reschedule:" + panel.ID},
+		}})
+	}
 
 	options := make([]discordgo.SelectMenuOption, 0, 25)
 	for _, signup := range panel.Signups {
@@ -1170,10 +1182,147 @@ func (b *bot) handleAdventurePanelComponent(s *discordgo.Session, i *discordgo.I
 	return true
 }
 
+
+func (b *bot) openAdventureManagementModal(s *discordgo.Session, i *discordgo.InteractionCreate, adventureID, action string) bool {
+	user := interactionUser(i)
+	if user == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return true
+	}
+	title := "Перенос приключения"
+	components := []discordgo.MessageComponent{}
+	if action == "reschedule" {
+		components = append(components,
+			discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+				discordgo.TextInput{CustomID: "starts_at", Label: "Дата и время (RFC3339)", Style: discordgo.TextInputShort, Placeholder: "2026-12-20T18:00:00+03:00", Required: true, MaxLength: 35},
+			}},
+			discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+				discordgo.TextInput{CustomID: "duration_min", Label: "Длительность в минутах (необязательно)", Style: discordgo.TextInputShort, Placeholder: "180", Required: false, MaxLength: 5},
+			}},
+		)
+	} else if action == "cancel" || action == "cancel_readiness" {
+		if action == "cancel" {
+			title = "Подтверждение отмены приключения"
+		} else {
+			title = "Подтверждение отмены готовности"
+		}
+	} else {
+		b.reply(s, i, "Неизвестная операция панели.", nil)
+		return true
+	}
+	components = append(components, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.TextInput{CustomID: "reason", Label: "Причина (обязательно)", Style: discordgo.TextInputParagraph, Placeholder: "Укажи причину для журнала и уведомлений", Required: true, MaxLength: 500},
+	}})
+	response := &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseModal,
+		Data: &discordgo.InteractionResponseData{
+			CustomID:   "fm-adventure-modal:" + adventureID + ":" + action,
+			Title:      title,
+			Components: components,
+		},
+	}
+	if err := s.InteractionRespond(i.Interaction, response); err != nil {
+		log.Printf("Discord adventure management modal: %v", err)
+	}
+	return true
+}
+
+func adventureModalTextInputs(components []discordgo.MessageComponent) map[string]string {
+	values := make(map[string]string)
+	for _, component := range components {
+		row, ok := component.(discordgo.ActionsRow)
+		if !ok {
+			continue
+		}
+		for _, child := range row.Components {
+			if input, ok := child.(discordgo.TextInput); ok {
+				values[input.CustomID] = input.Value
+			}
+		}
+	}
+	return values
+}
+
+func (b *bot) handleAdventureModalSubmit(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
+	data := i.ModalSubmitData()
+	parts := strings.Split(data.CustomID, ":")
+	if len(parts) != 3 || parts[0] != "fm-adventure-modal" {
+		return false
+	}
+	user := interactionUser(i)
+	if user == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return true
+	}
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseDeferredChannelMessageWithSource,
+		Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral},
+	}); err != nil {
+		return true
+	}
+	values := adventureModalTextInputs(data.Components)
+	action := parts[2]
+	reason := strings.TrimSpace(values["reason"])
+	if reason == "" {
+		b.edit(s, i, "Укажи причину операции.", nil)
+		return true
+	}
+	payload := map[string]any{
+		"guild_id": i.GuildID, "discord_user_id": user.ID,
+		"discord_role_ids": b.identity(i, user).DiscordRoleIDs,
+		"action": action, "adventure_id": parts[1], "reason": reason,
+	}
+	if action == "reschedule" {
+		startsAt, err := time.Parse(time.RFC3339, strings.TrimSpace(values["starts_at"]))
+		if err != nil {
+			b.edit(s, i, "Не удалось разобрать дату. Используй формат RFC3339, например 2026-12-20T18:00:00+03:00.", nil)
+			return true
+		}
+		payload["starts_at"] = startsAt.Format(time.RFC3339)
+		if rawDuration := strings.TrimSpace(values["duration_min"]); rawDuration != "" {
+			duration, err := strconv.Atoi(rawDuration)
+			if err != nil || duration <= 0 {
+				b.edit(s, i, "Длительность должна быть положительным числом минут.", nil)
+				return true
+			}
+			payload["duration_min"] = duration
+		}
+	}
+	var result struct {
+		Status string `json:"status"`
+	}
+	if err := b.post(AdventureManagePath, payload, &result); err != nil {
+		b.edit(s, i, "Операция не выполнена: "+err.Error(), nil)
+		return true
+	}
+	message := "Изменения приключения сохранены."
+	if action == "reschedule" {
+		message = "Расписание приключения перенесено."
+	} else if action == "cancel" {
+		message = "Приключение отменено. Причина сохранена в журнале."
+	} else if action == "cancel_readiness" {
+		message = "Готовность отменена. Регистрация снова открыта."
+	}
+	b.edit(s, i, message, nil)
+	return true
+}
+
 func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
 	data := i.MessageComponentData()
 	if b.handleAdventurePanelComponent(s, i, data.CustomID) {
 		return true
+	}
+	if strings.HasPrefix(data.CustomID, "fm-adventure-reschedule:") {
+		adventureID := strings.TrimPrefix(data.CustomID, "fm-adventure-reschedule:")
+		return b.openAdventureManagementModal(s, i, adventureID, "reschedule")
+	}
+	if strings.HasPrefix(data.CustomID, "fm-adventure-confirm:") {
+		parts := strings.Split(data.CustomID, ":")
+		if len(parts) != 3 {
+			b.reply(s, i, "Кнопка подтверждения повреждена. Открой карточку заново.", nil)
+			return true
+		}
+		return b.openAdventureManagementModal(s, i, parts[1], parts[2])
 	}
 	if strings.HasPrefix(data.CustomID, "fm-adventure-announce:") {
 		adventureID := strings.TrimPrefix(data.CustomID, "fm-adventure-announce:")

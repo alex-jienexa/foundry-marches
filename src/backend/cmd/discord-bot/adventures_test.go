@@ -151,7 +151,11 @@ func TestAdventurePanelControlsExposeQueueAndCapacity(t *testing.T) {
 	if len(control.Components) != 4 {
 		t.Fatalf("control buttons = %d, want 4", len(control.Components))
 	}
-	menu := rows[1].(discordgo.ActionsRow).Components[0].(discordgo.SelectMenu)
+	reschedule := rows[1].(discordgo.ActionsRow).Components[0].(discordgo.Button)
+	if reschedule.CustomID != "fm-adventure-reschedule:adv-1" {
+		t.Fatalf("reschedule button = %q", reschedule.CustomID)
+	}
+	menu := rows[2].(discordgo.ActionsRow).Components[0].(discordgo.SelectMenu)
 	if menu.CustomID != "fm-adventure-panel:select:adv-1" || len(menu.Options) != 1 {
 		t.Fatalf("unexpected queue selector: %+v", menu)
 	}
@@ -171,5 +175,46 @@ func TestAdventurePanelQueueControlsRespectPosition(t *testing.T) {
 	}
 	if got := buttons[1].(discordgo.Button).CustomID; got != "fm-adventure-panel:move:adv-1:signup-1:3" {
 		t.Fatalf("down button = %q", got)
+	}
+}
+
+
+func TestAdventureManagementComponentsUseConfirmationAndRescheduleModal(t *testing.T) {
+	rows := adventureManageComponents("adv-1", "registration_closed")
+	foundReschedule, foundCancel, foundReadiness := false, false, false
+	for _, component := range rows {
+		row, ok := component.(discordgo.ActionsRow)
+		if !ok {
+			continue
+		}
+		for _, child := range row.Components {
+			button, ok := child.(discordgo.Button)
+			if !ok {
+				continue
+			}
+			switch button.CustomID {
+			case "fm-adventure-reschedule:adv-1":
+				foundReschedule = true
+			case "fm-adventure-confirm:adv-1:cancel":
+				foundCancel = true
+			case "fm-adventure-confirm:adv-1:cancel_readiness":
+				foundReadiness = true
+			}
+		}
+	}
+	if !foundReschedule || !foundCancel || !foundReadiness {
+		t.Fatalf("missing management modal controls: reschedule=%t cancel=%t readiness=%t", foundReschedule, foundCancel, foundReadiness)
+	}
+}
+
+func TestAdventureModalTextInputs(t *testing.T) {
+	values := adventureModalTextInputs([]discordgo.MessageComponent{
+		discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.TextInput{CustomID: "reason", Value: "Причина переноса"},
+			discordgo.TextInput{CustomID: "starts_at", Value: "2026-12-20T18:00:00+03:00"},
+		}},
+	})
+	if values["reason"] != "Причина переноса" || values["starts_at"] != "2026-12-20T18:00:00+03:00" {
+		t.Fatalf("modal values = %#v", values)
 	}
 }

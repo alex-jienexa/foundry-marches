@@ -496,6 +496,10 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		b.handleComponent(s, i)
 		return
 	}
+	if i.Type == discordgo.InteractionModalSubmit {
+		b.handleAdventureModalSubmit(s, i)
+		return
+	}
 	if i.Type != discordgo.InteractionApplicationCommand {
 		return
 	}
