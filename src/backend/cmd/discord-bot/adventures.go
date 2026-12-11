@@ -488,12 +488,16 @@ func (b *bot) runAdventureNotificationWorker(ctx context.Context, s *discordgo.S
 
 func (b *bot) deliverAdventureNotifications(ctx context.Context, s *discordgo.Session) {
 	var batch adventureNotificationBatch
-	if err := b.post(AdventureOutboxClaimPath, struct { Limit int `json:"limit"` }{25}, &batch); err != nil {
+	if err := b.post(AdventureOutboxClaimPath, struct {
+		Limit int `json:"limit"`
+	}{25}, &batch); err != nil {
 		b.reportAdminError("claim adventure Discord notifications", err)
 		return
 	}
 	for _, notification := range batch.Notifications {
-		if ctx.Err() != nil { return }
+		if ctx.Err() != nil {
+			return
+		}
 		var deliveryErr error
 		if notification.EventKind == "adventure.announcement.updated" {
 			deliveryErr = b.updateAdventureAnnouncement(s, notification)
@@ -529,7 +533,9 @@ func (b *bot) updateAdventureAnnouncement(s *discordgo.Session, n adventureDisco
 	}
 	embeds := []*discordgo.MessageEmbed{adventureAnnouncementEmbed(detail)}
 	components := []discordgo.MessageComponent{}
-	if detail.Status == "registration_open" { components = adventureAnnouncementComponents(detail.ID) }
+	if detail.Status == "registration_open" {
+		components = adventureAnnouncementComponents(detail.ID)
+	}
 	_, err := s.ChannelMessageEditComplex(&discordgo.MessageEdit{
 		ID: *n.AnnouncementMessageID, Channel: *n.AnnouncementChannelID,
 		Embeds: &embeds, Components: &components,
@@ -542,14 +548,22 @@ func (b *bot) sendAdventureNotificationDM(s *discordgo.Session, n adventureDisco
 		return fmt.Errorf("event %d (%s) has no registered Discord recipient", n.EventID, n.EventKind)
 	}
 	channel, err := s.UserChannelCreate(*n.DiscordUserID)
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	marker := fmt.Sprintf("FoundryMarches · событие #%d", n.EventID)
 	messages, err := s.ChannelMessages(channel.ID, 100, "", "", "")
-	if err != nil { return fmt.Errorf("check duplicate notification %d: %w", n.EventID, err) }
+	if err != nil {
+		return fmt.Errorf("check duplicate notification %d: %w", n.EventID, err)
+	}
 	for _, message := range messages {
-		if message.Author == nil || s.State.User == nil || message.Author.ID != s.State.User.ID { continue }
+		if message.Author == nil || s.State.User == nil || message.Author.ID != s.State.User.ID {
+			continue
+		}
 		for _, embed := range message.Embeds {
-			if embed.Footer != nil && embed.Footer.Text == marker { return nil }
+			if embed.Footer != nil && embed.Footer.Text == marker {
+				return nil
+			}
 		}
 	}
 	embed := adventureNotificationEmbed(n)
@@ -561,13 +575,19 @@ func (b *bot) sendAdventureNotificationDM(s *discordgo.Session, n adventureDisco
 func adventureNotificationEmbed(n adventureDiscordNotification) *discordgo.MessageEmbed {
 	title := "Обновление приключения"
 	description := "**" + truncateLabel(n.AdventureTitle) + "**"
-	if n.CharacterName != nil && *n.CharacterName != "" { description += "\nПерсонаж: **" + truncateLabel(*n.CharacterName) + "**" }
-	if n.SignupID != nil && *n.SignupID != "" { description += "\nID заявки: `" + *n.SignupID + "`" }
+	if n.CharacterName != nil && *n.CharacterName != "" {
+		description += "\nПерсонаж: **" + truncateLabel(*n.CharacterName) + "**"
+	}
+	if n.SignupID != nil && *n.SignupID != "" {
+		description += "\nID заявки: `" + *n.SignupID + "`"
+	}
 	color := 0x5865F2
 	switch n.EventKind {
 	case "adventure.signup.offered":
 		title, color = "Тебе предложено место в приключении", 0x57F287
-		if n.OfferExpiresAt != nil { description += "\nПредложение действительно до: **" + *n.OfferExpiresAt + "**" }
+		if n.OfferExpiresAt != nil {
+			description += "\nПредложение действительно до: **" + *n.OfferExpiresAt + "**"
+		}
 		description += "\nЧтобы принять или отклонить место, используй на сервере /adventure-offer."
 	case "adventure.signup.expired":
 		title, color = "Предложение места истекло", 0xED4245
@@ -592,7 +612,9 @@ func adventureNotificationEmbed(n adventureDiscordNotification) *discordgo.Messa
 		case "completed": title, color = "Приключение завершено", 0x57F287
 		case "cancelled": title, color = "Приключение отменено", 0xED4245
 		}
-		if reason != "" { description += "\nПричина: " + truncateMessage(reason) }
+		if reason != "" {
+			description += "\nПричина: " + truncateMessage(reason)
+		}
 		description += "\nНачало: " + adventureScheduleLabel(n.StartsAt, n.DurationMin)
 	default:
 		description += "\n" + adventureStatusLabel(n.AdventureStatus)
@@ -607,7 +629,9 @@ func adventureNotificationEmbed(n adventureDiscordNotification) *discordgo.Messa
 }
 
 func valueOrEmpty(value *string) string {
-	if value == nil { return "" }
+	if value == nil {
+		return ""
+	}
 	return *value
 }
 
@@ -881,8 +905,12 @@ func adventurePanelEmbed(panel adventurePanelResponse) *discordgo.MessageEmbed {
 		lines := make([]string, 0, len(panel.Events))
 		for _, event := range panel.Events {
 			label := event.Kind
-			if event.FromStatus != "" || event.ToStatus != "" { label += ": " + adventureStatusLabel(event.FromStatus) + " → " + adventureStatusLabel(event.ToStatus) }
-			if event.Reason != "" { label += " · " + truncateLabel(event.Reason) }
+			if event.FromStatus != "" || event.ToStatus != "" {
+				label += ": " + adventureStatusLabel(event.FromStatus) + " → " + adventureStatusLabel(event.ToStatus)
+			}
+			if event.Reason != "" {
+				label += " · " + truncateLabel(event.Reason)
+			}
 			lines = append(lines, "• "+label+" · "+event.CreatedAt)
 		}
 		embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{Name: "Последние события", Value: truncateMessage(strings.Join(lines, "\n")), Inline: false})
@@ -1148,7 +1176,9 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 			b.reply(s, i, "Не удалось определить пользователя.", nil)
 			return true
 		}
-		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
+			Type: discordgo.InteractionResponseDeferredMessageUpdate
+		}); err != nil {
 			return true
 		}
 		id := b.identity(i, u)
@@ -1171,7 +1201,9 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 			b.reply(s, i, "Не удалось определить пользователя.", nil)
 			return true
 		}
-		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
+			Type: discordgo.InteractionResponseDeferredMessageUpdate
+		}); err != nil {
 			return true
 		}
 		payload := map[string]any{
@@ -1260,7 +1292,9 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 			b.reply(s, i, "Не удалось определить пользователя.", nil)
 			return true
 		}
-		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
+			Type: discordgo.InteractionResponseDeferredMessageUpdate
+		}); err != nil {
 			return true
 		}
 		payload := map[string]any{

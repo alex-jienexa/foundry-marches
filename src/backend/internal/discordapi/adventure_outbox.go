@@ -46,8 +46,14 @@ type adventureDiscordNotification struct {
 
 func (h *Handler) claimAdventureDiscordNotifications(w http.ResponseWriter, r *http.Request) {
  var req adventureOutboxClaimRequest
- if !decodeRequest(w,r,&req) { return }
- if req.Limit<=0 { req.Limit=25 }; if req.Limit>100 { req.Limit=100 }
+ if !decodeRequest(w,r,&req) {
+ 	return
+ }
+ if req.Limit<=0 {
+ 	req.Limit=25
+ }; if req.Limit>100 {
+ 	req.Limit=100
+ }
  rows,err:=h.db.QueryContext(r.Context(),`
 SELECT event_id, lease_token::text, event_kind, discord_user_id, adventure_id::text, adventure_title,
  COALESCE(description,''), COALESCE(hook,''), COALESCE(meeting_place,''), adventure_status,
@@ -55,7 +61,10 @@ SELECT event_id, lease_token::text, event_kind, discord_user_id, adventure_id::t
  character_name, offer_expires_at::text, notification_reason, announcement_guild_id,
  announcement_channel_id, announcement_message_id
 FROM claim_adventure_discord_notifications($1)`,req.Limit)
- if err!=nil { writeError(w,http.StatusInternalServerError,"не удалось получить Discord-уведомления о приключениях"); return }
+ if err!=nil {
+ 	writeError(w,http.StatusInternalServerError,"не удалось получить Discord-уведомления о приключениях")
+ 	return
+ }
  defer rows.Close()
  items:=make([]adventureDiscordNotification,0)
  for rows.Next() {
@@ -67,25 +76,51 @@ FROM claim_adventure_discord_notifications($1)`,req.Limit)
    &item.Seats,&item.Occupied,&signupID,&characterName,&expires,&reason,&guildID,&channelID,&messageID); err!=nil {
    writeError(w,http.StatusInternalServerError,"не удалось прочитать Discord-уведомления"); return
   }
-  if discordUserID.Valid { item.DiscordUserID=&discordUserID.String }
-  if startsAt.Valid { item.StartsAt=&startsAt.String }
-  if duration.Valid { v:=int(duration.Int64); item.DurationMin=&v }
-  if signupID.Valid { item.SignupID=&signupID.String }
-  if characterName.Valid { item.CharacterName=&characterName.String }
-  if expires.Valid { item.OfferExpiresAt=&expires.String }
-  if reason.Valid { item.NotificationReason=&reason.String }
-  if guildID.Valid { item.AnnouncementGuildID=&guildID.String }
-  if channelID.Valid { item.AnnouncementChannelID=&channelID.String }
-  if messageID.Valid { item.AnnouncementMessageID=&messageID.String }
+  if discordUserID.Valid {
+  	item.DiscordUserID=&discordUserID.String
+  }
+  if startsAt.Valid {
+  	item.StartsAt=&startsAt.String
+  }
+  if duration.Valid {
+  	v:=int(duration.Int64)
+  	item.DurationMin=&v
+  }
+  if signupID.Valid {
+  	item.SignupID=&signupID.String
+  }
+  if characterName.Valid {
+  	item.CharacterName=&characterName.String
+  }
+  if expires.Valid {
+  	item.OfferExpiresAt=&expires.String
+  }
+  if reason.Valid {
+  	item.NotificationReason=&reason.String
+  }
+  if guildID.Valid {
+  	item.AnnouncementGuildID=&guildID.String
+  }
+  if channelID.Valid {
+  	item.AnnouncementChannelID=&channelID.String
+  }
+  if messageID.Valid {
+  	item.AnnouncementMessageID=&messageID.String
+  }
   items=append(items,item)
  }
- if err:=rows.Err(); err!=nil { writeError(w,http.StatusInternalServerError,"не удалось прочитать Discord-уведомления"); return }
+ if err:=rows.Err(); err!=nil {
+ 	writeError(w,http.StatusInternalServerError,"не удалось прочитать Discord-уведомления")
+ 	return
+ }
  writeJSON(w,http.StatusOK,map[string]any{"notifications":items})
 }
 
 func (h *Handler) acknowledgeAdventureDiscordNotification(w http.ResponseWriter,r *http.Request) {
  var req adventureOutboxAckRequest
- if !decodeRequest(w,r,&req) { return }
+ if !decodeRequest(w,r,&req) {
+ 	return
+ }
  req.LeaseToken=strings.TrimSpace(req.LeaseToken); req.Error=strings.TrimSpace(req.Error)
  if req.EventID<=0 || req.LeaseToken=="" || (!req.Delivered && req.Error=="") || len([]rune(req.Error))>1000 {
   writeError(w,http.StatusBadRequest,"event_id, lease_token и корректный результат доставки обязательны"); return
@@ -95,6 +130,9 @@ func (h *Handler) acknowledgeAdventureDiscordNotification(w http.ResponseWriter,
   req.EventID,req.LeaseToken,req.Delivered,req.Error).Scan(&updated); err!=nil {
   writeError(w,http.StatusInternalServerError,"не удалось сохранить результат доставки уведомления"); return
  }
- if !updated { writeError(w,http.StatusConflict,"уведомление уже обработано или срок аренды доставки истёк"); return }
+ if !updated {
+ 	writeError(w,http.StatusConflict,"уведомление уже обработано или срок аренды доставки истёк")
+ 	return
+ }
  writeJSON(w,http.StatusOK,map[string]any{"status":"acknowledged","delivered":req.Delivered})
 }

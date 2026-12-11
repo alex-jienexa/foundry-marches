@@ -1103,7 +1103,9 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 				guildID: i.GuildID, ownerDiscordID: ownerDiscordID, expiresAt: time.Now().Add(10 * time.Minute),
 			}
 			b.mu.Unlock()
-			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
+				Type: discordgo.InteractionResponseDeferredMessageUpdate
+			}); err != nil {
 				return
 			}
 			message := "Подтверди отвязку Foundry Actor **" + chosen.Name + "**. Персонаж приложения и история сохранятся."
@@ -1118,7 +1120,9 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		if flow.mode == "connect" {
 			delete(b.flows, key)
 			b.mu.Unlock()
-			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
+				Type: discordgo.InteractionResponseDeferredMessageUpdate
+			}); err != nil {
 				return
 			}
 			var result connectResult
@@ -1142,7 +1146,9 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 			mode := flow.mode
 			delete(b.flows, key)
 			b.mu.Unlock()
-			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
+				Type: discordgo.InteractionResponseDeferredMessageUpdate
+			}); err != nil {
 				return
 			}
 			var details characterDetails
@@ -1168,7 +1174,9 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		if flow.mode == "draft" {
 			delete(b.flows, key)
 			b.mu.Unlock()
-			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
+				Type: discordgo.InteractionResponseDeferredMessageUpdate
+			}); err != nil {
 				return
 			}
 			var created character
@@ -1205,7 +1213,9 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		actorUUID := flow.actorUUID
 		delete(b.flows, key)
 		b.mu.Unlock()
-		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
+			Type: discordgo.InteractionResponseDeferredMessageUpdate
+		}); err != nil {
 			return
 		}
 		payload := linkPayload{identity: b.identity(i, u), ActorUUID: actorUUID, CharacterID: chosen.ID, OwnerDiscordUserID: flow.ownerDiscordID}
@@ -1338,7 +1348,9 @@ func (b *bot) handleCharacterDetailButton(s *discordgo.Session, i *discordgo.Int
 		b.reply(s, i, "Карточка устарела. Выполни команду поиска персонажа заново.", nil)
 		return
 	}
-	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
+		Type: discordgo.InteractionResponseDeferredMessageUpdate
+	}); err != nil {
 		return
 	}
 	id := b.identity(i, u)
@@ -1753,7 +1765,9 @@ func (b *bot) handleUnlinkButton(s *discordgo.Session, i *discordgo.InteractionC
 		b.reply(s, i, "Подтверждение отвязки недействительно или истекло. Повтори /character-unlink.", nil)
 		return
 	}
-	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse {
+		Type: discordgo.InteractionResponseDeferredMessageUpdate
+	}); err != nil {
 		return
 	}
 	id := b.identity(i, u)
