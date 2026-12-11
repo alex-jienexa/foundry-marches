@@ -152,7 +152,11 @@ CREATE TRIGGER trg_adventure_lifecycle_discord_events
 AFTER UPDATE ON adventures
 FOR EACH ROW EXECUTE FUNCTION enqueue_adventure_lifecycle_discord_events();
 
-CREATE OR REPLACE FUNCTION claim_adventure_discord_notifications(p_limit integer DEFAULT 25)
+-- 0018 defines this function with a shorter RETURNS TABLE. PostgreSQL cannot
+-- replace a function while changing its OUT parameter row type.
+DROP FUNCTION IF EXISTS claim_adventure_discord_notifications(integer);
+
+CREATE FUNCTION claim_adventure_discord_notifications(p_limit integer DEFAULT 25)
 RETURNS TABLE (
   event_id bigint,
   lease_token uuid,

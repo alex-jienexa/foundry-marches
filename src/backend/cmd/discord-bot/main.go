@@ -36,7 +36,6 @@ const (
 	RevokeRolePath           = "/api/internal/discord/roles/revoke"
 	UnmapRolePath            = "/api/internal/discord/roles/unmap"
 	DraftCharacterPath       = "/api/internal/discord/characters/draft"
-	CharacterCreatePath      = "/api/internal/discord/characters/create"
 	CharacterSearchPath      = "/api/internal/discord/characters/search"
 	CharacterDetailPath      = "/api/internal/discord/characters/detail"
 	MyCharactersPath         = "/api/internal/discord/characters/mine"
@@ -427,7 +426,6 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 		{Name: "character-link", Description: "Связать Foundry Actor с персонажем и назначить владельца", Options: []*discordgo.ApplicationCommandOption{{Name: "owner", Description: "Владелец персонажа (обязательно)", Type: discordgo.ApplicationCommandOptionUser, Required: true}}},
 		{Name: "character-npc", Description: "Перевести персонажа в NPC", Options: []*discordgo.ApplicationCommandOption{{Name: "actor_uuid", Description: "UUID связанного Foundry Actor", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "wiki_page_id", Description: "UUID страницы NPC в Wiki (необязательно)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "reason", Description: "Причина перевода (необязательно)", Type: discordgo.ApplicationCommandOptionString, Required: false}}},
 		{Name: "character-restore", Description: "Вернуть NPC игроку", Options: []*discordgo.ApplicationCommandOption{{Name: "actor_uuid", Description: "UUID связанного Foundry Actor", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "owner", Description: "Новый владелец", Type: discordgo.ApplicationCommandOptionUser, Required: true}, {Name: "reason", Description: "Причина назначения (необязательно)", Type: discordgo.ApplicationCommandOptionString, Required: false}}},
-		{Name: "character-create", Description: "Создать черновик персонажа для себя или игрока", Options: []*discordgo.ApplicationCommandOption{{Name: "name", Description: "Имя персонажа", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "owner", Description: "Владелец персонажа (для мастера)", Type: discordgo.ApplicationCommandOptionUser, Required: false}}},
 		{Name: "character-draft", Description: "Создать черновик персонажа из выбранного Foundry Actor"},
 		{Name: "character", Description: "Найти персонажа по имени (GM видит всех)", Options: []*discordgo.ApplicationCommandOption{{Name: "name", Description: "Имя или часть имени персонажа", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
 		{Name: "my-character", Description: "Открыть карточку своего персонажа"},
@@ -577,7 +575,7 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			lines = append(lines, line)
 		}
 		if len(lines) == 0 {
-			b.edit(s, i, "📝 **Пока нет персонажей приложения.**\n\nСоздай первого командой `/character-create`.", nil)
+			b.edit(s, i, "📝 **Пока нет персонажей приложения.**\n\nПривяжи персонажа из Foundry командой `/character-connect`.", nil)
 		} else {
 			b.editEmbed(s, i, directoryEmbed("Персонажи приложения", "Черновики и зарегистрированные персонажи кампании.", lines, 40))
 		}
@@ -625,23 +623,6 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	case "character-unlink":
 		o := commandOptions(i.ApplicationCommandData().Options)
 		b.startCharacterLookup(s, i, id, u, o["name"], "unlink:"+o["owner"])
-	case "character-create":
-		o := commandOptions(i.ApplicationCommandData().Options)
-		var created character
-		payload := struct {
-			identity
-			Name               string `json:"name"`
-			OwnerDiscordUserID string `json:"owner_discord_user_id,omitempty"`
-		}{id, o["name"], o["owner"]}
-		if err := b.post(CharacterCreatePath, payload, &created); err != nil {
-			b.edit(s, i, "Не удалось создать персонажа: "+err.Error(), nil)
-			return
-		}
-		ownerText := "ты"
-		if o["owner"] != "" {
-			ownerText = "<@" + o["owner"] + ">"
-		}
-		b.edit(s, i, fmt.Sprintf("**Черновик персонажа создан**\n\nИмя: **%s**\nВладелец: %s\nСтатус: **Черновик**\n\nМастер сможет связать его с Foundry Actor командой `/character-link`.", created.Name, ownerText), nil)
 	case "character-draft":
 		b.startSelection(s, i, id, u, "draft", "")
 	case "character":
@@ -947,7 +928,7 @@ func (b *bot) startSelection(s *discordgo.Session, i *discordgo.InteractionCreat
 			return
 		}
 		if len(characterResult.Characters) == 0 {
-			b.edit(s, i, "Персонажей приложения пока нет. Создай персонажа командой /character-create или черновик из Foundry через /character-draft.", nil)
+			b.edit(s, i, "Персонажей приложения пока нет. Игрок может привязать Actor командой /character-connect; мастер при необходимости может создать черновик из Foundry через /character-draft.", nil)
 			return
 		}
 		flow.characters = characterResult.Characters

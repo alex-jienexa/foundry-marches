@@ -34,15 +34,27 @@ type adventurePanelSignup struct {
 }
 
 type adventurePanelView struct {
-	ID       string                 `json:"id"`
-	Title    string                 `json:"title"`
-	Status   string                 `json:"status"`
-	MinLevel int                    `json:"min_level"`
-	MaxLevel int                    `json:"max_level"`
-	Seats    int                    `json:"seats"`
-	Occupied int                    `json:"occupied"`
-	Queued   int                    `json:"queued"`
-	Signups  []adventurePanelSignup `json:"signups"`
+	ID                    string                 `json:"id"`
+	Title                 string                 `json:"title"`
+	Status                string                 `json:"status"`
+	MinLevel              int                    `json:"min_level"`
+	MaxLevel              int                    `json:"max_level"`
+	Seats                 int                    `json:"seats"`
+	Occupied              int                    `json:"occupied"`
+	Queued                int                    `json:"queued"`
+	AnnouncementGuildID   string                 `json:"announcement_guild_id"`
+	AnnouncementChannelID string                 `json:"announcement_channel_id"`
+	AnnouncementMessageID string                 `json:"announcement_message_id"`
+	Signups               []adventurePanelSignup `json:"signups"`
+	Events                []adventurePanelEvent  `json:"events"`
+}
+
+type adventurePanelEvent struct {
+	Kind       string `json:"kind"`
+	FromStatus string `json:"from_status"`
+	ToStatus   string `json:"to_status"`
+	Reason     string `json:"reason"`
+	CreatedAt  string `json:"created_at"`
 }
 
 func (h *Handler) adventurePanel(w http.ResponseWriter, r *http.Request) {
@@ -181,13 +193,16 @@ func (h *Handler) readAdventurePanel(w http.ResponseWriter, r *http.Request, adv
 	err := h.db.QueryRowContext(r.Context(), `
 SELECT a.id::text, a.title, a.status, a.min_level, a.max_level, a.seats,
        count(s.id) FILTER (WHERE s.state IN ('pending_confirmation','confirmed','offered'))::integer,
-       count(s.id) FILTER (WHERE s.state='queued')::integer
+       count(s.id) FILTER (WHERE s.state='queued')::integer,
+       COALESCE(a.discord_announcement_guild_id,''), COALESCE(a.discord_announcement_channel_id,''),
+       COALESCE(a.discord_announcement_message_id,'')
 FROM adventures a
 JOIN application_state st ON st.singleton_id=1 AND st.active_campaign_id=a.campaign_id
 LEFT JOIN adventure_signups s ON s.adventure_id=a.id
 WHERE a.id=$1
 GROUP BY a.id
-`, adventureID).Scan(&result.ID, &result.Title, &result.Status, &result.MinLevel, &result.MaxLevel, &result.Seats, &result.Occupied, &result.Queued)
+`, adventureID).Scan(&result.ID, &result.Title, &result.Status, &result.MinLevel, &result.MaxLevel, &result.Seats, &result.Occupied, &result.Queued,
+		&result.AnnouncementGuildID, &result.AnnouncementChannelID, &result.AnnouncementMessageID)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "приключение не найдено в активной кампании")
 		return
@@ -249,6 +264,31 @@ LIMIT 100
 	}
 	if err := rows.Err(); err != nil {
 		writeError(w, http.StatusInternalServerError, "не удалось прочитать состав и очередь")
+		return
+	}
+	result.Events = make([]adventurePanelEvent, 0, 5)
+	eventRows, err := h.db.QueryContext(r.Context(), `
+SELECT event_kind, COALESCE(from_status,''), COALESCE(to_status,''), COALESCE(reason,''), created_at::text
+FROM adventure_events
+WHERE adventure_id=$1
+ORDER BY created_at DESC, id DESC
+LIMIT 5
+`, adventureID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "не удалось получить историю приключения")
+		return
+	}
+	defer eventRows.Close()
+	for eventRows.Next() {
+		var event adventurePanelEvent
+		if err := eventRows.Scan(&event.Kind, &event.FromStatus, &event.ToStatus, &event.Reason, &event.CreatedAt); err != nil {
+			writeError(w, http.StatusInternalServerError, "не удалось прочитать историю приключения")
+			return
+		}
+		result.Events = append(result.Events, event)
+	}
+	if err := eventRows.Err(); err != nil {
+		writeError(w, http.StatusInternalServerError, "не удалось прочитать историю приключения")
 		return
 	}
 	writeJSON(w, http.StatusOK, result)

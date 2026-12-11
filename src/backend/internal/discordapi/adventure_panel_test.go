@@ -1,6 +1,7 @@
 package discordapi
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -27,5 +28,32 @@ func TestAdventurePanelActionValidation(t *testing.T) {
 		if strings.TrimSpace(action) == "" {
 			t.Fatal("empty panel action")
 		}
+	}
+}
+
+
+func TestAdventurePanelViewIncludesAnnouncementAndHistory(t *testing.T) {
+	position := 1
+	view := adventurePanelView{
+		ID: "adventure-1", AnnouncementGuildID: "guild-1",
+		AnnouncementChannelID: "channel-1", AnnouncementMessageID: "message-1",
+		Signups: []adventurePanelSignup{{SignupID: "signup-1", QueuePosition: &position}},
+		Events: []adventurePanelEvent{{Kind: "status_changed", FromStatus: "published", ToStatus: "registration_open", Reason: "Публикация", CreatedAt: "2026-12-11T10:00:00Z"}},
+	}
+	data, err := json.Marshal(view)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded map[string]any
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"announcement_guild_id", "announcement_channel_id", "announcement_message_id", "events", "signups"} {
+		if _, ok := decoded[key]; !ok {
+			t.Errorf("panel response is missing %q: %s", key, data)
+		}
+	}
+	if events, ok := decoded["events"].([]any); !ok || len(events) != 1 {
+		t.Errorf("panel events = %#v, want one event", decoded["events"])
 	}
 }
