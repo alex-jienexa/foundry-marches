@@ -1182,7 +1182,6 @@ func (b *bot) handleAdventurePanelComponent(s *discordgo.Session, i *discordgo.I
 	return true
 }
 
-
 func (b *bot) openAdventureManagementModal(s *discordgo.Session, i *discordgo.InteractionCreate, adventureID, action string) bool {
 	user := interactionUser(i)
 	if user == nil {
@@ -1270,7 +1269,7 @@ func (b *bot) handleAdventureModalSubmit(s *discordgo.Session, i *discordgo.Inte
 	payload := map[string]any{
 		"guild_id": i.GuildID, "discord_user_id": user.ID,
 		"discord_role_ids": b.identity(i, user).DiscordRoleIDs,
-		"action": action, "adventure_id": parts[1], "reason": reason,
+		"action":           action, "adventure_id": parts[1], "reason": reason,
 	}
 	if action == "reschedule" {
 		startsAt, err := time.Parse(time.RFC3339, strings.TrimSpace(values["starts_at"]))

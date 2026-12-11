@@ -178,7 +178,6 @@ func TestAdventurePanelQueueControlsRespectPosition(t *testing.T) {
 	}
 }
 
-
 func TestAdventureManagementComponentsUseConfirmationAndRescheduleModal(t *testing.T) {
 	rows := adventureManageComponents("adv-1", "registration_closed")
 	foundReschedule, foundCancel, foundReadiness := false, false, false
