@@ -4,7 +4,8 @@
 - Owner-approved DEV credential exception is recorded in ADR-0003: reuse existing `FOUNDRY_RELAY_API_KEY` with Relay `search` and broad `entity:write`; no new key/ENV. The key is consumed only by Backend API and the only enabled write route is fixed `POST /give`. This does not authorize Production.
 - Migration `0022_adventure_item_rewards.sql` creates the durable ledger. Manual DEV acceptance is documented in `docs/testing/items-dev-acceptance.md`; release notes are draft only.
 - Party Actor is not a selectable target. Party Sheet research and owner scope decision remain pending because no current DEV Foundry session is available in this work context.
-- Code verification passed on HEAD `e3f2d197d88558857415d37e1d9656a8491b4a10`, Project checks run `48986345742`: Go format/tests/vet, Compose, docs, operations and PostgreSQL 15/16/18. The missing Discord confirmation handler and UUID v4 generator were implemented; formatting failures were corrected.
+- Code verification passed on HEAD `fd4c14351213cd46fb85d93dc063f2b04d243920`, Project checks run `48986862804`: Go format/tests/vet, Compose, docs, operations and PostgreSQL 15/16/18. The missing Discord confirmation handler and UUID v4 generator were implemented; formatting failures were corrected.
+- Read-back now requires the exact requested target increase and source decrease. Actor-to-Actor transfers support a non-stackable/unstacked Item only for quantity 1; any ambiguous quantity remains `needs_review`. Regression tests cover over/under changes and fully consumed source Items.
 - TASK-019 remains in_progress because Item removal is not implemented. TASK-026 remains in_progress until manual DEV acceptance, including Party Sheet research, is complete. No DEV/Production deployment or database migration was performed.
 
 ## Historical checkpoint — initial TASK-026 read-only slice (superseded)

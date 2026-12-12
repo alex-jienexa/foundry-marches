@@ -5,8 +5,8 @@ updated_at: '2026-12-12T17:31:00+03:00'
 current_focus: "TASK-026 — стабилизация реализации завершена; ожидаются DEV acceptance и Party Sheet research"
 active_task: TASK-026
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-12: TASK-026 implementation code repaired; Project checks run 48986345742 passed on HEAD e3f2d197d88558857415d37e1d9656a8491b4a10 (Go format/tests/vet, Compose, docs, operations, PostgreSQL 15/16/18). Manual DEV acceptance and Party Sheet research remain outstanding.'
-last_verified_commit: e3f2d197d88558857415d37e1d9656a8491b4a10
+last_checkpoint: '2026-12-12: TASK-026 code and exact Item quantity read-back repaired; Project checks run 48986862804 passed on HEAD fd4c14351213cd46fb85d93dc063f2b04d243920 (Go format/tests/vet, Compose, docs, operations, PostgreSQL 15/16/18). Manual DEV acceptance and Party Sheet research remain outstanding.'
+last_verified_commit: fd4c14351213cd46fb85d93dc063f2b04d243920
 open_blockers:
 - TASK-026: implementation CI passed; manual DEV acceptance for search/card/inventory/give/transfer/auth/idempotency/read-back and Party Sheet research remain outstanding
 - TASK-019: DEV-only Item addition is implemented under the owner-approved broad entity:write exception in ADR-0003; Item removal remains unimplemented; Production key stays read-only
@@ -50,6 +50,7 @@ next_actions:
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - TASK-019: implement Item removal only after separate security review; DEV-only Item addition remains limited to the approved fixed POST /give
 recent_changes:
+- "TASK-026: exact read-back quantity deltas enforced for target grants and source transfers; single unstacked Item transfers supported only at quantity 1; regression tests and full Project checks run 48986862804 passed on fd4c14351213cd46fb85d93dc063f2b04d243920"
 - "TASK-026: repaired missing Discord item-give confirmation handler and UUID v4 generator; gofmt, Go tests/vet, Compose and PostgreSQL 15/16/18 passed in run 48986345742 on e3f2d197d88558857415d37e1d9656a8491b4a10; DEV acceptance remains pending"
 - "TASK-005: ручная DEV-приёмка подтверждена владельцем; базовый lifecycle, панель и Embed-запись приняты; TASK-025 создан для расширенного GM UX"
 - "TASK-005: base Discord integration and leased outbox in c52e564; player privacy fix in ad7ea7f; management cards/announcement in a33718c; build and command test corrections in b1838d/b092991"

@@ -70,3 +70,5 @@ Unit, authorization, idempotency and PostgreSQL tests; mocked Relay contract tes
 
 - 2026-11-25 — Created to encode the sole permitted Foundry write exception.
 - 2026-12-12 — TASK-026 implements DEV-only GM Item addition through fixed Relay `POST /give`, durable adventure reward operation ledger, idempotency, audit, Actor read-back and mirror refresh. Item removal is not implemented; TASK-019 remains in_progress. Owner-approved reuse of the existing Relay key is recorded as a broad-scope DEV exception in ADR-0003.
+
+- 2026-12-12 — Read-back проверки усилены до точного изменения количества; передача unstacked Item разрешена только в количестве 1 и подтверждается отсутствием Item в Actor источника. Регрессионные тесты и Project checks run `48986862804` passed на HEAD `fd4c14351213cd46fb85d93dc063f2b04d243920`. Удаление Item остаётся не реализовано.
