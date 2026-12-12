@@ -83,6 +83,142 @@ func itemSearchEmbed(query string, result itemSearchResult, filters ...string) *
 
 var foundryHTMLTagPattern = regexp.MustCompile(`<[^>]*>`)
 
+type itemReferenceResolver func(string) (string, error)
+
+func readFoundryMacro(source string, start int) (kind, body, label string, end int, ok bool) {
+	open := strings.IndexByte(source[start:], '[')
+	if open < 2 { return "", "", "", start, false }
+	open += start
+	kind = source[start+1:open]
+	for _, r := range kind {
+		if !(r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z') { return "", "", "", start, false }
+	}
+	depth, close := 1, open+1
+	for ; close < len(source) && depth > 0; close++ {
+		switch source[close] { case '[': depth++; case ']': depth-- }
+	}
+	if depth != 0 { return "", "", "", start, false }
+	body, end = source[open+1:close-1], close
+	if end < len(source) && source[end] == '{' {
+		depth, labelEnd := 1, end+1
+		for ; labelEnd < len(source) && depth > 0; labelEnd++ {
+			switch source[labelEnd] { case '{': depth++; case '}': depth-- }
+		}
+		if depth == 0 { label = source[end+1:labelEnd-1]; end = labelEnd }
+	}
+	return kind, body, label, end, true
+}
+
+func renderFoundryDescription(source string, resolve itemReferenceResolver) (string, []string) {
+	var out strings.Builder
+	var refs []string
+	seen := make(map[string]bool)
+	for i:=0; i<len(source); {
+		if source[i]=='@' {
+			kind,body,label,end,ok:=readFoundryMacro(source,i)
+			if ok {
+				value,uuid:=renderFoundryMacroValue(kind,body,label,resolve)
+				out.WriteString(value)
+				if uuid!="" && !seen[uuid] { seen[uuid]=true; refs=append(refs,uuid) }
+				i=end
+				continue
+			}
+		}
+		out.WriteByte(source[i]); i++
+	}
+	value:=out.String()
+	value=regexp.MustCompile("(?i)<br\\s*/?>").ReplaceAllString(value,"\\n")
+	value=regexp.MustCompile("(?i)<(?:strong|b)(?:\\s+[^>]*)?>").ReplaceAllString(value,"**")
+	value=regexp.MustCompile("(?i)</(?:strong|b)>").ReplaceAllString(value,"**")
+	value=regexp.MustCompile("(?i)<(?:em|i)(?:\\s+[^>]*)?>").ReplaceAllString(value,"*")
+	value=regexp.MustCompile("(?i)</(?:em|i)>").ReplaceAllString(value,"*")
+	value=regexp.MustCompile("(?i)<li(?:\\s+[^>]*)?>").ReplaceAllString(value,"\\n• ")
+	value=regexp.MustCompile("(?i)</?(?:p|div|h[1-6]|ul|ol|li|blockquote|section|article)(?:\\s+[^>]*)?>").ReplaceAllString(value,"\\n")
+	value=foundryHTMLTagPattern.ReplaceAllString(value,"")
+	value=html.UnescapeString(value)
+	value=strings.TrimSpace(value)
+	if len([]rune(value))>3500 { value=string([]rune(value)[:3497])+"..." }
+	return value,refs
+}
+
+func renderFoundryMacroValue(kind,body,label string,resolve itemReferenceResolver)(string,string) {
+	body,label=strings.TrimSpace(body),strings.TrimSpace(label)
+	switch strings.ToLower(kind) {
+	case "uuid":
+		if resolve!=nil { if name,err:=resolve(body); err==nil && strings.TrimSpace(name)!="" { label=name } }
+		if label=="" { label=body }
+		return "__"+escapeDiscordMarkdown(label)+"__",body
+	case "glyph":
+		action:=strings.TrimSpace(strings.TrimPrefix(body,"Action"))
+		switch strings.ToLower(action) {
+		case "1": return "◆ 1 действие",""
+		case "2": return "◆◆ 2 действия",""
+		case "3": return "◆◆◆ 3 действия",""
+		case "free": return "◇ свободное действие",""
+		case "reaction": return "↶ реакция",""
+		default: return "◆ "+escapeDiscordMarkdown(action),""
+		}
+	case "trait":
+		if label=="" { label=body }; return "*"+escapeDiscordMarkdown(label)+"*",""
+	case "damage","healing":
+		if label=="" { label=body }; return "**"+escapeDiscordMarkdown(label)+"**",""
+	default:
+		if label!="" { return escapeDiscordMarkdown(label),"" }; return escapeDiscordMarkdown(body),""
+	}
+}
+
+func itemDetailReferenceButtons(uuids []string,names map[string]string)[]discordgo.MessageComponent {
+	var rows []discordgo.MessageComponent
+	for start:=0; start<len(uuids)&&start<25; start+=5 {
+		end:=start+5; if end>len(uuids){end=len(uuids)}
+		buttons:=make([]discordgo.MessageComponent,0,end-start)
+		for _,uuid:=range uuids[start:end] {
+			if len(uuid)>85 { continue }
+			name:=names[uuid]; if name=="" { name=uuid }
+			buttons=append(buttons,discordgo.Button{Label:truncateLabel("Открыть: "+name),Style:discordgo.SecondaryButton,CustomID:"fm-item-info:"+uuid})
+		}
+		if len(buttons)>0 { rows=append(rows,discordgo.ActionsRow{Components:buttons}) }
+	}
+	return rows
+}
+
+func itemSystemMetadataFields(system map[string]json.RawMessage) []*discordgo.MessageEmbedField {
+	labels:=[]struct{key,label string}{
+		{"actions","Действия"},{"actionType","Тип действия"},{"traditions","Традиции"},{"tradition","Традиция"},
+		{"frequency","Частота"},{"requirements","Требования"},{"trigger","Триггер"},{"cost","Стоимость применения"},
+		{"range","Дистанция"},{"area","Область"},{"target","Цель"},{"duration","Длительность"},
+		{"defense","Защита"},{"savingThrow","Спасбросок"},{"materials","Материалы"},
+		{"prerequisites","Предварительные условия"},{"access","Доступ"},{"spellType","Тип заклинания"},
+	}
+	var fields []*discordgo.MessageEmbedField
+	for _,entry:=range labels {
+		raw:=system[entry.key]; if len(raw)==0 { continue }
+		var obj map[string]json.RawMessage
+		if json.Unmarshal(raw,&obj)==nil && len(obj["value"])>0 { raw=obj["value"] }
+		var value string
+		if json.Unmarshal(raw,&value)==nil { value=strings.TrimSpace(value) } else {
+			var values []string
+			if json.Unmarshal(raw,&values)==nil { value=strings.Join(values,", ") } else {
+				var generic any
+				if json.Unmarshal(raw,&generic)==nil { value=fmt.Sprint(generic) }
+			}
+		}
+		value=strings.TrimSpace(value)
+		if value==""||value=="null"||value=="[]"||value=="{}" { continue }
+		fields=append(fields,&discordgo.MessageEmbedField{Name:entry.label,Value:truncateLabel(escapeDiscordMarkdown(value)),Inline:true})
+	}
+	return fields
+}
+
+func itemReferencePayload(id identity,uuid string) map[string]any {
+	encoded,_:=json.Marshal(id)
+	var payload map[string]any
+	_ = json.Unmarshal(encoded,&payload)
+	payload["uuid"]=uuid
+	return payload
+}
+
+
 func itemSystemSummary(system map[string]json.RawMessage) (rarity, price, traits, description string) {
 	readValue := func(key string) string {
 		var field struct {
@@ -152,11 +288,8 @@ func itemSystemSummary(system map[string]json.RawMessage) (rarity, price, traits
 		Value string `json:"value"`
 	}
 	if json.Unmarshal(system["description"], &descriptionField) == nil {
-		description = foundryHTMLTagPattern.ReplaceAllString(descriptionField.Value, " ")
-		description = strings.Join(strings.Fields(html.UnescapeString(description)), " ")
-		if len([]rune(description)) > 900 {
-			description = string([]rune(description)[:897]) + "..."
-		}
+		description = strings.TrimSpace(descriptionField.Value)
+		if len([]rune(description)) > 3500 { description = string([]rune(description)[:3497]) + "..." }
 	}
 	return rarity, price, traits, description
 }

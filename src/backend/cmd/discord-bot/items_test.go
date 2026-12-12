@@ -96,3 +96,16 @@ func TestItemSystemSummarySupportsPF2eCurrencyMap(t *testing.T) {
 		t.Fatalf("price = %q", price)
 	}
 }
+
+func TestFoundryEnrichersAreRenderedWithLinksAndFormatting(t *testing.T) {
+ source := "<p>@Glyph[Action 1] (@Trait[Manipulate]{воздействие}) @UUID[Compendium.pf2e.actionspf2e.Item.KAVf7AmRnbCAHrkT].</p><p>@Damage[(6d8+20)[healing]]{6d8+20 ОЗ}</p>"
+ got,refs:=renderFoundryDescription(source,func(uuid string)(string,error){return "Реагирующий удар",nil})
+ for _,want:=range []string{"◆ 1 действие","*воздействие*","__Реагирующий удар__","**6d8+20 ОЗ**"} { if !strings.Contains(got,want) { t.Errorf("missing %q in %q",want,got) } }
+ if len(refs)!=1 || refs[0]!="Compendium.pf2e.actionspf2e.Item.KAVf7AmRnbCAHrkT" { t.Fatalf("refs %#v",refs) }
+}
+func TestItemSystemMetadataFieldsExposeAbilityAndSpellData(t *testing.T) {
+ system:=map[string]json.RawMessage{"actions":[]byte("{\"value\":2}"),"frequency":[]byte("{\"value\":\"once per day\"}"),"requirements":[]byte("{\"value\":\"shield in hand\"}"),"traditions":[]byte("{\"value\":[\"arcane\",\"occult\"]}")}
+ fields:=itemSystemMetadataFields(system); joined:=""
+ for _,field:=range fields { joined+=field.Name+" "+field.Value+"\n" }
+ for _,want:=range []string{"Действия 2","Частота once per day","Требования shield in hand","Традиции arcane, occult"} { if !strings.Contains(joined,want) { t.Errorf("missing %q in %q",want,joined) } }
+}
