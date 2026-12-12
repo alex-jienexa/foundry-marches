@@ -160,3 +160,14 @@ The following items belong to the earlier TASK-005 checkpoint and are retained a
 - Do not rewrite history or force-push.
 - Do not deploy or alter Production without explicit approval.
 - User-facing DEV tests use only North; additional worlds belong in PostgreSQL CI fixtures.
+
+
+## Latest checkpoint — TASK-027: выдача из карточки Item (2026-12-12)
+
+- Оформлен `.agent/tasks/TASK-027-item-give-from-card.md` и добавлен в индекс задач.
+- По аудиту кода подтверждено: карточка строится в `showItemInfo` через `ItemDetailPath`; кнопки результатов поиска ведут в `handleItemInfoButton`. Отдельной кнопки запуска выдачи из карточки пока нет.
+- Работающий API уже подключён и должен быть повторно использован: `ItemTargetsPath` → `POST /api/internal/discord/items/targets` для списка персонажей; `ItemGivePath` → `POST /api/internal/discord/items/give` для выдачи. Backend `giveAdventureItem` уже выполняет GM/adventure/Actor checks, durable ledger, idempotency, audit и точный Foundry read-back.
+- План TASK-027: добавить в карточку действие «Выдать персонажу», затем Discord flow приключение → получатель → количество → сводка/подтверждение; pending state привязать к Discord user/guild и сделать одноразовым. Вызов существующего API оставить единственной точкой мутации.
+- Первая версия из карточки покрывает Compendium/World Item. Actor→Actor transfer остаётся в существующей команде до отдельного UX; Party Actor остаётся в TASK-028; общая панель наград — TASK-029.
+- Владелец подтвердил ручную проверку оптимизации пагинации поиска. Это закрывает именно проверку page-aware поиска, но не означает автоматическое закрытие TASK-026: остальные card/inventory/give/transfer/auth/idempotency/read-back и Party Sheet проверки по текущему acceptance остаются отдельными.
+- Relay credential отозван владельцем. Не использовать его и не вызывать Relay; реальная DEV-выдача ждёт нового действующего credential и отдельного разрешения. Документирование и кодирование Discord UX/тестов могут идти без Relay. Production не затрагивать.
