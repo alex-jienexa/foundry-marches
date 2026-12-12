@@ -66,7 +66,10 @@ func (s *SyncService) SyncActorSnapshot(ctx context.Context, actorUUID string, s
 	if s == nil || s.gateway == nil || s.sink == nil || strings.TrimSpace(actorUUID) == "" || len(snapshot) == 0 || !json.Valid(snapshot) {
 		return "", errors.New("invalid Foundry Actor snapshot sync request")
 	}
-	var actorDocument struct { ID string `json:"_id"`; Type string `json:"type"` }
+	var actorDocument struct {
+		ID   string `json:"_id"`
+		Type string `json:"type"`
+	}
 	if err := json.Unmarshal(snapshot, &actorDocument); err != nil || actorDocument.ID == "" || actorDocument.Type == "" {
 		return "", errors.New("read-back does not contain a valid Foundry Actor")
 	}

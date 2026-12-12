@@ -82,28 +82,38 @@ func (c *Client) GiveItem(ctx context.Context, fromUUID, toUUID, itemUUID string
 	}
 	requestBody := struct {
 		FromUUID string `json:"fromUuid,omitempty"`
-		ToUUID string `json:"toUuid"`
+		ToUUID   string `json:"toUuid"`
 		ItemUUID string `json:"itemUuid"`
-		Quantity int `json:"quantity"`
+		Quantity int    `json:"quantity"`
 	}{fromUUID, toUUID, itemUUID, quantity}
 	encoded, err := json.Marshal(requestBody)
-	if err != nil { return fmt.Errorf("encode Foundry Item transfer: %w", err) }
+	if err != nil {
+		return fmt.Errorf("encode Foundry Item transfer: %w", err)
+	}
 	endpoint := *c.baseURL
 	endpoint.Path = strings.TrimRight(endpoint.Path, "/") + "/give"
 	query := endpoint.Query()
 	query.Set("clientId", c.clientID)
 	endpoint.RawQuery = query.Encode()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint.String(), bytes.NewReader(encoded))
-	if err != nil { return fmt.Errorf("create Foundry Item transfer request: %w", err) }
+	if err != nil {
+		return fmt.Errorf("create Foundry Item transfer request: %w", err)
+	}
 	req.Header.Set("x-api-key", c.apiKey)
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := c.httpClient.Do(req)
-	if err != nil { return fmt.Errorf("Foundry Item transfer outcome is uncertain: %w", err) }
+	if err != nil {
+		return fmt.Errorf("Foundry Item transfer outcome is uncertain: %w", err)
+	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, c.maxResponseBytes+1))
-	if err != nil { return fmt.Errorf("read Foundry Item transfer response: %w", err) }
-	if int64(len(body)) > c.maxResponseBytes { return ErrResponseTooLarge }
+	if err != nil {
+		return fmt.Errorf("read Foundry Item transfer response: %w", err)
+	}
+	if int64(len(body)) > c.maxResponseBytes {
+		return ErrResponseTooLarge
+	}
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		return fmt.Errorf("%w: Foundry Item transfer returned HTTP %d", ErrUnexpectedStatus, resp.StatusCode)
 	}
