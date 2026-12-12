@@ -200,3 +200,17 @@ func TestItemSpellFieldsShowSustainedDurationAndTarget(t *testing.T) {
 		}
 	}
 }
+
+func TestItemSearchEmbedContinuesNumberingOnNextPage(t *testing.T) {
+	items := make([]itemSearchEntry, 10)
+	for i := range items {
+		items[i] = itemSearchEntry{UUID: "Item.item", Name: "Предмет"}
+	}
+	embed := itemSearchEmbed("предмет", itemSearchResult{Page: 2, PageSize: 10, Items: items})
+	if !strings.Contains(embed.Description, "11. **Предмет**") || !strings.Contains(embed.Description, "20. **Предмет**") {
+		t.Fatalf("page two numbering is not continuous: %q", embed.Description)
+	}
+	if strings.Contains(embed.Description, "1. **Предмет**") {
+		t.Fatalf("page two numbering restarted at one: %q", embed.Description)
+	}
+}
