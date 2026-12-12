@@ -127,7 +127,9 @@ func itemSystemSummary(system map[string]json.RawMessage) (rarity, price, traits
 					parts := make([]string, 0, 4)
 					for _, denomination := range []string{"pp", "gp", "sp", "cp"} {
 						raw := coins[denomination]
-						if len(raw) == 0 { continue }
+						if len(raw) == 0 {
+							continue
+						}
 						var amount json.Number
 						decoder := json.NewDecoder(strings.NewReader(string(raw)))
 						decoder.UseNumber()

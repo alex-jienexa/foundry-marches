@@ -92,5 +92,7 @@ func TestItemSearchComponentsExposeBoundedDetailSelection(t *testing.T) {
 func TestItemSystemSummarySupportsPF2eCurrencyMap(t *testing.T) {
 	system := map[string]json.RawMessage{"price": []byte("{\"value\":{\"pp\":1,\"gp\":25,\"sp\":3,\"cp\":0}}")}
 	_, price, _, _ := itemSystemSummary(system)
-	if price != "1 pp, 25 gp, 3 sp" { t.Fatalf("price = %q", price) }
+	if price != "1 pp, 25 gp, 3 sp" {
+		t.Fatalf("price = %q", price)
+	}
 }
