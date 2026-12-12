@@ -10,6 +10,7 @@ import (
 	"log"
 	"time"
 
+	"github.com/alex-jienexa/foundry-marches/internal/characters"
 	"github.com/alex-jienexa/foundry-marches/internal/foundrysync"
 )
 
@@ -32,6 +33,32 @@ const (
 	foundrySyncUnlockTimeout        = 3 * time.Second
 	foundrySyncPersistTimeout       = 5 * time.Second
 )
+
+func (r *coordinatedSyncRunner) SyncActorSnapshot(ctx context.Context, actorUUID string, snapshot json.RawMessage) (characters.FoundryDiscoveryDisposition, error) {
+	if r == nil || r.db == nil || r.inner == nil || r.worldID == "" {
+		return "", errors.New("Foundry sync runner is not initialized")
+	}
+	syncer, ok := r.inner.(interface {
+		SyncActorSnapshot(context.Context, string, json.RawMessage) (characters.FoundryDiscoveryDisposition, error)
+	})
+	if !ok {
+		return "", errors.New("Foundry sync executor does not support verified single-Actor refresh")
+	}
+	conn, err := r.db.Conn(ctx)
+	if err != nil {
+		return "", fmt.Errorf("reserve PostgreSQL connection for Foundry sync lock: %w", err)
+	}
+	defer conn.Close()
+	var acquired bool
+	if err := conn.QueryRowContext(ctx, "SELECT pg_try_advisory_lock($1)", foundrySyncLockID).Scan(&acquired); err != nil {
+		return "", fmt.Errorf("acquire Foundry sync lock: %w", err)
+	}
+	if !acquired {
+		return "", foundrysync.ErrSyncInProgress
+	}
+	defer releaseFoundrySyncLock(conn)
+	return syncer.SyncActorSnapshot(ctx, actorUUID, snapshot)
+}
 
 func (r *coordinatedSyncRunner) SyncAll(ctx context.Context) (foundrysync.SyncReport, error) {
 	if r == nil || r.db == nil || r.inner == nil || r.worldID == "" {
