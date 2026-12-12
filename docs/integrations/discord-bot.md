@@ -293,3 +293,56 @@ The Relay SSE stream is live rather than a durable queue: reconnect restores the
 This design does not require a dedicated Non-GM Foundry user or a permanently active second Foundry session. The Relay's server-side public-only allowlist is the primary privacy boundary; the bot applies a second fail-closed validation layer. Owner-confirmed manual acceptance on 2026-12-01 verified the working chat flow and the public/private Foundry V14 message variants. For any new environment, repeat the deployment-specific checks after applying migration 0010 and configuring the two separate Relay keys.
 
 Dice-roll rendering/execution, Item/spell cards, attachments and message edit/delete synchronization are not part of this first text-only scope.
+
+
+## Приключения (TASK-005)
+
+Перед включением интеграции в DEV сделай штатную резервную копию и примени forward-only миграции `0016_adventure_lifecycle.sql`, `0017_adventure_signup_queue.sql` и `0018_adventure_discord_outbox.sql` строго по порядку из DEV Compose-контекста. Используй DEV PostgreSQL и роль `foundry_admin`; Production не затрагивать. После применения перезапусти DEV API и Discord-бота. Дополнительные env-переменные для adventure DM не нужны: бот использует существующий `DISCORD_BOT_API_TOKEN` и Discord DM API.
+
+Подробный ручной сценарий: `docs/testing/adventure-dev-acceptance.md`.
+
+После применения миграций 0016–0018 бот регистрирует guild slash-команды:
+
+| Команда | Назначение |
+|---|---|
+| `/adventures` | Опубликованные приключения активной кампании; UUID, расписание и занятость мест |
+| `/adventure-apply` | Заявка с UUID приключения и UUID персонажа из `/my-characters` |
+| `/adventure-mine` | Собственные активные заявки, состояние, срок предложения и UUID заявки |
+| `/adventure-withdraw` | Отзыв только собственной заявки |
+| `/adventure-offer` | Принять или отклонить только собственное действующее предложение |
+| `/adventure-create` | Создать черновик (GM); опциональные дата/длительность и world slug |
+| `/adventure-manage` | Переход lifecycle, перенос, отмена готовности или полная отмена (GM) |
+| `/adventure-reserve` | Предварительно закрепить персонажа (GM); UUID персонажа доступен в `/characters` |
+| `/adventure-edit` | Изменить поля черновика до отправки на одобрение (GM) |
+| `/adventure-announce` | Опубликовать Embed-анонс в текущем канале с кнопкой выбора персонажа (GM) |
+| `/adventure-panel` | Открыть приватную карточку управления без изменения состояния (GM) |
+
+Все ответы slash-команд ephemeral. Игрок получает личное DM только при появлении предложения места; решение выполняется slash-командой на сервере. Backend повторно проверяет Discord identity, guild allow-list, регистрацию, RBAC и принадлежность заявки пользователю. Discord role IDs поступают только из authenticated Gateway interaction.
+
+Для доставки бот использует защищённые service-token endpoints `/api/internal/discord/adventure/outbox/claim` и `/ack`. Миграция 0018 добавляет lease и retry metadata к `event_outbox`; baseline `docs/database/schema.sql` не меняется. Доставка имеет семантику at-least-once: если Discord принял DM, но процесс завершился до ACK, после окончания аренды возможно повторное сообщение.
+
+
+### Управление и публикация анонса
+
+После `/adventure-create` и каждого успешного `/adventure-manage` бот показывает приватную Embed-карточку мастера. Для уже созданного приключения открыть её без изменения состояния можно командой `/adventure-panel adventure_id:<UUID>`. Карточка объясняет текущее состояние, следующий допустимый шаг и содержит только применимые кнопки lifecycle. Backend всё равно повторно проверяет RBAC и переход; кнопка не обходит state machine. Ошибка недопустимого перехода сообщает текущее состояние и допустимые операции.
+
+- `/adventure-edit` меняет название, описание, завязку, место встречи, диапазон уровней, места и может очистить расписание. Редактирование разрешено только в состоянии `draft`.
+- Перенос, возврат на доработку, отмена готовности и полная отмена выполняются через `/adventure-manage`, поскольку требуют дополнительных полей/причины.
+- При открытой регистрации карточка мастера также содержит кнопку **«Опубликовать анонс»**. Эквивалентная команда — `/adventure-announce adventure_id:<UUID>`. Анонс публикуется в канал, где вызвана команда/кнопка, только если регистрация сейчас открыта.
+- В публичном Embed игрок нажимает **«Записаться»**, затем выбирает одного своего активного персонажа в приватном select-меню. Backend проверяет владение, уровень, лимиты и состояние регистрации; UUID персонажа нельзя подменить ради записи за другого пользователя.
+- Повторная публикация анонса не создаёт вторую заявку сама по себе. Повторное нажатие кнопки записи проходит обычную backend-проверку повторной подачи/существующей заявки.
+
+Переходы и действия по состояниям:
+
+| Текущее состояние | Доступные следующие действия |
+|---|---|
+| Черновик | Отправить на одобрение; редактировать; отменить |
+| Ожидает одобрения | Одобрить; вернуть в черновик с причиной; отменить |
+| Одобрено | Опубликовать; отменить |
+| Опубликовано | Открыть регистрацию; отменить |
+| Регистрация открыта | Закрыть регистрацию; начать приключение; отменить |
+| Регистрация закрыта | Снова открыть регистрацию; начать приключение; отменить готовность с причиной; отменить |
+| Идёт | Завершить; отменить |
+| Завершено / отменено | Конечное состояние |
+
+Перенос расписания доступен до начала/завершения/отмены приключения. Полная отмена разрешена из незавершённых состояний и требует причины. Отмена готовности доступна только из `registration_closed`: очищает дату/длительность и возвращает регистрацию в открытое состояние, сохраняя подтверждённые заявки.

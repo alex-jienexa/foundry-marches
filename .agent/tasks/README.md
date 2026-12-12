@@ -31,7 +31,7 @@ Copy `TASK_TEMPLATE.md` for new work. Use `created_at`, `updated_at`, `depends_o
 | 0. Спайк Relay | [TASK-002](TASK-002.md) | done | TASK-001 |
 | 1. Основа | [TASK-003](TASK-003.md) | in_progress | TASK-001 |
 | 2. Персонажи / Foundry | [TASK-004](TASK-004.md) | in_progress | TASK-002, TASK-003 |
-| 3. Приключения | [TASK-005](TASK-005.md) | backlog | TASK-004 |
+| 3. Приключения | [TASK-005](TASK-005.md) | done | TASK-004 |
 | 4. Награды и экономика | [TASK-006](TASK-006.md) | backlog | TASK-005 |
 | 5. Wiki / Obsidian / Codex | [TASK-007](TASK-007.md) | backlog | TASK-006 |
 | 6. Карты | [TASK-008](TASK-008.md) | backlog | TASK-007 |
@@ -40,19 +40,23 @@ Copy `TASK_TEMPLATE.md` for new work. Use `created_at`, `updated_at`, `depends_o
 | 9. Фракции | [TASK-011](TASK-011.md) | backlog | TASK-010 |
 | 10. Торговое предприятие | [TASK-012](TASK-012.md) | backlog | TASK-011 |
 | 11. Расширенное | [TASK-013](TASK-013.md) | backlog | TASK-012 |
+| Расширенное управление приключениями | [TASK-025](TASK-025-adventure-gm-panel.md) | ready | TASK-005 |
 | Production stabilization | [TASK-014](TASK-014-production-stabilization.md) | in_progress | TASK-003 |
 | Foundry Item search (read-only) | [TASK-015](TASK-015-foundry-item-search.md) | ready | TASK-002, TASK-004 |
 | NPC Discord webhooks | [TASK-016](TASK-016-npc-discord-webhooks.md) | ready | TASK-003 |
-| GitHub Actions Release | [TASK-017](TASK-017-release-automation.md) | backlog | TASK-003 |
+| GitHub Actions Release | [TASK-017](TASK-017-release-automation.md) | in_progress | TASK-003 |
 | Server validation / safe deployment | [TASK-018](TASK-018-production-deploy-gate.md) | backlog | TASK-014 |
 | GM Item add/remove exception | [TASK-019](TASK-019-gm-item-management.md) | backlog | TASK-004, TASK-015 |
 | Bot → API idle HTTP connections | [TASK-020](TASK-020-idle-http-connections.md) | backlog | TASK-003 |
 | Foundry Chat ↔ Discord (public text bridge) | [TASK-021](TASK-021-foundry-chat-discord.md) | in_progress | TASK-002, TASK-003 |
+| Calendar database and GM clock foundation | [TASK-022](TASK-022-calendar-clock-persistence.md) | done | TASK-003 |
+| Универсальный DB-driven движок календарей | [TASK-023](TASK-023-db-driven-calendar-engine.md) | done | TASK-022 |
+| Интеграция кампаний, игровых миров и календаря | [TASK-024](TASK-024-campaign-world-calendar-integration.md) | done | TASK-022, TASK-023 |
 
 [TASK-001](TASK-001.md) — закрытый bootstrap: контекст и доступные проверки, не реализация основы приложения.
 
 ## Status interpretation
 
 - Stage 0 is `done` (TASK-002 complete); stages 1–2 remain `in_progress`. Production deployment is an operational milestone, not full stage acceptance.
-- Stages 3–11 remain `backlog`; v0.3 targets full stages 3–4 plus the explicitly listed vertical tasks.
+- Этап 3 / TASK-005 принят владельцем после успешной DEV-приёмки базового lifecycle, очереди и Discord-интеграции. Дополнительные GM-инструменты состава/очереди вынесены в TASK-025. Этапы 4–11 основной roadmap остаются в backlog; нумерация PR #6 отличается от основной roadmap.
 - New tasks 014–021 are focused workstreams and do not replace the full stage acceptance criteria.

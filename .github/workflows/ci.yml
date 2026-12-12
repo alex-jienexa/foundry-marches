@@ -71,8 +71,12 @@ jobs:
       - name: Run 9 concurrency checks
         run: bash tests/database/schema_race_tests.sh
       - name: Apply incremental migrations on a fresh baseline
+        env:
+          PGDATABASE: foundry_marches_migration_test
         run: |
-          psql -X -v ON_ERROR_STOP=1 -c "CREATE ROLE foundry_api NOLOGIN"
+          psql -X -v ON_ERROR_STOP=1 -d postgres -c "CREATE ROLE foundry_api NOLOGIN"
+          createdb -U postgres --maintenance-db=postgres foundry_marches_migration_test
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/schema.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0002_discord_bot_auth.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0003_discord_character_self_connect.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0004_foundry_sync_runs.sql
@@ -82,7 +86,28 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0008_character_self_connect_insert_grants.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0009_character_connect_undo_transition.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0010_discord_chat_bridge.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0011_world_calendar_clock.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0012_campaigns.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0013_campaign_world_time_scope.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0014_campaign_calendar_management.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0015_campaign_creation_world_lookup.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0016_adventure_lifecycle.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0017_adventure_signup_queue.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0018_adventure_discord_outbox.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0018_adventure_discord_outbox.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0019_adventure_gm_panel.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0020_adventure_discord_notifications.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0021_adventure_discord_delivery.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/database/calendar_tests.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/database/campaign_tests.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/database/campaign_calendar_management_tests.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/database/campaign_time_scope_tests.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/database/adventure_lifecycle_tests.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/database/adventure_signup_queue_tests.sql
+          bash tests/database/calendar_clock_race_tests.sh
       - name: Verify migrations are safe to re-run
+        env:
+          PGDATABASE: foundry_marches_migration_test
         run: |
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0002_discord_bot_auth.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0003_discord_character_self_connect.sql
@@ -93,8 +118,19 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0008_character_self_connect_insert_grants.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0009_character_connect_undo_transition.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0010_discord_chat_bridge.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0011_world_calendar_clock.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0012_campaigns.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0013_campaign_world_time_scope.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0014_campaign_calendar_management.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0015_campaign_creation_world_lookup.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0016_adventure_lifecycle.sql
+           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0017_adventure_signup_queue.sql
+           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0018_adventure_discord_outbox.sql
+           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0019_adventure_gm_panel.sql
           bash tests/database/character_connect_race_tests.sh
       - name: Verify runtime database role and append-only audit boundary
+        env:
+          PGDATABASE: foundry_marches_migration_test
         run: psql -X -v ON_ERROR_STOP=1 -f tests/database/operations_tests.sql
       - name: Rehearse custom-format backup restore in isolated PostgreSQL 18
         if: matrix.postgres == '18'
@@ -110,12 +146,14 @@ jobs:
       - name: Run Foundry persistence PostgreSQL integration tests
         working-directory: src/backend
         env:
-          FOUNDRY_TEST_DATABASE_URL: postgres://postgres:ci-ephemeral-only@localhost:5432/foundry_marches_test?sslmode=disable
-        run: go test ./internal/characters -run PostgresIntegration -v
+          FOUNDRY_TEST_DATABASE_URL: postgres://postgres:ci-ephemeral-only@localhost:5432/foundry_marches_migration_test?sslmode=disable
+        run: |
+          go test ./internal/characters -run PostgresIntegration -v
+          go test ./internal/discordapi -run 'CalendarRepositoryPostgresIntegration|ActiveCampaignCalendarRefPostgresIntegration' -v
       - name: Run Foundry sync coordination PostgreSQL integration tests
         working-directory: src/backend
         env:
-          FOUNDRY_SYNC_TEST_DATABASE_URL: postgres://postgres:ci-ephemeral-only@localhost:5432/foundry_marches_test?sslmode=disable
+          FOUNDRY_SYNC_TEST_DATABASE_URL: postgres://postgres:ci-ephemeral-only@localhost:5432/foundry_marches_migration_test?sslmode=disable
         run: go test ./cmd/foundry-api -run PostgresIntegration -v
 
   backend:

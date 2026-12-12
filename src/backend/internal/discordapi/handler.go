@@ -42,6 +42,14 @@ const (
 	CharacterLifecyclePath = "/api/internal/discord/characters/lifecycle"
 	HelpStatusPath         = "/api/internal/discord/help-status"
 	FoundrySyncPath        = "/api/internal/discord/foundry-sync"
+	CalendarConvertPath    = "/api/internal/discord/calendar/convert"
+	CalendarStatePath      = "/api/internal/discord/calendar/state"
+	CalendarClockSetPath   = "/api/internal/discord/calendar/clock/set"
+	CampaignStatePath      = "/api/internal/discord/campaign/state"
+	CampaignActivatePath   = "/api/internal/discord/campaign/activate"
+	CampaignCreatePath     = "/api/internal/discord/campaign/create"
+	CampaignEditPath       = "/api/internal/discord/campaign/edit"
+	CalendarEditPath       = "/api/internal/discord/calendar/edit"
 )
 
 type Handler struct {
@@ -133,6 +141,36 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.syncFoundryWorld(w, r)
 	case ChatMessagePath:
 		h.forwardDiscordChatMessage(w, r)
+	case CalendarConvertPath:
+		h.convertCalendarDate(w, r)
+	case CalendarStatePath:
+		h.getCalendarState(w, r)
+	case CalendarClockSetPath:
+		h.setCalendarClock(w, r)
+	case CampaignStatePath:
+		h.getCampaignState(w, r)
+	case CampaignActivatePath:
+		h.activateCampaign(w, r)
+	case CampaignCreatePath:
+		h.createCampaign(w, r)
+	case CampaignEditPath:
+		h.editCampaign(w, r)
+	case CalendarEditPath:
+		h.editCalendarMetadata(w, r)
+	case AdventureManagePath:
+		h.manageAdventure(w, r)
+	case AdventurePanelPath:
+		h.adventurePanel(w, r)
+	case AdventureReservePath:
+		h.reserveAdventureCharacter(w, r)
+	case AdventureSignupPath:
+		h.adventureSignup(w, r)
+	case AdventureAnnouncementPath:
+		h.registerAdventureAnnouncement(w, r)
+	case AdventureOutboxClaimPath:
+		h.claimAdventureDiscordNotifications(w, r)
+	case AdventureOutboxAckPath:
+		h.acknowledgeAdventureDiscordNotification(w, r)
 	default:
 		http.NotFound(w, r)
 	}

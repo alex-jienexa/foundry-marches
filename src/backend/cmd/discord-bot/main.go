@@ -25,30 +25,43 @@ import (
 )
 
 const (
-	RegisterPath           = "/api/internal/discord/register"
-	ActorsPath             = "/api/internal/discord/actors"
-	CharactersPath         = "/api/internal/discord/characters"
-	PreviewPath            = "/api/internal/discord/link/preview"
-	LinkPath               = "/api/internal/discord/link"
-	UnlinkPath             = "/api/internal/discord/unlink"
-	GrantRolePath          = "/api/internal/discord/roles/grant"
-	MapRolePath            = "/api/internal/discord/roles/map"
-	RevokeRolePath         = "/api/internal/discord/roles/revoke"
-	UnmapRolePath          = "/api/internal/discord/roles/unmap"
-	DraftCharacterPath     = "/api/internal/discord/characters/draft"
-	CharacterCreatePath    = "/api/internal/discord/characters/create"
-	CharacterSearchPath    = "/api/internal/discord/characters/search"
-	CharacterDetailPath    = "/api/internal/discord/characters/detail"
-	MyCharactersPath       = "/api/internal/discord/characters/mine"
-	ConnectActorsPath      = "/api/internal/discord/characters/connect/actors"
-	ConnectActorPath       = "/api/internal/discord/characters/connect"
-	UndoConnectPath        = "/api/internal/discord/characters/connect/undo"
-	CharacterReviewPath    = "/api/internal/discord/characters/connect/review"
-	CharacterLifecyclePath = "/api/internal/discord/characters/lifecycle"
-	FoundrySyncPath        = "/api/internal/discord/foundry-sync"
-	IntegrationStatusPath  = "/api/internal/discord/integration-status"
-	HelpStatusPath         = "/api/internal/discord/help-status"
-	ChatMessagePath        = "/api/internal/discord/chat/message"
+	RegisterPath              = "/api/internal/discord/register"
+	ActorsPath                = "/api/internal/discord/actors"
+	CharactersPath            = "/api/internal/discord/characters"
+	PreviewPath               = "/api/internal/discord/link/preview"
+	LinkPath                  = "/api/internal/discord/link"
+	UnlinkPath                = "/api/internal/discord/unlink"
+	GrantRolePath             = "/api/internal/discord/roles/grant"
+	MapRolePath               = "/api/internal/discord/roles/map"
+	RevokeRolePath            = "/api/internal/discord/roles/revoke"
+	UnmapRolePath             = "/api/internal/discord/roles/unmap"
+	DraftCharacterPath        = "/api/internal/discord/characters/draft"
+	CharacterSearchPath       = "/api/internal/discord/characters/search"
+	CharacterDetailPath       = "/api/internal/discord/characters/detail"
+	MyCharactersPath          = "/api/internal/discord/characters/mine"
+	ConnectActorsPath         = "/api/internal/discord/characters/connect/actors"
+	ConnectActorPath          = "/api/internal/discord/characters/connect"
+	UndoConnectPath           = "/api/internal/discord/characters/connect/undo"
+	CharacterReviewPath       = "/api/internal/discord/characters/connect/review"
+	CharacterLifecyclePath    = "/api/internal/discord/characters/lifecycle"
+	FoundrySyncPath           = "/api/internal/discord/foundry-sync"
+	IntegrationStatusPath     = "/api/internal/discord/integration-status"
+	HelpStatusPath            = "/api/internal/discord/help-status"
+	ChatMessagePath           = "/api/internal/discord/chat/message"
+	CalendarStatePath         = "/api/internal/discord/calendar/state"
+	CalendarClockSetPath      = "/api/internal/discord/calendar/clock/set"
+	CalendarEditPath          = "/api/internal/discord/calendar/edit"
+	CampaignStatePath         = "/api/internal/discord/campaign/state"
+	CampaignActivatePath      = "/api/internal/discord/campaign/activate"
+	CampaignCreatePath        = "/api/internal/discord/campaign/create"
+	CampaignEditPath          = "/api/internal/discord/campaign/edit"
+	AdventureManagePath       = "/api/internal/discord/adventure/manage"
+	AdventureReservePath      = "/api/internal/discord/adventure/reserve"
+	AdventureSignupPath       = "/api/internal/discord/adventure/signup"
+	AdventurePanelPath        = "/api/internal/discord/adventure/panel"
+	AdventureOutboxClaimPath  = "/api/internal/discord/adventure/outbox/claim"
+	AdventureOutboxAckPath    = "/api/internal/discord/adventure/outbox/ack"
+	AdventureAnnouncementPath = "/api/internal/discord/adventure/announcement"
 )
 
 type bot struct {
@@ -265,6 +278,56 @@ type syncReport struct {
 	Failed           int `json:"failed"`
 }
 
+type calendarStateResult struct {
+	CampaignID          string `json:"campaign_id"`
+	CampaignName        string `json:"campaign_name"`
+	WorldSlug           string `json:"world_slug"`
+	WorldName           string `json:"world_name"`
+	CalendarName        string `json:"calendar_name"`
+	CalendarDescription string `json:"calendar_description"`
+	YearName            string `json:"year_name"`
+	EpochName           string `json:"epoch_name"`
+	CalendarVersion     int    `json:"calendar_version"`
+	CurrentDay          string `json:"current_day"`
+	ClockMode           string `json:"clock_mode"`
+	Date                struct {
+		Formatted string `json:"formatted"`
+		Season    string `json:"season"`
+	} `json:"date"`
+}
+
+type campaignOption struct {
+	ID          string `json:"id"`
+	Slug        string `json:"slug"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+type campaignWorldOption struct {
+	ID        string `json:"id"`
+	Slug      string `json:"slug"`
+	Name      string `json:"name"`
+	IsDefault bool   `json:"is_default"`
+}
+type campaignStateResult struct {
+	ActiveCampaign campaignOption        `json:"active_campaign"`
+	Campaigns      []campaignOption      `json:"campaigns"`
+	Worlds         []campaignWorldOption `json:"worlds"`
+}
+type campaignActivateResult struct {
+	Status         string         `json:"status"`
+	ActiveCampaign campaignOption `json:"active_campaign"`
+}
+
+type calendarClockSetResult struct {
+	Status      string `json:"status"`
+	PreviousDay string `json:"previous_day"`
+	CurrentDay  string `json:"current_day"`
+	Reason      string `json:"reason"`
+	Date        struct {
+		Formatted string `json:"formatted"`
+	} `json:"date"`
+}
+
 type integrationStatus struct {
 	Database healthComponent `json:"database"`
 	Relay    healthComponent `json:"relay"`
@@ -325,6 +388,7 @@ func main() {
 	if err := registerCommands(s, appID, guildID); err != nil {
 		log.Fatal(err)
 	}
+	go b.runAdventureNotificationWorker(ctx, s)
 	if chatChannelID != "" && relayChatReadAPIKey != "" {
 		go b.runFoundryChatStream(ctx, s)
 	} else if chatChannelID != "" {
@@ -362,13 +426,34 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 		{Name: "character-link", Description: "Связать Foundry Actor с персонажем и назначить владельца", Options: []*discordgo.ApplicationCommandOption{{Name: "owner", Description: "Владелец персонажа (обязательно)", Type: discordgo.ApplicationCommandOptionUser, Required: true}}},
 		{Name: "character-npc", Description: "Перевести персонажа в NPC", Options: []*discordgo.ApplicationCommandOption{{Name: "actor_uuid", Description: "UUID связанного Foundry Actor", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "wiki_page_id", Description: "UUID страницы NPC в Wiki (необязательно)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "reason", Description: "Причина перевода (необязательно)", Type: discordgo.ApplicationCommandOptionString, Required: false}}},
 		{Name: "character-restore", Description: "Вернуть NPC игроку", Options: []*discordgo.ApplicationCommandOption{{Name: "actor_uuid", Description: "UUID связанного Foundry Actor", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "owner", Description: "Новый владелец", Type: discordgo.ApplicationCommandOptionUser, Required: true}, {Name: "reason", Description: "Причина назначения (необязательно)", Type: discordgo.ApplicationCommandOptionString, Required: false}}},
-		{Name: "character-create", Description: "Создать черновик персонажа для себя или игрока", Options: []*discordgo.ApplicationCommandOption{{Name: "name", Description: "Имя персонажа", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "owner", Description: "Владелец персонажа (для мастера)", Type: discordgo.ApplicationCommandOptionUser, Required: false}}},
 		{Name: "character-draft", Description: "Создать черновик персонажа из выбранного Foundry Actor"},
 		{Name: "character", Description: "Найти персонажа по имени (GM видит всех)", Options: []*discordgo.ApplicationCommandOption{{Name: "name", Description: "Имя или часть имени персонажа", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
 		{Name: "my-character", Description: "Открыть карточку своего персонажа"},
 		{Name: "my-characters", Description: "Показать своих персонажей и свободные слоты"},
 		{Name: "character-connect", Description: "Самостоятельно привязать персонажа из Foundry"},
 		{Name: "foundry-sync", Description: "Обновить снимки всех Actor из Foundry"},
+		{Name: "campaign", Description: "Показать активную кампанию и её игровые миры"},
+		{Name: "campaign-create", Description: "Создать кампанию на существующем игровом мире", Options: []*discordgo.ApplicationCommandOption{
+			{Name: "slug", Description: "Уникальный код (латиница, цифры и дефисы)", Type: discordgo.ApplicationCommandOptionString, Required: true},
+			{Name: "name", Description: "Название кампании", Type: discordgo.ApplicationCommandOptionString, Required: true},
+			{Name: "world_slug", Description: "Код существующего игрового мира", Type: discordgo.ApplicationCommandOptionString, Required: true},
+			{Name: "description", Description: "Описание кампании", Type: discordgo.ApplicationCommandOptionString, Required: false},
+		}},
+		{Name: "campaign-edit", Description: "Изменить название или описание кампании", Options: []*discordgo.ApplicationCommandOption{
+			{Name: "slug", Description: "Код кампании", Type: discordgo.ApplicationCommandOptionString, Required: true},
+			{Name: "name", Description: "Новое название", Type: discordgo.ApplicationCommandOptionString, Required: false},
+			{Name: "description", Description: "Новое описание", Type: discordgo.ApplicationCommandOptionString, Required: false},
+		}},
+		{Name: "campaign-set", Description: "Переключить активную кампанию (только для владельца/администратора)", Options: []*discordgo.ApplicationCommandOption{{Name: "campaign_slug", Description: "Код кампании", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
+		{Name: "calendar", Description: "Показать текущую игровую дату", Options: []*discordgo.ApplicationCommandOption{{Name: "world_slug", Description: "Игровой мир активной кампании (по умолчанию основной)", Type: discordgo.ApplicationCommandOptionString, Required: false}}},
+		{Name: "calendar-edit", Description: "Изменить метаданные активного календаря (только для мастеров)", Options: []*discordgo.ApplicationCommandOption{
+			{Name: "name", Description: "Название календаря", Type: discordgo.ApplicationCommandOptionString, Required: false},
+			{Name: "year_name", Description: "Обозначение года", Type: discordgo.ApplicationCommandOptionString, Required: false},
+			{Name: "epoch_name", Description: "Название эпохи", Type: discordgo.ApplicationCommandOptionString, Required: false},
+			{Name: "description", Description: "Описание календаря", Type: discordgo.ApplicationCommandOptionString, Required: false},
+			{Name: "world_slug", Description: "Игровой мир активной кампании", Type: discordgo.ApplicationCommandOptionString, Required: false},
+		}},
+		{Name: "calendar-set", Description: "Изменить игровой день (только для мастеров)", Options: []*discordgo.ApplicationCommandOption{{Name: "absolute_day", Description: "Новый абсолютный игровой день", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "reason", Description: "Причина изменения даты", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "world_slug", Description: "Игровой мир активной кампании (по умолчанию основной)", Type: discordgo.ApplicationCommandOptionString, Required: false}}},
 		{Name: "character-inventory", Description: "Показать инвентарь персонажа", Options: []*discordgo.ApplicationCommandOption{{Name: "name", Description: "Имя или часть имени персонажа", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
 		{Name: "character-spells", Description: "Показать заклинания персонажа", Options: []*discordgo.ApplicationCommandOption{{Name: "name", Description: "Имя или часть имени персонажа", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
 		{Name: "integration-status", Description: "Проверить доступность API, Relay и Foundry"},
@@ -393,6 +478,7 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 				{Name: "role_key", Description: "Роль приложения", Type: discordgo.ApplicationCommandOptionString, Required: true,
 					Choices: []*discordgo.ApplicationCommandOptionChoice{{Name: "Игрок", Value: "player"}, {Name: "Мастер", Value: "gm"}}}}},
 	}
+	commands = append(commands, adventureCommands()...)
 	for _, cmd := range commands {
 		if _, err := s.ApplicationCommandCreate(appID, guildID, cmd); err != nil {
 			return fmt.Errorf("register %s: %w", cmd.Name, err)
@@ -408,6 +494,10 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	}
 	if i.Type == discordgo.InteractionMessageComponent {
 		b.handleComponent(s, i)
+		return
+	}
+	if i.Type == discordgo.InteractionModalSubmit {
+		b.handleAdventureModalSubmit(s, i)
 		return
 	}
 	if i.Type != discordgo.InteractionApplicationCommand {
@@ -480,7 +570,7 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		}
 		lines := make([]string, 0, len(out.Characters))
 		for _, item := range out.Characters {
-			line := fmt.Sprintf("%s · %s", truncateLabel(item.Name), characterStatusLabel(item.Status))
+			line := fmt.Sprintf("%s · %s · ID: %s", truncateLabel(item.Name), characterStatusLabel(item.Status), item.ID)
 			if item.OwnerName != "" {
 				line += " · владелец: " + truncateLabel(item.OwnerName)
 			} else {
@@ -489,7 +579,7 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			lines = append(lines, line)
 		}
 		if len(lines) == 0 {
-			b.edit(s, i, "📝 **Пока нет персонажей приложения.**\n\nСоздай первого командой `/character-create`.", nil)
+			b.edit(s, i, "📝 **Пока нет персонажей приложения.**\n\nПривяжи персонажа из Foundry командой `/character-connect`.", nil)
 		} else {
 			b.editEmbed(s, i, directoryEmbed("Персонажи приложения", "Черновики и зарегистрированные персонажи кампании.", lines, 40))
 		}
@@ -537,23 +627,6 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	case "character-unlink":
 		o := commandOptions(i.ApplicationCommandData().Options)
 		b.startCharacterLookup(s, i, id, u, o["name"], "unlink:"+o["owner"])
-	case "character-create":
-		o := commandOptions(i.ApplicationCommandData().Options)
-		var created character
-		payload := struct {
-			identity
-			Name               string `json:"name"`
-			OwnerDiscordUserID string `json:"owner_discord_user_id,omitempty"`
-		}{id, o["name"], o["owner"]}
-		if err := b.post(CharacterCreatePath, payload, &created); err != nil {
-			b.edit(s, i, "Не удалось создать персонажа: "+err.Error(), nil)
-			return
-		}
-		ownerText := "ты"
-		if o["owner"] != "" {
-			ownerText = "<@" + o["owner"] + ">"
-		}
-		b.edit(s, i, fmt.Sprintf("**Черновик персонажа создан**\n\nИмя: **%s**\nВладелец: %s\nСтатус: **Черновик**\n\nМастер сможет связать его с Foundry Actor командой `/character-link`.", created.Name, ownerText), nil)
 	case "character-draft":
 		b.startSelection(s, i, id, u, "draft", "")
 	case "character":
@@ -581,6 +654,188 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	case "character-spells":
 		o := commandOptions(i.ApplicationCommandData().Options)
 		b.startCharacterLookup(s, i, id, u, o["name"], "spells")
+	case "campaign":
+		var state campaignStateResult
+		if err := b.post(CampaignStatePath, id, &state); err != nil {
+			b.edit(s, i, "Не удалось получить состояние кампании: "+err.Error(), nil)
+			return
+		}
+		worlds := make([]string, 0, len(state.Worlds))
+		for _, world := range state.Worlds {
+			label := world.Name
+			if world.IsDefault {
+				label += " · основной"
+			}
+			worlds = append(worlds, label)
+		}
+		campaigns := make([]string, 0, len(state.Campaigns))
+		for _, campaign := range state.Campaigns {
+			campaigns = append(campaigns, campaign.Name+" (`"+campaign.Slug+"`)")
+		}
+		b.editEmbed(s, i, &discordgo.MessageEmbed{
+			Title:       "Активная кампания",
+			Description: "**" + state.ActiveCampaign.Name + "**",
+			Color:       0x5865F2,
+			Fields: []*discordgo.MessageEmbedField{
+				{Name: "Код кампании", Value: "`" + state.ActiveCampaign.Slug + "`", Inline: true},
+				{Name: "Игровые миры", Value: strings.Join(worlds, "\n"), Inline: false},
+				{Name: "Доступные кампании", Value: strings.Join(campaigns, "\n"), Inline: false},
+				{Name: "Описание", Value: truncateLabel(state.ActiveCampaign.Description), Inline: false},
+			},
+			Footer: &discordgo.MessageEmbedFooter{Text: "FoundryMarches · Кампании"},
+		})
+	case "campaign-create":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		payload := struct {
+			identity
+			Slug        string `json:"slug"`
+			Name        string `json:"name"`
+			Description string `json:"description,omitempty"`
+			WorldSlug   string `json:"world_slug"`
+		}{id, o["slug"], o["name"], o["description"], o["world_slug"]}
+		var created struct {
+			Status           string         `json:"status"`
+			Campaign         campaignOption `json:"campaign"`
+			DefaultWorldSlug string         `json:"default_world_slug"`
+		}
+		if err := b.post(CampaignCreatePath, payload, &created); err != nil {
+			b.edit(s, i, "Не удалось создать кампанию: "+err.Error(), nil)
+			return
+		}
+		b.edit(s, i, "Создана кампания **"+created.Campaign.Name+"** (`"+created.Campaign.Slug+"`). Основной мир: `"+created.DefaultWorldSlug+"`. Чтобы сделать её активной, используй `/campaign-set`.", nil)
+	case "campaign-edit":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		var namePtr, descriptionPtr *string
+		if value, ok := o["name"]; ok {
+			namePtr = &value
+		}
+		if value, ok := o["description"]; ok {
+			descriptionPtr = &value
+		}
+		payload := struct {
+			identity
+			Slug        string  `json:"slug"`
+			Name        *string `json:"name,omitempty"`
+			Description *string `json:"description,omitempty"`
+		}{id, o["slug"], namePtr, descriptionPtr}
+		var updated struct {
+			Campaign campaignOption `json:"campaign"`
+		}
+		if err := b.post(CampaignEditPath, payload, &updated); err != nil {
+			b.edit(s, i, "Не удалось изменить кампанию: "+err.Error(), nil)
+			return
+		}
+		b.edit(s, i, "Кампания **"+updated.Campaign.Name+"** обновлена.", nil)
+	case "campaign-set":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		payload := struct {
+			identity
+			CampaignSlug string `json:"campaign_slug"`
+		}{id, o["campaign_slug"]}
+		var changed campaignActivateResult
+		if err := b.post(CampaignActivatePath, payload, &changed); err != nil {
+			b.edit(s, i, "Не удалось переключить кампанию: "+err.Error(), nil)
+			return
+		}
+		message := "Активная кампания: **" + changed.ActiveCampaign.Name + "**."
+		if changed.Status == "unchanged" {
+			message = "Кампания **" + changed.ActiveCampaign.Name + "** уже активна."
+		}
+		b.edit(s, i, message, nil)
+	case "calendar":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		payload := struct {
+			identity
+			WorldSlug string `json:"world_slug,omitempty"`
+		}{id, o["world_slug"]}
+		var state calendarStateResult
+		if err := b.post(CalendarStatePath, payload, &state); err != nil {
+			b.edit(s, i, "Не удалось получить игровой календарь: "+err.Error(), nil)
+			return
+		}
+		b.editEmbed(s, i, &discordgo.MessageEmbed{
+			Title:       "Текущая игровая дата",
+			Description: "**" + state.Date.Formatted + "**",
+			Color:       0x5865F2,
+			Fields: []*discordgo.MessageEmbedField{
+				{Name: "Кампания", Value: state.CampaignName, Inline: true},
+				{Name: "Игровой мир", Value: state.WorldName, Inline: true},
+				{Name: "Календарь", Value: state.CalendarName, Inline: true},
+				{Name: "Описание календаря", Value: truncateLabel(state.CalendarDescription), Inline: false},
+				{Name: "Обозначение года", Value: state.YearName, Inline: true},
+				{Name: "Эпоха", Value: state.EpochName, Inline: true},
+				{Name: "Абсолютный день", Value: "`" + state.CurrentDay + "`", Inline: true},
+				{Name: "Сезон", Value: state.Date.Season, Inline: true},
+				{Name: "Версия правил", Value: strconv.Itoa(state.CalendarVersion), Inline: true},
+				{Name: "Режим часов", Value: state.ClockMode, Inline: true},
+			},
+			Footer: &discordgo.MessageEmbedFooter{Text: "FoundryMarches · Игровой календарь"},
+		})
+	case "calendar-edit":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		var namePtr, yearPtr, epochPtr, descriptionPtr *string
+		if value, ok := o["name"]; ok {
+			namePtr = &value
+		}
+		if value, ok := o["year_name"]; ok {
+			yearPtr = &value
+		}
+		if value, ok := o["epoch_name"]; ok {
+			epochPtr = &value
+		}
+		if value, ok := o["description"]; ok {
+			descriptionPtr = &value
+		}
+		payload := struct {
+			identity
+			WorldSlug   string  `json:"world_slug,omitempty"`
+			Name        *string `json:"name,omitempty"`
+			YearName    *string `json:"year_name,omitempty"`
+			EpochName   *string `json:"epoch_name,omitempty"`
+			Description *string `json:"description,omitempty"`
+		}{id, o["world_slug"], namePtr, yearPtr, epochPtr, descriptionPtr}
+		var updated struct {
+			Calendar map[string]string `json:"calendar"`
+		}
+		if err := b.post(CalendarEditPath, payload, &updated); err != nil {
+			b.edit(s, i, "Не удалось изменить календарь: "+err.Error(), nil)
+			return
+		}
+		b.edit(s, i, "Метаданные календаря **"+updated.Calendar["name"]+"** обновлены. Правила календаря и игровые даты не изменялись.", nil)
+	case "calendar-set":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		payload := struct {
+			identity
+			WorldSlug string `json:"world_slug,omitempty"`
+		}{id, o["world_slug"]}
+		var current calendarStateResult
+		if err := b.post(CalendarStatePath, payload, &current); err != nil {
+			b.edit(s, i, "Не удалось проверить текущую игровую дату: "+err.Error(), nil)
+			return
+		}
+		payloadSet := struct {
+			identity
+			WorldSlug          string `json:"world_slug,omitempty"`
+			ExpectedCurrentDay string `json:"expected_current_day"`
+			AbsoluteDay        string `json:"absolute_day"`
+			Reason             string `json:"reason"`
+		}{id, o["world_slug"], current.CurrentDay, o["absolute_day"], o["reason"]}
+		var changed calendarClockSetResult
+		if err := b.post(CalendarClockSetPath, payloadSet, &changed); err != nil {
+			b.edit(s, i, "Игровую дату изменить не удалось: "+err.Error(), nil)
+			return
+		}
+		b.editEmbed(s, i, &discordgo.MessageEmbed{
+			Title:       "Игровые часы обновлены",
+			Description: "**Новая дата:** " + changed.Date.Formatted,
+			Color:       0x57F287,
+			Fields: []*discordgo.MessageEmbedField{
+				{Name: "Новый абсолютный день", Value: "`" + changed.CurrentDay + "`", Inline: true},
+				{Name: "Предыдущий день", Value: "`" + changed.PreviousDay + "`", Inline: true},
+				{Name: "Причина изменения", Value: changed.Reason, Inline: false},
+			},
+			Footer: &discordgo.MessageEmbedFooter{Text: "FoundryMarches · Изменение игровых часов"},
+		})
 	case "integration-status":
 		b.showIntegrationStatus(s, i)
 	case "role-grant":
@@ -642,6 +897,10 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			b.edit(s, i, "Такого сопоставления не было.", nil)
 		}
 	default:
+		if isAdventureCommand(i.ApplicationCommandData().Name) {
+			b.handleAdventureCommand(s, i, id)
+			return
+		}
 		b.edit(s, i, "Неизвестная команда.", nil)
 	}
 }
@@ -673,7 +932,7 @@ func (b *bot) startSelection(s *discordgo.Session, i *discordgo.InteractionCreat
 			return
 		}
 		if len(characterResult.Characters) == 0 {
-			b.edit(s, i, "Персонажей приложения пока нет. Создай персонажа командой /character-create или черновик из Foundry через /character-draft.", nil)
+			b.edit(s, i, "Персонажей приложения пока нет. Игрок может привязать Actor командой /character-connect; мастер при необходимости может создать черновик из Foundry через /character-draft.", nil)
 			return
 		}
 		flow.characters = characterResult.Characters
@@ -753,6 +1012,9 @@ func (b *bot) startMyCharacterLookup(s *discordgo.Session, i *discordgo.Interact
 }
 
 func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	if b.handleAdventureComponent(s, i) {
+		return
+	}
 	data := i.MessageComponentData()
 	if strings.HasPrefix(data.CustomID, "fm-link:") || strings.HasPrefix(data.CustomID, "fm-unlink-confirm:") || strings.HasPrefix(data.CustomID, "fm-connect-undo:") || strings.HasPrefix(data.CustomID, "fm-character-review:") {
 		b.handleButton(s, i)
@@ -845,7 +1107,9 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 				guildID: i.GuildID, ownerDiscordID: ownerDiscordID, expiresAt: time.Now().Add(10 * time.Minute),
 			}
 			b.mu.Unlock()
-			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+				Type: discordgo.InteractionResponseDeferredMessageUpdate,
+			}); err != nil {
 				return
 			}
 			message := "Подтверди отвязку Foundry Actor **" + chosen.Name + "**. Персонаж приложения и история сохранятся."
@@ -860,7 +1124,9 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		if flow.mode == "connect" {
 			delete(b.flows, key)
 			b.mu.Unlock()
-			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+				Type: discordgo.InteractionResponseDeferredMessageUpdate,
+			}); err != nil {
 				return
 			}
 			var result connectResult
@@ -884,7 +1150,9 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 			mode := flow.mode
 			delete(b.flows, key)
 			b.mu.Unlock()
-			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+				Type: discordgo.InteractionResponseDeferredMessageUpdate,
+			}); err != nil {
 				return
 			}
 			var details characterDetails
@@ -910,7 +1178,9 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		if flow.mode == "draft" {
 			delete(b.flows, key)
 			b.mu.Unlock()
-			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+				Type: discordgo.InteractionResponseDeferredMessageUpdate,
+			}); err != nil {
 				return
 			}
 			var created character
@@ -947,7 +1217,9 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		actorUUID := flow.actorUUID
 		delete(b.flows, key)
 		b.mu.Unlock()
-		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionResponseDeferredMessageUpdate,
+		}); err != nil {
 			return
 		}
 		payload := linkPayload{identity: b.identity(i, u), ActorUUID: actorUUID, CharacterID: chosen.ID, OwnerDiscordUserID: flow.ownerDiscordID}
@@ -1080,7 +1352,9 @@ func (b *bot) handleCharacterDetailButton(s *discordgo.Session, i *discordgo.Int
 		b.reply(s, i, "Карточка устарела. Выполни команду поиска персонажа заново.", nil)
 		return
 	}
-	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseDeferredMessageUpdate,
+	}); err != nil {
 		return
 	}
 	id := b.identity(i, u)
@@ -1440,6 +1714,7 @@ func myCharactersEmbeds(result myCharactersResult, _ string) []*discordgo.Messag
 		lines := []string{
 			fmt.Sprintf("Уровень **%d** · Опыт **%d XP**", character.Level, character.XP),
 			characterStatusLabel(character.Status),
+			"ID персонажа: " + character.ID,
 		}
 		if character.Ancestry != "" {
 			lines = append(lines, "**Родословная:** "+character.Ancestry)
@@ -1494,7 +1769,9 @@ func (b *bot) handleUnlinkButton(s *discordgo.Session, i *discordgo.InteractionC
 		b.reply(s, i, "Подтверждение отвязки недействительно или истекло. Повтори /character-unlink.", nil)
 		return
 	}
-	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseDeferredMessageUpdate,
+	}); err != nil {
 		return
 	}
 	id := b.identity(i, u)
@@ -2684,13 +2961,15 @@ func commandOptions(options []*discordgo.ApplicationCommandInteractionDataOption
 	out := map[string]string{}
 	for _, o := range options {
 		switch o.Type {
-		case discordgo.ApplicationCommandOptionString, discordgo.ApplicationCommandOptionUser:
+		case discordgo.ApplicationCommandOptionString, discordgo.ApplicationCommandOptionUser, discordgo.ApplicationCommandOptionChannel:
 			// Discord sends both string values and user snowflake IDs as strings.
 			// Do not call StringValue for User options: discordgo panics on a type mismatch.
 			value, ok := o.Value.(string)
 			if ok {
 				out[o.Name] = value
 			}
+		case discordgo.ApplicationCommandOptionInteger, discordgo.ApplicationCommandOptionBoolean:
+			out[o.Name] = fmt.Sprint(o.Value)
 		}
 	}
 	return out

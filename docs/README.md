@@ -22,6 +22,7 @@
 | Полный план 0–11 | [development/roadmap.md](development/roadmap.md) |
 | Контрольные точки | [development/milestones.md](development/milestones.md) |
 | Рабочий процесс | [development/workflow.md](development/workflow.md) |
+| Северный календарь и API для будущего сайта | [Спецификация и план](development/north-calendar-design.md) |
 | Нерешённые вопросы владельцу | [development/open-questions.md](development/open-questions.md) |
 | Доступность ТЗ и расхождения источников | [development/source-gaps.md](development/source-gaps.md) |
 | API: что определено, а что нет | [api/README.md](api/README.md) |
@@ -30,6 +31,7 @@
 | Эксплуатация Production, backup/restore и мониторинг | [operations/production.md](operations/production.md) |
 | Реальные результаты проверок | [verification.md](verification.md), [Production smoke checks 2026-11-25](verification/production-2026-11-25.md), [Relay scoped chat bridge 2026-11-30](verification/relay-scoped-chat-bridge-2026-11-30.md) |
 | Foundry Chat ↔ Discord: итоговая приёмка | [Отчёт 2026-12-01](verification/chat-bridge-2026-12-01.md), [инструкции бота](integrations/discord-bot.md) |
+| Релиз v0.2.4 | [Заметки релиза](release/v0.2.4.md), [инструкция обновления Production](release/v0.2.4-deployment.md), [опубликованный GitHub Release](https://github.com/alex-jienexa/foundry-marches/releases/tag/v0.2.4) |
 | Черновик релизных заметок чата | [chat-bridge-draft.md](release/chat-bridge-draft.md) |
 
 ## Диаграммы (проектное решение, не запущенная система)
