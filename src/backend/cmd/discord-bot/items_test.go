@@ -170,7 +170,7 @@ func TestItemArmorFieldsReadPF2eNumericFieldsAndRunes(t *testing.T) {
 func TestItemSpellFieldsUsePF2e87SpellSchema(t *testing.T) {
 	system := map[string]json.RawMessage{"time": []byte(`{"value":"2"}`), "traits": []byte(`{"value":["concentrate","fire","manipulate"],"traditions":["arcane","primal"]}`), "damage": []byte(`{"0":{"formula":"6d6","type":"fire","kinds":["damage"]}}`), "defense": []byte(`{"save":{"basic":true,"statistic":"reflex"}}`), "range": []byte(`{"value":"500 футов"}`), "area": []byte(`{"type":"burst","value":20}`), "target": []byte(`{"value":""}`), "duration": []byte(`{"value":"","sustained":false}`)}
 	got := itemFieldsText(itemSpellFields(system))
-	for _, want := range []string{"Сотворение: ◆◆ 2 действия", "Традиции: арканная, природная", "Урон: 6d6 огнём", "Защита: Рефлекс (базовый спасбросок)", "Дистанция: 500 футов", "Область: 20-футовый взрыв"} {
+	for _, want := range []string{"Сотворение: ◆◆ 2 действия", "Традиции: арканная, природная", "Урон: 6d6 огнём", "Защита: Рефлекс (базовый спасбросок)", "Дистанция: 500 футов", "Область: 20\\-футовый взрыв"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("spell fields %q missing %q", got, want)
 		}
@@ -194,7 +194,7 @@ func TestItemSpellFieldsSupportNoTraditionsAndNoDefense(t *testing.T) {
 func TestItemSpellFieldsShowSustainedDurationAndTarget(t *testing.T) {
 	system := map[string]json.RawMessage{"time": []byte(`{"value":"1"}`), "traits": []byte(`{"traditions":[]}`), "damage": []byte(`{}`), "defense": []byte(`null`), "range": []byte(`{"value":"100 футов"}`), "target": []byte(`{"value":"ваш эйдолон"}`), "duration": []byte(`{"value":"1 раунд","sustained":true}`)}
 	got := itemFieldsText(itemSpellFields(system))
-	for _, want := range []string{"Цель: ваш эйдолон", "Длительность: 1 раунд (поддерживаемое)"} {
+	for _, want := range []string{"Цель: ваш эйдолон", "Длительность: 1 раунд \\(поддерживаемое\\)"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("spell fields %q missing %q", got, want)
 		}
