@@ -114,3 +114,18 @@ func TestDecodeItemSearchResponseExcludesActorEmbeddedItems(t *testing.T) {
 		}
 	}
 }
+
+func TestIsFoundryItemUUID(t *testing.T) {
+	valid := []string{
+		"Compendium.pf2e.equipment-srd.Item.p3ppzFSsZXFRe3H8",
+		"Item.p3ppzFSsZXFRe3H8",
+		"Actor.actor-id.Item.item-id",
+	}
+	for _, uuid := range valid {
+		if !isFoundryItemUUID(uuid) { t.Errorf("expected %q to be accepted", uuid) }
+	}
+	invalid := []string{"", "Actor.actor-id", "Compendium.pf2e.pack", "Item.", "https://example.test/Item.id", "Scene.scene.Token.token.Actor.actor.Item.item"}
+	for _, uuid := range invalid {
+		if isFoundryItemUUID(uuid) { t.Errorf("expected %q to be rejected", uuid) }
+	}
+}
