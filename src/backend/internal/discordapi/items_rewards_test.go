@@ -46,3 +46,49 @@ func TestFoundryItemDocumentIDAndQuantityReadback(t *testing.T) {
 		t.Fatalf("quantity readback = (%d,%v,%v)", quantity, exists, known)
 	}
 }
+
+
+func TestItemQuantityReadbackRequiresExactDelta(t *testing.T) {
+	before := []byte(`{"_id":"actor","type":"character","items":[{"_id":"item","system":{"quantity":3}}]}`)
+	exactIncrease := []byte(`{"_id":"actor","type":"character","items":[{"_id":"item","system":{"quantity":5}}]}`)
+	excessIncrease := []byte(`{"_id":"actor","type":"character","items":[{"_id":"item","system":{"quantity":6}}]}`)
+	shortIncrease := []byte(`{"_id":"actor","type":"character","items":[{"_id":"item","system":{"quantity":4}}]}`)
+
+	if !itemQuantityIncreaseVerified(before, exactIncrease, "item", "", 2) {
+		t.Fatal("exact target increase should be verified")
+	}
+	if itemQuantityIncreaseVerified(before, excessIncrease, "item", "", 2) {
+		t.Fatal("excess target increase must not be reported as verified")
+	}
+	if itemQuantityIncreaseVerified(before, shortIncrease, "item", "", 2) {
+		t.Fatal("short target increase must not be reported as verified")
+	}
+
+	empty := []byte(`{"_id":"actor","type":"character","items":[]}`)
+	newUnstacked := []byte(`{"_id":"actor","type":"character","items":[{"_id":"item"}]}`)
+	if !itemQuantityIncreaseVerified(empty, newUnstacked, "item", "", 1) {
+		t.Fatal("new unstacked item with quantity one should be verified")
+	}
+	if itemQuantityIncreaseVerified(empty, newUnstacked, "item", "", 2) {
+		t.Fatal("new unstacked item must not verify a multi-item grant")
+	}
+
+	sourceBefore := []byte(`{"_id":"source","type":"npc","items":[{"_id":"item","system":{"quantity":5}}]}`)
+	exactDecrease := []byte(`{"_id":"source","type":"npc","items":[{"_id":"item","system":{"quantity":3}}]}`)
+	excessDecrease := []byte(`{"_id":"source","type":"npc","items":[{"_id":"item","system":{"quantity":2}}]}`)
+	shortDecrease := []byte(`{"_id":"source","type":"npc","items":[{"_id":"item","system":{"quantity":4}}]}`)
+	removed := []byte(`{"_id":"source","type":"npc","items":[]}`)
+
+	if !itemQuantityDecreaseVerified(sourceBefore, exactDecrease, "item", "", 2) {
+		t.Fatal("exact source decrease should be verified")
+	}
+	if itemQuantityDecreaseVerified(sourceBefore, excessDecrease, "item", "", 2) {
+		t.Fatal("excess source decrease must not be reported as verified")
+	}
+	if itemQuantityDecreaseVerified(sourceBefore, shortDecrease, "item", "", 2) {
+		t.Fatal("short source decrease must not be reported as verified")
+	}
+	if !itemQuantityDecreaseVerified(sourceBefore, removed, "item", "", 5) {
+		t.Fatal("fully consumed source item should verify an exact decrease to zero")
+	}
+}
