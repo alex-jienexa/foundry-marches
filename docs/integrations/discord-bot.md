@@ -354,7 +354,7 @@ Dice-roll rendering/execution, Item/spell cards, attachments and message edit/de
 |---|---|---|
 | `/item-search` | Search Compendium and World Items; optional type/source filters, sorting and pagination | Registered user; read-only. Non-GMs see Compendium entries only |
 | `/item-info uuid:` | Show Item detail, traits, rarity, level, price and available description; search results include detail buttons | Registered user for Compendium; `foundry.manage` for World/Actor Items |
-| `/item-inventory` | Select a linked character and read its current embedded Items directly from Foundry | `foundry.manage` |
+| `/item-inventory` | Select a linked character and read only PF2e equipment from its current Foundry Actor snapshot | `foundry.manage` |
 | `/item-give adventure_id: item_uuid: quantity:` | Select a recipient, confirm once, then add a Compendium/World Item; optional `source_character_id` enables Actor-to-Actor transfer | Adventure GM and `foundry.manage` |
 | `/adventure-rewards adventure_id:` | Show durable reward operation history | Adventure GM and `foundry.manage` |
 

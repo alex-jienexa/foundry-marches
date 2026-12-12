@@ -48,11 +48,13 @@ func (b *bot) showItemInfo(s *discordgo.Session, i *discordgo.InteractionCreate,
 		fields = append(fields, &discordgo.MessageEmbedField{Name: "Источник", Value: truncateLabel(*detail.CompendiumSource), Inline: false})
 	}
 	rarity, price, traits, description := itemSystemSummary(detail.System)
-	referenceNames:=make(map[string]string)
-	description,referenceUUIDs:=renderFoundryDescription(description,func(uuid string)(string,error){
+	referenceNames := make(map[string]string)
+	description, referenceUUIDs := renderFoundryDescription(description, func(uuid string) (string, error) {
 		var linked struct { Name string `json:"name"` }
-		err:=b.post(ItemDetailPath,itemReferencePayload(id,uuid),&linked)
-		if err!=nil { return "",err }; referenceNames[uuid]=linked.Name; return linked.Name,nil
+		err := b.post(ItemDetailPath, itemReferencePayload(id, uuid), &linked)
+		if err != nil { return "", err }
+		referenceNames[uuid] = linked.Name
+		return linked.Name, nil
 	})
 	if rarity != "" {
 		fields = append(fields, &discordgo.MessageEmbedField{Name: "Редкость", Value: escapeDiscordMarkdown(rarity), Inline: true})
@@ -63,7 +65,7 @@ func (b *bot) showItemInfo(s *discordgo.Session, i *discordgo.InteractionCreate,
 	if traits != "" {
 		fields = append(fields, &discordgo.MessageEmbedField{Name: "Признаки", Value: truncateLabel(escapeDiscordMarkdown(traits)), Inline: false})
 	}
-	fields=append(fields,itemSystemMetadataFields(detail.System)...)
+	fields = append(fields, itemSystemMetadataFields(detail.System)...)
 	cardDescription := "Категория: " + escapeDiscordMarkdown(detail.Category)
 	if description != "" {
 		cardDescription += "\n\n" + description
@@ -77,13 +79,13 @@ func (b *bot) showItemInfo(s *discordgo.Session, i *discordgo.InteractionCreate,
 			embed.Thumbnail = &discordgo.MessageEmbedThumbnail{URL: *imageURL}
 		}
 	}
-	components:=itemDetailReferenceButtons(referenceUUIDs,referenceNames)
-	if len(components)>0 {
-		_,err:=s.InteractionResponseEdit(i.Interaction,&discordgo.WebhookEdit{Embeds:&[]*discordgo.MessageEmbed{embed},Components:&components})
-		if err!=nil { log.Printf("Discord Item detail edit with references: %v",err) }
+	components := itemDetailReferenceButtons(referenceUUIDs, referenceNames)
+	if len(components) > 0 {
+		_, err := s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Embeds: &[]*discordgo.MessageEmbed{embed}, Components: &components})
+		if err != nil { log.Printf("Discord Item detail edit with references: %v", err) }
 		return
 	}
-	b.editEmbed(s,i,embed)
+	b.editEmbed(s, i, embed)
 }
 
 func (b *bot) handleItemInfoButton(s *discordgo.Session, i *discordgo.InteractionCreate) {
