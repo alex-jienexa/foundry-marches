@@ -146,7 +146,7 @@ func TestItemWeaponFieldsShowHandsDamageRangeAndRunes(t *testing.T) {
 		"runes":  []byte(`{"potency":1,"striking":2,"property":["flaming"]}`),
 	}
 	got := itemFieldsText(itemWeaponFields(system))
-	for _, want := range []string{"Удержание: 2 руки", "Урон: 1d8 рубящий", "Шаг дистанции: 30 фт.", "руна мощи +1", "руна большого разящего", "flaming"} {
+	for _, want := range []string{"Удержание: 2 руки", "Урон: 1d8 рубящий", "Шаг дистанции: 30 фт.", "руна мощи \\+1", "руна большого разящего", "flaming"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("weapon fields %q missing %q", got, want)
 		}
