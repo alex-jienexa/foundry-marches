@@ -4,10 +4,10 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
-	"time"
 	"log"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/bwmarrin/discordgo"
 )
@@ -122,7 +122,6 @@ func itemSearchComponents(result itemSearchResult) []discordgo.MessageComponent 
 	}
 	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: buttons}}
 }
-
 
 func (b *bot) handleItemGiveButton(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	u := interactionUser(i)
