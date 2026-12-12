@@ -44,7 +44,7 @@ labels:
 Обязателен ADR-0003:
 
 - Поиск и чтение предметов — только через Relay read endpoints.
-- Для DEV v0.2.6 владелец одобрил существующий `FOUNDRY_RELAY_API_KEY` со scope `entity:write`; scope Relay широк и не ограничен Item. Это документированное исключение к пункту 8 ADR-0003, без новых ключей/ENV. Backend exposes only fixed `POST /give`, GM-only; Production write scope/deployment не разрешён.
+- Для DEV v0.2.6 владелец одобрил существующий `FOUNDRY_RELAY_API_KEY` с read-only scope `search` и широким `entity:write`; `entity:write` Relay не ограничен Item. Это документированное исключение к пункту 8 ADR-0003, без новых ключей/ENV. Backend exposes only fixed `POST /give`, GM-only; Production write scope/deployment не разрешён.
 - Единственная разрешённая запись в Foundry — узкая GM-авторизованная операция добавления/удаления Item на существующем Actor по TASK-019.
 - Не записывать через приложение XP, уровень, валюту, характеристики, ownership/permissions, произвольные Actor fields или создавать Actor.
 - Не создавать универсальный Relay write proxy. Для каждой мутации нужны отдельная авторизация GM, стабильная идентичность Item, operation ID/idempotency, durable audit и read-back из Foundry.
