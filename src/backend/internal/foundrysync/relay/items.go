@@ -48,23 +48,32 @@ func (c *Client) GetItem(ctx context.Context, uuid string) (*pf2e.DecodedItem, e
 	if err != nil {
 		return nil, fmt.Errorf("decode Foundry Item %q: %w", uuid, err)
 	}
-	if item.Foundry.ID == "" || item.Foundry.Name == "" || item.Foundry.Type == "" {
+	if item.Foundry.ID == "" || item.Foundry.ID != foundryItemDocumentID(uuid) || item.Foundry.Name == "" || item.Foundry.Type == "" {
 		return nil, ErrInvalidItemSearch
 	}
 	return item, nil
 }
 
 func isFoundryItemUUID(uuid string) bool {
-	if strings.HasPrefix(uuid, "Compendium.") {
-		return strings.Contains(uuid, ".Item.") && !strings.HasSuffix(uuid, ".Item.")
+	parts := strings.Split(uuid, ".")
+	if len(parts) == 2 && parts[0] == "Item" {
+		return parts[1] != ""
 	}
-	if strings.HasPrefix(uuid, "Item.") {
-		return len(strings.TrimPrefix(uuid, "Item.")) > 0
+	if len(parts) == 4 && parts[0] == "Actor" {
+		return parts[1] != "" && parts[2] == "Item" && parts[3] != ""
 	}
-	if strings.HasPrefix(uuid, "Actor.") {
-		return strings.Contains(uuid, ".Item.") && !strings.HasSuffix(uuid, ".Item.")
+	if len(parts) >= 5 && parts[0] == "Compendium" {
+		return parts[len(parts)-2] == "Item" && parts[len(parts)-1] != ""
 	}
 	return false
+}
+
+func foundryItemDocumentID(uuid string) string {
+	parts := strings.Split(uuid, ".")
+	if isFoundryItemUUID(uuid) {
+		return parts[len(parts)-1]
+	}
+	return ""
 }
 
 // GiveItem is the only Relay write operation exposed by this client. It is intentionally

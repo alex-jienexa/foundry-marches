@@ -3,6 +3,7 @@ package discordapi
 import (
 	"errors"
 	"net/http"
+	"sort"
 	"strings"
 
 	"github.com/alex-jienexa/foundry-marches/internal/foundrysync/relay"
@@ -10,8 +11,11 @@ import (
 
 type itemSearchRequest struct {
 	identityRequest
-	Query string `json:"query"`
-	Page  int    `json:"page"`
+	Query  string `json:"query"`
+	Page   int    `json:"page"`
+	Type   string `json:"type,omitempty"`
+	Source string `json:"source,omitempty"`
+	Sort   string `json:"sort,omitempty"`
 }
 
 type itemSearchResponse struct {
@@ -32,7 +36,11 @@ func (h *Handler) getItemDetail(w http.ResponseWriter, r *http.Request) {
 	if !decodeRequest(w, r, &req) {
 		return
 	}
-	if _, _, ok := h.authorizeCharacterRead(w, r.Context(), req.identityRequest); !ok {
+	if strings.HasPrefix(strings.TrimSpace(req.UUID), "Compendium.") {
+		if _, _, ok := h.authorizeCharacterRead(w, r.Context(), req.identityRequest); !ok {
+			return
+		}
+	} else if _, ok := h.authorizeItemGM(w, r.Context(), req.identityRequest); !ok {
 		return
 	}
 	if strings.TrimSpace(req.UUID) == "" || len(req.UUID) > 512 {
@@ -63,12 +71,17 @@ func (h *Handler) searchItems(w http.ResponseWriter, r *http.Request) {
 	if !decodeRequest(w, r, &req) {
 		return
 	}
-	if _, _, ok := h.authorizeCharacterRead(w, r.Context(), req.identityRequest); !ok {
+	_, canManage, ok := h.authorizeCharacterRead(w, r.Context(), req.identityRequest)
+	if !ok {
 		return
 	}
 	query := strings.TrimSpace(req.Query)
-	if len([]rune(query)) < 2 || len([]rune(query)) > 120 {
-		writeError(w, http.StatusBadRequest, "поисковый запрос должен содержать от 2 до 120 символов")
+	if len([]rune(query)) < 2 || len([]rune(query)) > 120 || len(req.Type) > 64 || len(req.Source) > 120 {
+		writeError(w, http.StatusBadRequest, "проверь поисковый запрос, тип и источник")
+		return
+	}
+	if req.Sort != "" && req.Sort != "name" && req.Sort != "type" {
+		writeError(w, http.StatusBadRequest, "sort должен быть name или type")
 		return
 	}
 	if h.itemSearch == nil {
@@ -84,6 +97,16 @@ func (h *Handler) searchItems(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadGateway, "не удалось получить предметы из Foundry Relay")
 		return
 	}
+	if !canManage {
+		publicItems := items[:0]
+		for _, item := range items {
+			if strings.HasPrefix(item.UUID, "Compendium.") {
+				publicItems = append(publicItems, item)
+			}
+		}
+		items = publicItems
+	}
+	items = filterItemSearchResults(items, req.Type, req.Source, req.Sort)
 	const pageSize = 10
 	page := req.Page
 	if page < 1 {
@@ -104,4 +127,29 @@ func (h *Handler) searchItems(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, itemSearchResponse{
 		Items: items[start:end], Page: page, PageSize: pageSize, Total: len(items), HasNext: end < len(items),
 	})
+}
+
+func filterItemSearchResults(items []relay.ItemReference, itemType, source, sortBy string) []relay.ItemReference {
+	itemType = strings.TrimSpace(itemType)
+	source = strings.TrimSpace(source)
+	sortBy = strings.TrimSpace(sortBy)
+	filtered := make([]relay.ItemReference, 0, len(items))
+	for _, item := range items {
+		if itemType != "" && !strings.EqualFold(item.SubType, itemType) && !strings.EqualFold(item.DocumentType, itemType) { continue }
+		if source != "" {
+			isCompendium := strings.HasPrefix(item.UUID, "Compendium.")
+			isWorld := strings.HasPrefix(item.UUID, "Item.")
+			switch strings.ToLower(source) {
+			case "compendium": if !isCompendium { continue }
+			case "world": if !isWorld { continue }
+			default: if !strings.EqualFold(item.Package, source) && !strings.EqualFold(item.PackageName, source) { continue }
+			}
+		}
+		filtered = append(filtered, item)
+	}
+	switch strings.ToLower(sortBy) {
+	case "", "name": sort.SliceStable(filtered, func(i, j int) bool { return strings.ToLower(filtered[i].Name) < strings.ToLower(filtered[j].Name) })
+	case "type": sort.SliceStable(filtered, func(i, j int) bool { if filtered[i].SubType == filtered[j].SubType { return strings.ToLower(filtered[i].Name) < strings.ToLower(filtered[j].Name) }; return strings.ToLower(filtered[i].SubType) < strings.ToLower(filtered[j].SubType) })
+	}
+	return filtered
 }

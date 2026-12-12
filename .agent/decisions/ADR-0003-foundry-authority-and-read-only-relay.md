@@ -29,7 +29,11 @@ Foundry VTT with PF2e owns the authoritative Actor sheet and all PF2e-derived ch
 5. Item mutations must be explicit, narrow operations, addressed by stable Item UUID/ID/slug/source identifiers rather than localized display names. The implementation must validate the GM permission, target Actor, world, Item source and operation intent; record an audit event and idempotency key; avoid blind retries; and read the Actor back from Foundry before reporting success.
 6. If Relay is unavailable, item mutations remain pending/failed safely and must not be simulated by mutating the application's mirror. The Foundry snapshot remains the observed truth.
 7. Application-owned campaign data (adventure status, approvals, reputation, expedition state, shop stock, ledgers, etc.) remains writable in the application database according to its own authorization and audit rules. This does not make Foundry writable.
-8. Relay credentials used for ordinary application reads must not include write scopes. If the item-management exception requires a write-capable credential, it must be separately scoped and protected; never expose it to players or generic API paths.
+8. Relay credentials used for ordinary application reads should not include write scopes. **Owner-approved DEV exception for v0.2.6:** Relay 3.4.1 exposes `entity:write` as a broad scope and has no Item-only scope. The owner has approved reusing the existing server-side `FOUNDRY_RELAY_API_KEY` with `entity:write`; no new key or ENV variable is introduced. This is an explicit least-privilege deviation, not a claim that the credential is narrowly scoped. The key stays only in the Backend API process; only the fixed `GiveItem` method may invoke Relay `POST /give`; no generic endpoint proxy or client exposure is allowed. This approval is DEV-only: do not enable or deploy the write scope in Production until a separate security review and explicit Production approval.
+
+## Credential exception record
+
+- 2026-12-12 — Owner approved using the existing `FOUNDRY_RELAY_API_KEY` with Relay `entity:write` for the DEV Item reward vertical. Relay 3.4.1 cannot restrict this scope to Item operations, so the residual risk is broad write capability at the credential boundary. Backend code must keep the only exposed write method fixed to `/give`, GM-only, operation-ledger-backed, idempotent and read-back-verified. No Production rollout is authorized by this decision.
 
 ## Consequences
 

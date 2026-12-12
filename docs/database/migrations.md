@@ -24,6 +24,7 @@
    - `0017_adventure_signup_queue.sql` добавляет атомарную очередь, предложения и TTL.
    - `0018_adventure_discord_outbox.sql` добавляет leased delivery уведомлений о предложении места.
    - `0019_adventure_gm_panel.sql` добавляет безопасное перемещение заявок в очереди и ограниченное снятие только queued/offered заявок; confirmed участников нельзя принудительно снимать.
+   - `0022_adventure_item_rewards.sql` creates the durable idempotency/audit ledger for adventure Item rewards and grants `foundry_api` only SELECT/INSERT/UPDATE (no DELETE).
 7. Применение при старте (как в исходном плане) — одним контролируемым migrator/lock, не одновременно API и worker. Runtime-команды не должны получать повышенные права.
 8. Перед production: резервная копия и проверенное восстановление; для необратимого изменения — согласованный план восстановления, а не фиктивный откат DROP.
 
