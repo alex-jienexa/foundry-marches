@@ -94,10 +94,7 @@ func (h *Handler) searchItems(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Fetch only the requested prefix plus one look-ahead result.
-	searchLimit := page * pageSize
-	if searchLimit < 500 {
-		searchLimit++
-	}
+	searchLimit := itemSearchFetchLimit(page)
 	if h.itemSearch == nil {
 		writeError(w, http.StatusServiceUnavailable, "поиск предметов Foundry временно недоступен")
 		return
@@ -111,6 +108,7 @@ func (h *Handler) searchItems(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadGateway, "не удалось получить предметы из Foundry Relay")
 		return
 	}
+	hasMoreCandidates := searchLimit < 500 && len(items) == searchLimit
 	if !canManage {
 		publicItems := items[:0]
 		for _, item := range items {
@@ -130,8 +128,21 @@ func (h *Handler) searchItems(w http.ResponseWriter, r *http.Request) {
 		end = len(items)
 	}
 	writeJSON(w, http.StatusOK, itemSearchResponse{
-		Items: items[start:end], Page: page, PageSize: pageSize, Total: len(items), HasNext: end < len(items) || len(items) == searchLimit,
+		Items: items[start:end], Page: page, PageSize: pageSize, Total: len(items), HasNext: end < len(items) || hasMoreCandidates,
 	})
+}
+
+// itemSearchFetchLimit requests the current page prefix plus one look-ahead result.
+// Relay caps a search at 500 results.
+func itemSearchFetchLimit(page int) int {
+	if page < 1 {
+		page = 1
+	}
+	limit := page*10 + 1
+	if limit > 500 {
+		return 500
+	}
+	return limit
 }
 
 func filterItemSearchResults(items []relay.ItemReference, itemType, source, sortBy string) []relay.ItemReference {
