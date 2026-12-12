@@ -5,7 +5,7 @@ Status: implementation in progress; manual DEV acceptance required. Run only aga
 ## Setup
 
 - Deploy the feature branch to DEV only after migration `0022_adventure_item_rewards.sql` has been applied to the DEV database by the authorized operator.
-- The API process uses the already-approved `FOUNDRY_RELAY_API_KEY` with Relay `entity:write`. This is a broad Relay scope, not Item-only. Do not copy the key into Discord, bot configuration, frontend settings, logs or test payloads.
+- The DEV API process uses the already-approved `FOUNDRY_RELAY_API_KEY` with Relay `search` and broad `entity:write` scopes. Relay 3.4.1 has no Item-only write scope. The credential is consumed only by Backend API; never copy it into Discord, bot configuration, frontend settings, logs or test payloads. Production must keep a separate read-only key.
 - Ensure the test account is a registered GM, mapped to `foundry.manage`, and is the `gm_user_id` of the test adventure in the active campaign.
 - Create/choose one confirmed PC signup, one linked NPC Actor with a test Item, and at least one Compendium Item. Record their UUIDs and the adventure UUID.
 
