@@ -36,19 +36,33 @@ type ItemReference struct {
 // GetItem retrieves one Item by its stable Foundry UUID using the read-only Relay endpoint.
 func (c *Client) GetItem(ctx context.Context, uuid string) (*pf2e.DecodedItem, error) {
 	uuid = strings.TrimSpace(uuid)
-	if !isFoundryItemUUID(uuid) { return nil, errors.New("invalid Foundry Item UUID") }
+	if !isFoundryItemUUID(uuid) {
+		return nil, errors.New("invalid Foundry Item UUID")
+	}
 	payload, err := c.getDocument(ctx, uuid)
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	item, err := pf2e.DecodeItemResponse(payload)
-	if err != nil { return nil, fmt.Errorf("decode Foundry Item %q: %w", uuid, err) }
-	if item.Foundry.ID == "" || item.Foundry.Name == "" || item.Foundry.Type == "" { return nil, ErrInvalidItemSearch }
+	if err != nil {
+		return nil, fmt.Errorf("decode Foundry Item %q: %w", uuid, err)
+	}
+	if item.Foundry.ID == "" || item.Foundry.Name == "" || item.Foundry.Type == "" {
+		return nil, ErrInvalidItemSearch
+	}
 	return item, nil
 }
 
 func isFoundryItemUUID(uuid string) bool {
-	if strings.HasPrefix(uuid, "Compendium.") { return strings.Contains(uuid, ".Item.") && !strings.HasSuffix(uuid, ".Item.") }
-	if strings.HasPrefix(uuid, "Item.") { return len(strings.TrimPrefix(uuid, "Item.")) > 0 }
-	if strings.HasPrefix(uuid, "Actor.") { return strings.Contains(uuid, ".Item.") && !strings.HasSuffix(uuid, ".Item.") }
+	if strings.HasPrefix(uuid, "Compendium.") {
+		return strings.Contains(uuid, ".Item.") && !strings.HasSuffix(uuid, ".Item.")
+	}
+	if strings.HasPrefix(uuid, "Item.") {
+		return len(strings.TrimPrefix(uuid, "Item.")) > 0
+	}
+	if strings.HasPrefix(uuid, "Actor.") {
+		return strings.Contains(uuid, ".Item.") && !strings.HasSuffix(uuid, ".Item.")
+	}
 	return false
 }
 

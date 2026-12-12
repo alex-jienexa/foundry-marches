@@ -122,10 +122,14 @@ func TestIsFoundryItemUUID(t *testing.T) {
 		"Actor.actor-id.Item.item-id",
 	}
 	for _, uuid := range valid {
-		if !isFoundryItemUUID(uuid) { t.Errorf("expected %q to be accepted", uuid) }
+		if !isFoundryItemUUID(uuid) {
+			t.Errorf("expected %q to be accepted", uuid)
+		}
 	}
 	invalid := []string{"", "Actor.actor-id", "Compendium.pf2e.pack", "Item.", "https://example.test/Item.id", "Scene.scene.Token.token.Actor.actor.Item.item"}
 	for _, uuid := range invalid {
-		if isFoundryItemUUID(uuid) { t.Errorf("expected %q to be rejected", uuid) }
+		if isFoundryItemUUID(uuid) {
+			t.Errorf("expected %q to be rejected", uuid)
+		}
 	}
 }
