@@ -1,3 +1,17 @@
+## Latest checkpoint — характеристики PF2e в карточках предметов (2026-12-12)
+
+- В Discord Item detail добавлены типовые характеристики: оружие (удержание, урон, шаг дистанции, руны), броня (категория, КД, предел Ловкости, требование Силы, штраф навыков, руны), заклинания (стоимость сотворения, традиции, тип спасброска и basic save).
+- Извлечение опирается на реальные PF2e поля из Actor fixture: `usage.value`, `damage`, `range`, `runes`, `category`, `acBonus`, `dexCap`, `strength`, `checkPenalty`; для spell используются `time.value`, `traits.value` и `defense.save`.
+- Добавлены unit tests для weapon/armor/spell projections. Отсутствующие характеристики не отображаются как нулевые значения; generic metadata не пытается печатать defense map.
+- Project checks run `48995069501` passed полностью на HEAD `0785d3631a8df040668391396cf035383c0d8d72`: backend Go format/tests/vet, Compose, Documentation, Operations, PostgreSQL 15/16/18.
+- Ручная проверка Discord карточек на DEV ещё не выполнена. Production и Relay не затрагивались; пользовательский Relay key отозван владельцем.
+
+## Следующий шаг
+
+1. На DEV проверить карточки оружия, брони и заклинания на реальных Compendium/World Items, включая ranged weapon, weapon без рун, armor с property rune и spell с basic Reflex save.
+2. Если структура конкретного spell/weapon отличается от подтверждённой схемы — добавить fixture и регрессионный тест; не показывать неизвестные map-значения напрямую.
+3. Сохранить TASK-026 в `in_progress` до ручной DEV-приёмки.
+
 ## Latest checkpoint — TASK-026 Item/reward vertical implementation (2026-12-12)
 
 - Work is in `feat/v0.3`. Implementation covers read-only Item search/detail, live Actor inventory lookup, GM-only reward addition through fixed Relay `POST /give`, operation ledger, audit, idempotency, read-back and Discord confirmation/history UX.
