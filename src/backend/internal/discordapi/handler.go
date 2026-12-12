@@ -114,7 +114,7 @@ func (h *Handler) SetItemInventoryService(service itemActorGateway) { h.itemGate
 func (h *Handler) SetItemWriteService(service itemWriter) { h.itemWriter = service }
 
 func (h *Handler) SetItemSearchService(service interface {
-	SearchItems(context.Context, string) ([]relay.ItemReference, error)
+	SearchItems(context.Context, string, int) ([]relay.ItemReference, error)
 }) {
 	h.itemSearch = service
 }
