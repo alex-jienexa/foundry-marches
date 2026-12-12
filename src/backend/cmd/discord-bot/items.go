@@ -42,9 +42,13 @@ func itemSearchEmbed(query string, result itemSearchResult, filters ...string) *
 		embed.Description += "\n\nНичего не найдено. Попробуй изменить запрос."
 	} else {
 		page := result.Page
-		if page < 1 { page = 1 }
+		if page < 1 {
+			page = 1
+		}
 		pageSize := result.PageSize
-		if pageSize < 1 { pageSize = 10 }
+		if pageSize < 1 {
+			pageSize = 10
+		}
 		firstNumber := (page-1)*pageSize + 1
 		lines := make([]string, 0, len(result.Items))
 		for index, item := range result.Items {
