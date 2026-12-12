@@ -2,6 +2,7 @@ package relay
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -132,4 +133,42 @@ func TestIsFoundryItemUUID(t *testing.T) {
 			t.Errorf("expected %q to be rejected", uuid)
 		}
 	}
+}
+
+func TestGiveItemUsesOnlyFixedRelayGiveEndpointAndDoesNotRetry(t *testing.T) {
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		if r.Method != http.MethodPost || r.URL.Path != "/give" { t.Errorf("request = %s %s", r.Method, r.URL.Path) }
+		if r.URL.Query().Get("clientId") != "relay-client" { t.Errorf("clientId = %q", r.URL.Query().Get("clientId")) }
+		if r.Header.Get("x-api-key") != "write-secret" { t.Errorf("missing configured Relay key") }
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Fatal(err) }
+		if body["itemUuid"] != "Compendium.pf2e.equipment-srd.Item.item-id" || body["toUuid"] != "Actor.target" || body["quantity"] != float64(2) { t.Errorf("body = %#v", body) }
+		if _, ok := body["fromUuid"]; ok { t.Errorf("Compendium grant must omit fromUuid: %#v", body) }
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+	client, err := NewClient(Config{WorldID:"world",BaseURL:server.URL,ClientID:"relay-client",APIKey:"write-secret"})
+	if err != nil { t.Fatal(err) }
+	if err := client.GiveItem(context.Background(),"","Actor.target","Compendium.pf2e.equipment-srd.Item.item-id",2); err != nil { t.Fatal(err) }
+	if calls != 1 { t.Fatalf("calls = %d, want exactly one",calls) }
+}
+
+func TestGiveItemRejectsInvalidRequestBeforeRelayCall(t *testing.T) {
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter,*http.Request){calls++}))
+	defer server.Close()
+	client, err := NewClient(Config{WorldID:"world",BaseURL:server.URL,ClientID:"client",APIKey:"secret"})
+	if err != nil { t.Fatal(err) }
+	for _, tc := range []struct{from,to,item string; quantity int}{
+		{"","Actor.target","Compendium.pack.Item.item",0},
+		{"","Actor.target","Actor.source",1},
+		{"Scene.scene","Actor.target","Item.item",1},
+		{"","Item.target","Item.item",1},
+		{"","Actor.target","Item.item",1000},
+	} {
+		if err := client.GiveItem(context.Background(),tc.from,tc.to,tc.item,tc.quantity); err == nil { t.Errorf("accepted invalid request %+v",tc) }
+	}
+	if calls != 0 { t.Fatalf("invalid requests reached Relay %d times",calls) }
 }

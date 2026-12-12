@@ -1,6 +1,7 @@
 package relay
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -64,6 +65,49 @@ func isFoundryItemUUID(uuid string) bool {
 		return strings.Contains(uuid, ".Item.") && !strings.HasSuffix(uuid, ".Item.")
 	}
 	return false
+}
+
+// GiveItem is the only Relay write operation exposed by this client. It is intentionally
+// fixed to /give; callers cannot select an endpoint or mutate arbitrary Actor fields.
+// The request is never retried because a timeout may happen after Foundry applied it.
+func (c *Client) GiveItem(ctx context.Context, fromUUID, toUUID, itemUUID string, quantity int) error {
+	fromUUID = strings.TrimSpace(fromUUID)
+	toUUID = strings.TrimSpace(toUUID)
+	itemUUID = strings.TrimSpace(itemUUID)
+	if !strings.HasPrefix(toUUID, "Actor.") || !isFoundryItemUUID(itemUUID) || quantity < 1 || quantity > 999 {
+		return errors.New("invalid Foundry Item transfer request")
+	}
+	if fromUUID != "" && !strings.HasPrefix(fromUUID, "Actor.") {
+		return errors.New("source must be an Actor UUID")
+	}
+	requestBody := struct {
+		FromUUID string `json:"fromUuid,omitempty"`
+		ToUUID string `json:"toUuid"`
+		ItemUUID string `json:"itemUuid"`
+		Quantity int `json:"quantity"`
+	}{fromUUID, toUUID, itemUUID, quantity}
+	encoded, err := json.Marshal(requestBody)
+	if err != nil { return fmt.Errorf("encode Foundry Item transfer: %w", err) }
+	endpoint := *c.baseURL
+	endpoint.Path = strings.TrimRight(endpoint.Path, "/") + "/give"
+	query := endpoint.Query()
+	query.Set("clientId", c.clientID)
+	endpoint.RawQuery = query.Encode()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint.String(), bytes.NewReader(encoded))
+	if err != nil { return fmt.Errorf("create Foundry Item transfer request: %w", err) }
+	req.Header.Set("x-api-key", c.apiKey)
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := c.httpClient.Do(req)
+	if err != nil { return fmt.Errorf("Foundry Item transfer outcome is uncertain: %w", err) }
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, c.maxResponseBytes+1))
+	if err != nil { return fmt.Errorf("read Foundry Item transfer response: %w", err) }
+	if int64(len(body)) > c.maxResponseBytes { return ErrResponseTooLarge }
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		return fmt.Errorf("%w: Foundry Item transfer returned HTTP %d", ErrUnexpectedStatus, resp.StatusCode)
+	}
+	return nil
 }
 
 // SearchItems searches the configured Foundry world and its available compendiums.

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"strings"
 	"time"
 
 	"github.com/alex-jienexa/foundry-marches/internal/characters"
@@ -58,6 +59,20 @@ func NewSyncService(worldID string, gateway ActorGateway, sink ActorSnapshotSink
 
 // SyncAll discovers every world Actor and refreshes its snapshot. Individual
 // Actor failures are recorded without aborting the rest of the world batch.
+
+// SyncActorSnapshot refreshes one already discovered Actor after a verified Relay read-back.
+// It never invents or writes Actor state; the sink persists only the supplied Foundry snapshot.
+func (s *SyncService) SyncActorSnapshot(ctx context.Context, actorUUID string, snapshot json.RawMessage) (characters.FoundryDiscoveryDisposition, error) {
+	if s == nil || s.gateway == nil || s.sink == nil || strings.TrimSpace(actorUUID) == "" || len(snapshot) == 0 || !json.Valid(snapshot) {
+		return "", errors.New("invalid Foundry Actor snapshot sync request")
+	}
+	var actorDocument struct { ID string `json:"_id"`; Type string `json:"type"` }
+	if err := json.Unmarshal(snapshot, &actorDocument); err != nil || actorDocument.ID == "" || actorDocument.Type == "" {
+		return "", errors.New("read-back does not contain a valid Foundry Actor")
+	}
+	return s.sink.SyncDiscoveredActor(ctx, s.worldID, actorUUID, snapshot)
+}
+
 func (s *SyncService) SyncAll(ctx context.Context) (SyncReport, error) {
 	if s == nil || s.gateway == nil || s.sink == nil {
 		return SyncReport{}, errors.New("Foundry sync service is not initialized")
