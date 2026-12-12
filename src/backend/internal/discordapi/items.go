@@ -84,11 +84,25 @@ func (h *Handler) searchItems(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "sort должен быть name или type")
 		return
 	}
+	const pageSize = 10
+	page := req.Page
+	if page < 1 {
+		page = 1
+	}
+	if page > 50 {
+		writeError(w, http.StatusBadRequest, "номер страницы должен быть от 1 до 50")
+		return
+	}
+	// Fetch only the requested prefix plus one look-ahead result.
+	searchLimit := page * pageSize
+	if searchLimit < 500 {
+		searchLimit++
+	}
 	if h.itemSearch == nil {
 		writeError(w, http.StatusServiceUnavailable, "поиск предметов Foundry временно недоступен")
 		return
 	}
-	items, err := h.itemSearch.SearchItems(r.Context(), query)
+	items, err := h.itemSearch.SearchItems(r.Context(), query, searchLimit)
 	if errors.Is(err, relay.ErrItemSearchLimitReached) {
 		writeError(w, http.StatusUnprocessableEntity, "слишком много совпадений; уточни поисковый запрос")
 		return
@@ -107,15 +121,6 @@ func (h *Handler) searchItems(w http.ResponseWriter, r *http.Request) {
 		items = publicItems
 	}
 	items = filterItemSearchResults(items, req.Type, req.Source, req.Sort)
-	const pageSize = 10
-	page := req.Page
-	if page < 1 {
-		page = 1
-	}
-	if page > 50 {
-		writeError(w, http.StatusBadRequest, "номер страницы должен быть от 1 до 50")
-		return
-	}
 	start := (page - 1) * pageSize
 	if start > len(items) {
 		start = len(items)
@@ -125,7 +130,7 @@ func (h *Handler) searchItems(w http.ResponseWriter, r *http.Request) {
 		end = len(items)
 	}
 	writeJSON(w, http.StatusOK, itemSearchResponse{
-		Items: items[start:end], Page: page, PageSize: pageSize, Total: len(items), HasNext: end < len(items),
+		Items: items[start:end], Page: page, PageSize: pageSize, Total: len(items), HasNext: end < len(items) || len(items) == searchLimit,
 	})
 }
 
