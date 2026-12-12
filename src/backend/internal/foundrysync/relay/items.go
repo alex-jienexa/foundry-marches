@@ -17,6 +17,7 @@ const maxItemSearchResults = 500
 
 var (
 	ErrInvalidItemSearch      = errors.New("invalid Foundry Item search response")
+	ErrItemSearchLimitReached = errors.New("Foundry Item search reached the maximum result limit")
 )
 
 // ItemReference is the stable, lightweight identity returned by Relay search.
@@ -202,9 +203,12 @@ func (c *Client) SearchItems(ctx context.Context, queryText string, limit int) (
 		break
 	}
 
-	items, _, err := decodeItemSearchResponse(body)
+	items, truncated, err := decodeItemSearchResponse(body)
 	if err != nil {
 		return nil, err
+	}
+	if limit == maxItemSearchResults && (truncated || len(items) >= maxItemSearchResults) {
+		return items, ErrItemSearchLimitReached
 	}
 	return items, nil
 }
