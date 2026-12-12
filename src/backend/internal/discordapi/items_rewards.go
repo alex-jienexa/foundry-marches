@@ -63,7 +63,9 @@ type itemSnapshotEntry struct {
 
 func (h *Handler) authorizeItemGM(w http.ResponseWriter, ctx context.Context, req identityRequest) (string, bool) {
 	userID, canManage, ok := h.authorizeCharacterRead(w, ctx, req)
-	if !ok { return "", false }
+	if !ok {
+		return "", false
+	}
 	if !canManage {
 		writeError(w, http.StatusForbidden, "недостаточно прав: требуется foundry.manage")
 		return "", false
@@ -231,8 +233,14 @@ WHERE a.id = $1 AND a.world_id = $2
 	if target.Type == "character" {
 		var confirmed bool
 		err := h.db.QueryRowContext(r.Context(), "SELECT EXISTS (SELECT 1 FROM adventure_signups WHERE adventure_id=$1 AND character_id=$2 AND state='confirmed')", req.AdventureID, req.TargetCharacterID).Scan(&confirmed)
-		if err != nil { writeError(w, http.StatusInternalServerError, "не удалось проверить участие персонажа в приключении"); return }
-		if !confirmed { writeError(w, http.StatusForbidden, "получатель не является подтверждённым участником этого приключения"); return }
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "не удалось проверить участие персонажа в приключении")
+			return
+		}
+		if !confirmed {
+			writeError(w, http.StatusForbidden, "получатель не является подтверждённым участником этого приключения")
+			return
+		}
 	}
 	if req.SourceCharacterID == "" && strings.HasPrefix(req.ItemUUID, "Actor.") {
 		writeError(w, http.StatusBadRequest, "для предмета из инвентаря необходимо выбрать персонажа-источник")
@@ -293,7 +301,7 @@ WHERE a.id = $1 AND a.world_id = $2
 	defer func() { _ = tx.Rollback() }()
 	var existing struct {
 		AdventureID, TargetID, SourceID, ItemUUID, Status, InitiatedBy string
-		Quantity int
+		Quantity                                                       int
 	}
 	err = tx.QueryRowContext(r.Context(), `
 INSERT INTO adventure_reward_operations (
@@ -321,7 +329,9 @@ FROM adventure_reward_operations WHERE operation_id = $1 FOR UPDATE
 		}
 		_ = tx.Rollback()
 		statusCode := http.StatusAccepted
-		if existing.Status == "delivered" { statusCode = http.StatusOK }
+		if existing.Status == "delivered" {
+			statusCode = http.StatusOK
+		}
 		writeJSON(w, statusCode, map[string]any{"operation_id": req.OperationID, "status": existing.Status, "verified": existing.Status == "delivered", "replayed": true})
 		return
 	}
@@ -420,17 +430,29 @@ VALUES ($1,'user','adventure.reward.requested','adventure_reward_operation',$2,
 
 func (h *Handler) finishRewardOperation(ctx context.Context, operationID, status string, result map[string]any, message string) error {
 	encoded, err := json.Marshal(result)
-	if err != nil { return fmt.Errorf("encode reward operation result: %w", err) }
+	if err != nil {
+		return fmt.Errorf("encode reward operation result: %w", err)
+	}
 	tx, err := h.db.BeginTx(ctx, nil)
-	if err != nil { return fmt.Errorf("begin reward operation finalization: %w", err) }
+	if err != nil {
+		return fmt.Errorf("begin reward operation finalization: %w", err)
+	}
 	defer func() { _ = tx.Rollback() }()
 	update, err := tx.ExecContext(ctx, "UPDATE adventure_reward_operations SET status=$2, result=$3::jsonb, error_message=NULLIF($4,''), updated_at=now() WHERE operation_id=$1", operationID, status, string(encoded), message)
-	if err != nil { return fmt.Errorf("update reward operation status: %w", err) }
+	if err != nil {
+		return fmt.Errorf("update reward operation status: %w", err)
+	}
 	affected, err := update.RowsAffected()
-	if err != nil || affected != 1 { return fmt.Errorf("reward operation finalization affected %d rows: %v", affected, err) }
+	if err != nil || affected != 1 {
+		return fmt.Errorf("reward operation finalization affected %d rows: %v", affected, err)
+	}
 	_, err = tx.ExecContext(ctx, "INSERT INTO audit_log (actor_user_id, actor_kind, action, entity_type, entity_id, new_value, result) SELECT initiated_by, 'user', 'adventure.reward.result', 'adventure_reward_operation', operation_id::text, $2::jsonb, $3 FROM adventure_reward_operations WHERE operation_id=$1", operationID, string(encoded), status)
-	if err != nil { return fmt.Errorf("write reward operation result audit: %w", err) }
-	if err := tx.Commit(); err != nil { return fmt.Errorf("commit reward operation finalization: %w", err) }
+	if err != nil {
+		return fmt.Errorf("write reward operation result audit: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit reward operation finalization: %w", err)
+	}
 	return nil
 }
 

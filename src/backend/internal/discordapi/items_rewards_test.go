@@ -28,8 +28,8 @@ func TestFilterItemSearchResultsByTypeSourceAndSort(t *testing.T) {
 
 func TestFoundryItemDocumentIDAndQuantityReadback(t *testing.T) {
 	for uuid, want := range map[string]string{
-		"Item.world-item": "world-item",
-		"Actor.actor.Item.embedded": "embedded",
+		"Item.world-item":                                    "world-item",
+		"Actor.actor.Item.embedded":                          "embedded",
 		"Compendium.pf2e.equipment-srd.Item.compendium-item": "compendium-item",
 	} {
 		if got := foundryItemDocumentID(uuid); got != want {

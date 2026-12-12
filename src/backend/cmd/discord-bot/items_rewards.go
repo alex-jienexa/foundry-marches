@@ -1,7 +1,10 @@
 package main
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
+	"time"
 	"log"
 	"strconv"
 	"strings"
@@ -118,4 +121,85 @@ func itemSearchComponents(result itemSearchResult) []discordgo.MessageComponent 
 		return nil
 	}
 	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: buttons}}
+}
+
+
+func (b *bot) handleItemGiveButton(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	u := interactionUser(i)
+	if u == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return
+	}
+
+	key := strings.TrimPrefix(i.MessageComponentData().CustomID, "fm-item-give:")
+	b.mu.Lock()
+	pending, ok := b.pendingItemGrants[key]
+	valid := ok && key != "" && time.Now().Before(pending.expiresAt) &&
+		pending.discordID == u.ID && pending.guildID == i.GuildID
+	if valid {
+		// Consume confirmation before the request: a second click cannot repeat the mutation.
+		delete(b.pendingItemGrants, key)
+	}
+	b.mu.Unlock()
+	if !valid {
+		b.reply(s, i, "Подтверждение выдачи устарело или принадлежит другому пользователю. Запусти команду заново.", nil)
+		return
+	}
+
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseDeferredMessageUpdate,
+	}); err != nil {
+		return
+	}
+
+	payload := struct {
+		identity
+		AdventureID       string `json:"adventure_id"`
+		OperationID       string `json:"operation_id"`
+		TargetCharacterID string `json:"target_character_id"`
+		SourceCharacterID string `json:"source_character_id,omitempty"`
+		ItemUUID          string `json:"item_uuid"`
+		Quantity          int    `json:"quantity"`
+	}{
+		identity:           b.identity(i, u),
+		AdventureID:        pending.adventureID,
+		OperationID:        pending.operationID,
+		TargetCharacterID:  pending.targetCharacterID,
+		SourceCharacterID: pending.sourceCharacterID,
+		ItemUUID:           pending.itemUUID,
+		Quantity:           pending.quantity,
+	}
+
+	var result struct {
+		OperationID string `json:"operation_id"`
+		Status      string `json:"status"`
+		Verified    bool   `json:"verified"`
+	}
+	if err := b.post(ItemGivePath, payload, &result); err != nil {
+		b.edit(s, i, "Не удалось подтвердить результат выдачи: "+err.Error()+
+			"\nПроверь /adventure-rewards. Не запускай повторную выдачу, пока не установлен результат операции.", nil)
+		return
+	}
+
+	switch {
+	case result.Status == "delivered" && result.Verified:
+		b.edit(s, i, "Предмет выдан и подтверждён чтением Actor из Foundry. Операция: "+result.OperationID, nil)
+	case result.Status == "needs_review":
+		b.edit(s, i, "Foundry не подтвердил однозначный результат. Операция отправлена на проверку мастером: "+
+			result.OperationID+". Не повторяй выдачу.", nil)
+	default:
+		b.edit(s, i, "Операция сохранена со статусом «"+result.Status+"». Проверь /adventure-rewards перед дальнейшими действиями.", nil)
+	}
+}
+
+func randomUUID() (string, error) {
+	var raw [16]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return "", err
+	}
+	raw[6] = (raw[6] & 0x0f) | 0x40
+	raw[8] = (raw[8] & 0x3f) | 0x80
+	encoded := hex.EncodeToString(raw[:])
+	return encoded[0:8] + "-" + encoded[8:12] + "-" + encoded[12:16] + "-" +
+		encoded[16:20] + "-" + encoded[20:32], nil
 }

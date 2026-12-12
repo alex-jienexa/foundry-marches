@@ -135,21 +135,39 @@ func filterItemSearchResults(items []relay.ItemReference, itemType, source, sort
 	sortBy = strings.TrimSpace(sortBy)
 	filtered := make([]relay.ItemReference, 0, len(items))
 	for _, item := range items {
-		if itemType != "" && !strings.EqualFold(item.SubType, itemType) && !strings.EqualFold(item.DocumentType, itemType) { continue }
+		if itemType != "" && !strings.EqualFold(item.SubType, itemType) && !strings.EqualFold(item.DocumentType, itemType) {
+			continue
+		}
 		if source != "" {
 			isCompendium := strings.HasPrefix(item.UUID, "Compendium.")
 			isWorld := strings.HasPrefix(item.UUID, "Item.")
 			switch strings.ToLower(source) {
-			case "compendium": if !isCompendium { continue }
-			case "world": if !isWorld { continue }
-			default: if !strings.EqualFold(item.Package, source) && !strings.EqualFold(item.PackageName, source) { continue }
+			case "compendium":
+				if !isCompendium {
+					continue
+				}
+			case "world":
+				if !isWorld {
+					continue
+				}
+			default:
+				if !strings.EqualFold(item.Package, source) && !strings.EqualFold(item.PackageName, source) {
+					continue
+				}
 			}
 		}
 		filtered = append(filtered, item)
 	}
 	switch strings.ToLower(sortBy) {
-	case "", "name": sort.SliceStable(filtered, func(i, j int) bool { return strings.ToLower(filtered[i].Name) < strings.ToLower(filtered[j].Name) })
-	case "type": sort.SliceStable(filtered, func(i, j int) bool { if filtered[i].SubType == filtered[j].SubType { return strings.ToLower(filtered[i].Name) < strings.ToLower(filtered[j].Name) }; return strings.ToLower(filtered[i].SubType) < strings.ToLower(filtered[j].SubType) })
+	case "", "name":
+		sort.SliceStable(filtered, func(i, j int) bool { return strings.ToLower(filtered[i].Name) < strings.ToLower(filtered[j].Name) })
+	case "type":
+		sort.SliceStable(filtered, func(i, j int) bool {
+			if filtered[i].SubType == filtered[j].SubType {
+				return strings.ToLower(filtered[i].Name) < strings.ToLower(filtered[j].Name)
+			}
+			return strings.ToLower(filtered[i].SubType) < strings.ToLower(filtered[j].SubType)
+		})
 	}
 	return filtered
 }
