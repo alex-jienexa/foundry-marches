@@ -133,16 +133,20 @@ func TestDecodeActorSearchResponseNormalizesSceneTokenActorReferences(t *testing
 			{"uuid":"Actor.hero","id":"hero","name":"Герой","documentType":"Actor"}
 		]
 	}`))
-	if err != nil { t.Fatal(err) }
-	want := []ActorReference{
-		{UUID:"Actor.95gdbdIrrQDSfAds", ID:"95gdbdIrrQDSfAds", Name:"Разбойник-Головорез", DocumentType:"Actor"},
-		{UUID:"Actor.f2AyPWYPL1S0o192", ID:"f2AyPWYPL1S0o192", Name:"Старший Разбойник", DocumentType:"Actor"},
-		{UUID:"Actor.hero", ID:"hero", Name:"Герой", DocumentType:"Actor"},
+	if err != nil {
+		t.Fatal(err)
 	}
-	if len(got)!=len(want) { t.Fatalf("got %d Actors, want %d: %+v",len(got),len(want),got) }
+	want := []ActorReference{
+		{UUID: "Actor.95gdbdIrrQDSfAds", ID: "95gdbdIrrQDSfAds", Name: "Разбойник-Головорез", DocumentType: "Actor"},
+		{UUID: "Actor.f2AyPWYPL1S0o192", ID: "f2AyPWYPL1S0o192", Name: "Старший Разбойник", DocumentType: "Actor"},
+		{UUID: "Actor.hero", ID: "hero", Name: "Герой", DocumentType: "Actor"},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("got %d Actors, want %d: %+v", len(got), len(want), got)
+	}
 	for i := range want {
-		if got[i].UUID!=want[i].UUID || got[i].ID!=want[i].ID || got[i].Name!=want[i].Name {
-			t.Errorf("actor[%d] = %+v, want %+v",i,got[i],want[i])
+		if got[i].UUID != want[i].UUID || got[i].ID != want[i].ID || got[i].Name != want[i].Name {
+			t.Errorf("actor[%d] = %+v, want %+v", i, got[i], want[i])
 		}
 	}
 }
@@ -152,41 +156,54 @@ func TestDecodeActorSearchResponsePrefersDirectActorOverTokenReference(t *testin
 		{"uuid":"Scene.scene1.Token.token1.Actor.actor1","id":"actor1","name":"Старое имя","documentType":"Actor"},
 		{"uuid":"Actor.actor1","id":"actor1","name":"Имя Actor","documentType":"Actor"}
 	]`))
-	if err != nil { t.Fatal(err) }
-	if len(got)!=1 || got[0].UUID!="Actor.actor1" || got[0].Name!="Имя Actor" {
-		t.Fatalf("direct Actor result was not preferred: %+v",got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].UUID != "Actor.actor1" || got[0].Name != "Имя Actor" {
+		t.Fatalf("direct Actor result was not preferred: %+v", got)
 	}
 }
 
 func TestCanonicalActorUUID(t *testing.T) {
-	tests:=[]struct{name,uuid,id,want string; wantErr bool}{
-		{name:"world Actor",uuid:"Actor.actor1",id:"actor1",want:"Actor.actor1"},
-		{name:"scene token Actor",uuid:"Scene.scene1.Token.token1.Actor.actor1",id:"actor1",want:"Actor.actor1"},
-		{name:"ID fallback",id:"actor1",want:"Actor.actor1"},
-		{name:"mismatched ID",uuid:"Scene.scene1.Token.token1.Actor.actor1",id:"other",wantErr:true},
-		{name:"non Actor UUID",uuid:"Compendium.pack.Actor.actor1",id:"actor1",wantErr:true},
-		{name:"scene without Actor",uuid:"Scene.scene1.Token.token1",id:"actor1",wantErr:true},
-		{name:"empty Actor ID",uuid:"Actor.",wantErr:true},
-		{name:"nested Actor ID",uuid:"Actor.actor1.extra",wantErr:true},
+	tests := []struct {
+		name, uuid, id, want string
+		wantErr              bool
+	}{
+		{name: "world Actor", uuid: "Actor.actor1", id: "actor1", want: "Actor.actor1"},
+		{name: "scene token Actor", uuid: "Scene.scene1.Token.token1.Actor.actor1", id: "actor1", want: "Actor.actor1"},
+		{name: "ID fallback", id: "actor1", want: "Actor.actor1"},
+		{name: "mismatched ID", uuid: "Scene.scene1.Token.token1.Actor.actor1", id: "other", wantErr: true},
+		{name: "non Actor UUID", uuid: "Compendium.pack.Actor.actor1", id: "actor1", wantErr: true},
+		{name: "scene without Actor", uuid: "Scene.scene1.Token.token1", id: "actor1", wantErr: true},
+		{name: "empty Actor ID", uuid: "Actor.", wantErr: true},
+		{name: "nested Actor ID", uuid: "Actor.actor1.extra", wantErr: true},
 	}
-	for _,tt:=range tests { t.Run(tt.name,func(t *testing.T){
-		got,err:=canonicalActorUUID(tt.uuid,tt.id)
-		if (err!=nil)!=tt.wantErr { t.Fatalf("error=%v, wantErr=%v",err,tt.wantErr) }
-		if !tt.wantErr && got!=tt.want { t.Fatalf("got %q, want %q",got,tt.want) }
-	})}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := canonicalActorUUID(tt.uuid, tt.id)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("error=%v, wantErr=%v", err, tt.wantErr)
+			}
+			if !tt.wantErr && got != tt.want {
+				t.Fatalf("got %q, want %q", got, tt.want)
+			}
+		})
+	}
 }
 
 func TestDecodeActorSearchResponseRejectsInvalidActorMetadataWithContext(t *testing.T) {
-	tests:=[]struct{name,row,wantError string}{
-		{name:"mismatched ID",row:`{"uuid":"Scene.scene1.Token.token1.Actor.actor1","id":"other","name":"Guard"}`,wantError:`references ID "actor1", but result ID is "other"`},
-		{name:"missing name",row:`{"uuid":"Actor.actor1","id":"actor1","name":" "}`,wantError:`has no name`},
-		{name:"wrong document type",row:`{"uuid":"Actor.actor1","id":"actor1","name":"Guard","documentType":"Item"}`,wantError:`expected Actor`},
-		{name:"unsupported UUID",row:`{"uuid":"Compendium.pack.Actor.actor1","id":"actor1","name":"Guard"}`,wantError:`unsupported Actor UUID`},
+	tests := []struct{ name, row, wantError string }{
+		{name: "mismatched ID", row: `{"uuid":"Scene.scene1.Token.token1.Actor.actor1","id":"other","name":"Guard"}`, wantError: `references ID "actor1", but result ID is "other"`},
+		{name: "missing name", row: `{"uuid":"Actor.actor1","id":"actor1","name":" "}`, wantError: `has no name`},
+		{name: "wrong document type", row: `{"uuid":"Actor.actor1","id":"actor1","name":"Guard","documentType":"Item"}`, wantError: `expected Actor`},
+		{name: "unsupported UUID", row: `{"uuid":"Compendium.pack.Actor.actor1","id":"actor1","name":"Guard"}`, wantError: `unsupported Actor UUID`},
 	}
-	for _,tt:=range tests { t.Run(tt.name,func(t *testing.T){
-		_,err:=decodeActorSearchResponse([]byte("["+tt.row+"]"))
-		if !errors.Is(err,ErrInvalidActorSearch)||!strings.Contains(err.Error(),tt.wantError) {
-			t.Fatalf("error=%v, want ErrInvalidActorSearch containing %q",err,tt.wantError)
-		}
-	})}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := decodeActorSearchResponse([]byte("[" + tt.row + "]"))
+			if !errors.Is(err, ErrInvalidActorSearch) || !strings.Contains(err.Error(), tt.wantError) {
+				t.Fatalf("error=%v, want ErrInvalidActorSearch containing %q", err, tt.wantError)
+			}
+		})
+	}
 }
