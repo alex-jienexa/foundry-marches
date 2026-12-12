@@ -152,20 +152,19 @@ func (h *Handler) itemInventory(w http.ResponseWriter, r *http.Request) {
 	for _, item := range document.Items {
 		uuid := actor.UUID + ".Item." + item.ID
 		decoded, decodeErr := pf2e.DecodeItem(mustJSON(item))
-		var image, quantity, level, category, slug, compendiumSource any
-		if decodeErr == nil {
-			image = decoded.Foundry.Image
-			quantity = decoded.Character.Quantity
-			level = decoded.Character.Level
-			category = decoded.Character.Category
-			slug = decoded.Character.Slug
-			compendiumSource = decoded.Character.CompendiumSource
-		} else if rawQuantity, ok := item.System["quantity"]; ok {
-			var value int
-			if json.Unmarshal(rawQuantity, &value) == nil {
-				quantity = value
-			}
+		// Actor.items contains feats, ancestry, heritage, class features and
+		// other embedded documents as well as carried gear. The inventory
+		// command is deliberately limited to the PF2e equipment projection.
+		if decodeErr != nil || decoded.Character.Category != pf2e.ItemCategoryEquipment {
+			continue
 		}
+		var image, quantity, level, category, slug, compendiumSource any
+		image = decoded.Foundry.Image
+		quantity = decoded.Character.Quantity
+		level = decoded.Character.Level
+		category = decoded.Character.Category
+		slug = decoded.Character.Slug
+		compendiumSource = decoded.Character.CompendiumSource
 		items = append(items, map[string]any{
 			"uuid": uuid, "id": item.ID, "name": item.Name, "type": item.Type,
 			"image": image, "quantity": quantity, "level": level, "category": category,
