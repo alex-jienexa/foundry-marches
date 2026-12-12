@@ -95,6 +95,11 @@ func (h *Handler) searchItems(w http.ResponseWriter, r *http.Request) {
 	}
 	// Fetch only the requested prefix plus one look-ahead result.
 	searchLimit := itemSearchFetchLimit(page)
+	// Filters and player visibility are applied locally; retain the full bounded
+	// candidate set for those requests so pagination cannot skip matching Items.
+	if !canManage || strings.TrimSpace(req.Type) != "" || strings.TrimSpace(req.Source) != "" {
+		searchLimit = 500
+	}
 	if h.itemSearch == nil {
 		writeError(w, http.StatusServiceUnavailable, "поиск предметов Foundry временно недоступен")
 		return
