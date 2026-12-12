@@ -257,6 +257,13 @@ func itemRawInt(raw json.RawMessage) (int, bool) {
 	if json.Unmarshal(raw, &number) == nil { return int(number), true }
 	return 0, false
 }
+func itemSystemInt(system map[string]json.RawMessage, key string) (int, bool) {
+	raw := system[key]
+	if value := itemObjectField(raw, "value"); len(value) > 0 {
+		if parsed, ok := itemRawInt(value); ok { return parsed, true }
+	}
+	return itemRawInt(raw)
+}
 func itemObjectField(raw json.RawMessage, key string) json.RawMessage {
 	var object map[string]json.RawMessage
 	if json.Unmarshal(raw, &object) != nil { return nil }
@@ -297,10 +304,10 @@ func itemWeaponFields(system map[string]json.RawMessage) []*discordgo.MessageEmb
 func itemArmorFields(system map[string]json.RawMessage) []*discordgo.MessageEmbedField {
 	var fields []*discordgo.MessageEmbedField; categories := map[string]string{"light":"лёгкая","medium":"средняя","heavy":"тяжёлая","unarmored":"без доспеха"}
 	if category := itemRawString(system["category"]); category != "" { value := categories[category]; if value == "" { value = category }; fields = append(fields, &discordgo.MessageEmbedField{Name:"Тип брони", Value:escapeDiscordMarkdown(value), Inline:true}) }
-	if value, ok := itemRawInt(itemObjectField(system["acBonus"], "value")); ok { fields = append(fields, &discordgo.MessageEmbedField{Name:"Бонус к КД", Value:fmt.Sprintf("+%d", value), Inline:true}) }
-	if value, ok := itemRawInt(itemObjectField(system["dexCap"], "value")); ok { fields = append(fields, &discordgo.MessageEmbedField{Name:"Максимальный бонус Ловкости", Value:fmt.Sprintf("+%d", value), Inline:true}) }
-	if value, ok := itemRawInt(itemObjectField(system["strength"], "value")); ok && value > 0 { fields = append(fields, &discordgo.MessageEmbedField{Name:"Требуемая Сила", Value:fmt.Sprintf("%d", value), Inline:true}) }
-	if value, ok := itemRawInt(itemObjectField(system["checkPenalty"], "value")); ok && value != 0 { fields = append(fields, &discordgo.MessageEmbedField{Name:"Штраф к навыкам", Value:fmt.Sprintf("%d", value), Inline:true}) }
+	if value, ok := itemSystemInt(system, "acBonus"); ok { fields = append(fields, &discordgo.MessageEmbedField{Name:"Бонус к КД", Value:fmt.Sprintf("+%d", value), Inline:true}) }
+	if value, ok := itemSystemInt(system, "dexCap"); ok { fields = append(fields, &discordgo.MessageEmbedField{Name:"Максимальный бонус Ловкости", Value:fmt.Sprintf("+%d", value), Inline:true}) }
+	if value, ok := itemSystemInt(system, "strength"); ok && value > 0 { fields = append(fields, &discordgo.MessageEmbedField{Name:"Требуемая Сила", Value:fmt.Sprintf("%d", value), Inline:true}) }
+	if value, ok := itemSystemInt(system, "checkPenalty"); ok && value != 0 { fields = append(fields, &discordgo.MessageEmbedField{Name:"Штраф к навыкам", Value:fmt.Sprintf("%d", value), Inline:true}) }
 	if runes := itemRuneSummary(system, true); runes != "" { fields = append(fields, &discordgo.MessageEmbedField{Name:"Дополнительные руны", Value:truncateLabel(escapeDiscordMarkdown(runes)), Inline:false}) }
 	return fields
 }
