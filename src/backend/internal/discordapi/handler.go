@@ -42,6 +42,7 @@ const (
 	CharacterReviewPath    = "/api/internal/discord/characters/connect/review"
 	CharacterLifecyclePath = "/api/internal/discord/characters/lifecycle"
 	HelpStatusPath         = "/api/internal/discord/help-status"
+	ItemSearchPath          = "/api/internal/discord/items/search"
 	FoundrySyncPath        = "/api/internal/discord/foundry-sync"
 	CalendarConvertPath    = "/api/internal/discord/calendar/convert"
 	CalendarStatePath      = "/api/internal/discord/calendar/state"
