@@ -288,3 +288,17 @@ func TestAdventureOutboxRequestDecoding(t *testing.T) {
 		}
 	})
 }
+
+func TestItemSearchFetchLimitUsesRequestedPagePrefix(t *testing.T) {
+	for _, test := range []struct { page, want int }{
+		{page: 1, want: 11},
+		{page: 2, want: 21},
+		{page: 10, want: 101},
+		{page: 49, want: 491},
+		{page: 50, want: 500},
+	} {
+		if got := itemSearchFetchLimit(test.page); got != test.want {
+			t.Errorf("itemSearchFetchLimit(%d) = %d, want %d", test.page, got, test.want)
+		}
+	}
+}
