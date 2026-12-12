@@ -29,7 +29,7 @@ open_blockers:
 - Foundry → Discord uses a client-bound chat:subscribe key and explicit publicOnly=true; a dedicated non-GM Foundry user/scopedUserId is not required
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
-- TASK-026: дождаться зелёного CI; проверить оптимизацию поиска на DEV; оставить TASK-026 in_progress до полной ручной приёмки
+- TASK-026: оптимизация page-aware поиска вручную проверена владельцем; завершить остальные пункты DEV acceptance и не закрывать TASK-026 до полной приёмки
 - TASK-027: добавить кнопку «Выдать персонажу» в карточку и собрать Discord flow через ItemTargetsPath/ItemGivePath; не дублировать Backend write path
 - TASK-028: провести только read-only исследование Party Sheet; получить отдельное решение до любой записи
 - TASK-029: реализовать draft reward panel и безопасное восстановление операций
