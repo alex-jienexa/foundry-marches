@@ -2961,7 +2961,7 @@ func commandOptions(options []*discordgo.ApplicationCommandInteractionDataOption
 	out := map[string]string{}
 	for _, o := range options {
 		switch o.Type {
-		case discordgo.ApplicationCommandOptionString, discordgo.ApplicationCommandOptionUser:
+		case discordgo.ApplicationCommandOptionString, discordgo.ApplicationCommandOptionUser, discordgo.ApplicationCommandOptionChannel:
 			// Discord sends both string values and user snowflake IDs as strings.
 			// Do not call StringValue for User options: discordgo panics on a type mismatch.
 			value, ok := o.Value.(string)

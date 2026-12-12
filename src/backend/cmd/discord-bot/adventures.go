@@ -177,8 +177,9 @@ func adventureCommands() []*discordgo.ApplicationCommand {
 			integer("seats", "Количество мест", false),
 			{Name: "clear_schedule", Description: "Очистить дату и длительность", Type: discordgo.ApplicationCommandOptionBoolean, Required: false},
 		}},
-		{Name: "adventure-announce", Description: "Опубликовать Embed-анонс с кнопкой записи в текущем канале (мастер)", Options: []*discordgo.ApplicationCommandOption{
+		{Name: "adventure-announce", Description: "Опубликовать Embed-анонс с кнопкой записи (мастер)", Options: []*discordgo.ApplicationCommandOption{
 			str("adventure_id", "ID опубликованного приключения", true),
+			{Name: "channel", Description: "Канал публикации (по умолчанию текущий)", Type: discordgo.ApplicationCommandOptionChannel, Required: false, ChannelTypes: []discordgo.ChannelType{discordgo.ChannelTypeGuildText, discordgo.ChannelTypeGuildNews}},
 		}},
 		{Name: "adventure-panel", Description: "Открыть карточку управления приключением без изменения состояния (мастер)", Options: []*discordgo.ApplicationCommandOption{
 			str("adventure_id", "ID приключения", true),
@@ -437,7 +438,7 @@ func (b *bot) handleAdventureCommand(s *discordgo.Session, i *discordgo.Interact
 			b.edit(s, i, "Не удалось подготовить анонс: "+err.Error(), nil)
 			return
 		}
-		b.publishAdventureAnnouncement(s, i, id, detail)
+		b.publishAdventureAnnouncement(s, i, id, detail, o["channel"])
 	case "adventure-reserve":
 		payload := struct {
 			identity
@@ -638,41 +639,59 @@ func valueOrEmpty(value *string) string {
 	return *value
 }
 
-func (b *bot) publishAdventureAnnouncement(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, detail adventureDetails) {
+func validateAdventureAnnouncementChannel(channel *discordgo.Channel, guildID string) error {
+	if channel == nil || channel.ID == "" || channel.GuildID != guildID { return fmt.Errorf("выбранный канал должен находиться на этом же сервере") }
+	if channel.Type != discordgo.ChannelTypeGuildText && channel.Type != discordgo.ChannelTypeGuildNews { return fmt.Errorf("выбери текстовый канал или канал объявлений") }
+	return nil
+}
+func hasAdventureAnnouncementPermissions(permissions int64) bool {
+	required := int64(discordgo.PermissionViewChannel | discordgo.PermissionSendMessages | discordgo.PermissionEmbedLinks)
+	return permissions&required == required
+}
+
+func (b *bot) publishAdventureAnnouncement(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, detail adventureDetails, requestedChannelID string) {
 	if detail.Status != "registration_open" {
 		b.edit(s, i, "Анонс с кнопкой записи можно публиковать только при открытой регистрации. Сейчас: **"+adventureStatusLabel(detail.Status)+"**.", nil)
 		return
 	}
-	embeds := []*discordgo.MessageEmbed{adventureAnnouncementEmbed(detail)}
-	components := adventureAnnouncementComponents(detail.ID)
-	if detail.AnnouncementGuildID == id.GuildID && detail.AnnouncementChannelID != "" && detail.AnnouncementMessageID != "" {
-		_, err := s.ChannelMessageEditComplex(&discordgo.MessageEdit{
-			ID: detail.AnnouncementMessageID, Channel: detail.AnnouncementChannelID,
-			Embeds: &embeds, Components: &components,
-		})
-		if err == nil {
-			b.edit(s, i, "📣 **Анонс обновлён** в <#"+detail.AnnouncementChannelID+">. Новая публикация не создавалась.", nil)
-			return
-		}
-		log.Printf("existing adventure announcement update failed adventure=%s: %v; creating replacement", detail.ID, err)
-	}
-	message, err := s.ChannelMessageSendComplex(i.ChannelID, &discordgo.MessageSend{Embeds: embeds, Components: components})
-	if err != nil {
-		b.edit(s, i, "Не удалось отправить анонс. Проверь права бота в канале.", nil)
+	targetChannelID := strings.TrimSpace(requestedChannelID)
+	if targetChannelID == "" { targetChannelID = i.ChannelID }
+	channel, err := s.Channel(targetChannelID)
+	if err != nil { b.edit(s, i, "Не удалось открыть выбранный канал. Проверь, что бот имеет к нему доступ.", nil); return }
+	if err := validateAdventureAnnouncementChannel(channel, id.GuildID); err != nil { b.edit(s, i, err.Error(), nil); return }
+	if s.State == nil || s.State.User == nil { b.edit(s, i, "Не удалось проверить права бота в выбранном канале.", nil); return }
+	permissions, err := s.UserChannelPermissions(s.State.User.ID, targetChannelID)
+	if err != nil { b.edit(s, i, "Не удалось проверить права бота в выбранном канале: "+err.Error(), nil); return }
+	if !hasAdventureAnnouncementPermissions(permissions) {
+		b.edit(s, i, "В выбранном канале боту нужны права «Просмотр канала», «Отправка сообщений» и «Встраивание ссылок».", nil)
 		return
 	}
+	embeds := []*discordgo.MessageEmbed{adventureAnnouncementEmbed(detail)}
+	components := adventureAnnouncementComponents(detail.ID)
+	if detail.AnnouncementGuildID == id.GuildID && detail.AnnouncementChannelID == targetChannelID && detail.AnnouncementMessageID != "" {
+		_, err := s.ChannelMessageEditComplex(&discordgo.MessageEdit{ID: detail.AnnouncementMessageID, Channel: targetChannelID, Embeds: &embeds, Components: &components})
+		if err == nil { b.edit(s, i, "📣 **Анонс обновлён** в <#"+targetChannelID+">. Новая публикация не создавалась.", nil); return }
+		log.Printf("existing adventure announcement update failed adventure=%s: %v; creating replacement", detail.ID, err)
+	}
+	message, err := s.ChannelMessageSendComplex(targetChannelID, &discordgo.MessageSend{Embeds: embeds, Components: components})
+	if err != nil { b.edit(s, i, "Не удалось отправить анонс в выбранный канал. Проверь права бота.", nil); return }
 	payload := map[string]any{
-		"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID,
-		"discord_role_ids": id.DiscordRoleIDs, "action": "register",
-		"adventure_id": detail.ID, "announcement_channel_id": i.ChannelID,
+		"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs,
+		"action": "register", "adventure_id": detail.ID, "announcement_channel_id": targetChannelID,
 		"announcement_message_id": message.ID,
 	}
 	if err := b.post(AdventureAnnouncementPath, payload, nil); err != nil {
-		_ = s.ChannelMessageDelete(i.ChannelID, message.ID)
+		_ = s.ChannelMessageDelete(targetChannelID, message.ID)
 		b.edit(s, i, "Анонс отправлен, но API не смог зарегистрировать его для обновлений: "+err.Error(), nil)
 		return
 	}
-	b.edit(s, i, "📣 **Анонс опубликован и зарегистрирован.** Изменения состава и расписания будут обновлять эту карточку.", nil)
+	if detail.AnnouncementChannelID != "" && detail.AnnouncementMessageID != "" &&
+		(detail.AnnouncementChannelID != targetChannelID || detail.AnnouncementMessageID != message.ID) {
+		empty := []discordgo.MessageComponent{}
+		_, cleanupErr := s.ChannelMessageEditComplex(&discordgo.MessageEdit{ID: detail.AnnouncementMessageID, Channel: detail.AnnouncementChannelID, Components: &empty})
+		if cleanupErr != nil { log.Printf("old adventure announcement controls cleanup failed adventure=%s: %v", detail.ID, cleanupErr) }
+	}
+	b.edit(s, i, "📣 **Анонс опубликован и зарегистрирован** в <#"+targetChannelID+">. Изменения состава и расписания будут обновлять эту карточку.", nil)
 }
 
 func (b *bot) fetchAdventureDetails(id identity, adventureID string) (adventureDetails, error) {
@@ -987,7 +1006,7 @@ func adventurePanelComponents(panel adventurePanelResponse) []discordgo.MessageC
 
 	options := make([]discordgo.SelectMenuOption, 0, 25)
 	for _, signup := range panel.Signups {
-		if signup.State != "queued" && signup.State != "offered" {
+		if signup.State != "pending_confirmation" && signup.State != "confirmed" && signup.State != "queued" && signup.State != "offered" {
 			continue
 		}
 		if len(options) == 25 {
@@ -1035,16 +1054,12 @@ func adventurePanelSignupComponents(adventureID string, signup adventurePanelSig
 				adventureID, signup.SignupID, *signup.QueuePosition+1),
 		})
 	}
-	actions = append(actions,
-		discordgo.Button{
-			Label: "Снять заявку", Style: discordgo.DangerButton,
-			CustomID: "fm-adventure-panel:remove:" + adventureID + ":" + signup.SignupID,
-		},
-		discordgo.Button{
-			Label: "К составу", Style: discordgo.PrimaryButton,
-			CustomID: "fm-adventure-panel:refresh:" + adventureID,
-		},
-	)
+	if signup.State == "queued" || signup.State == "offered" {
+		actions = append(actions, discordgo.Button{Label: "Снять заявку", Style: discordgo.DangerButton, CustomID: "fm-adventure-panel:remove:" + adventureID + ":" + signup.SignupID})
+	} else {
+		actions = append(actions, discordgo.Button{Label: "Без доступных действий", Style: discordgo.SecondaryButton, Disabled: true, CustomID: "fm-adventure-panel:readonly:" + adventureID + ":" + signup.SignupID})
+	}
+	actions = append(actions, discordgo.Button{Label: "К составу", Style: discordgo.PrimaryButton, CustomID: "fm-adventure-panel:refresh:" + adventureID})
 	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: actions}}
 }
 
@@ -1229,12 +1244,18 @@ func (b *bot) openAdventureManagementModal(s *discordgo.Session, i *discordgo.In
 func adventureModalTextInputs(components []discordgo.MessageComponent) map[string]string {
 	values := make(map[string]string)
 	for _, component := range components {
-		row, ok := component.(discordgo.ActionsRow)
-		if !ok {
-			continue
+		var children []discordgo.MessageComponent
+		switch row := component.(type) {
+		case *discordgo.ActionsRow:
+			if row != nil { children = row.Components }
+		case discordgo.ActionsRow:
+			children = row.Components
 		}
-		for _, child := range row.Components {
-			if input, ok := child.(discordgo.TextInput); ok {
+		for _, child := range children {
+			switch input := child.(type) {
+			case *discordgo.TextInput:
+				if input != nil { values[input.CustomID] = input.Value }
+			case discordgo.TextInput:
 				values[input.CustomID] = input.Value
 			}
 		}
@@ -1341,7 +1362,8 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 			b.edit(s, i, "Не удалось подготовить анонс: "+err.Error(), nil)
 			return true
 		}
-		b.publishAdventureAnnouncement(s, i, id, detail)
+		targetChannelID := detail.AnnouncementChannelID
+		b.publishAdventureAnnouncement(s, i, id, detail, targetChannelID)
 		return true
 	}
 	if strings.HasPrefix(data.CustomID, "fm-adventure-action:") {

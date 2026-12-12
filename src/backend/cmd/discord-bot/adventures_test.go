@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -208,12 +209,105 @@ func TestAdventureManagementComponentsUseConfirmationAndRescheduleModal(t *testi
 
 func TestAdventureModalTextInputs(t *testing.T) {
 	values := adventureModalTextInputs([]discordgo.MessageComponent{
-		discordgo.ActionsRow{Components: []discordgo.MessageComponent{
-			discordgo.TextInput{CustomID: "reason", Value: "Причина переноса"},
-			discordgo.TextInput{CustomID: "starts_at", Value: "2026-12-20T18:00:00+03:00"},
+		&discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			&discordgo.TextInput{CustomID: "reason", Value: "Причина переноса"},
+			&discordgo.TextInput{CustomID: "starts_at", Value: "2026-12-20T18:00:00+03:00"},
 		}},
 	})
 	if values["reason"] != "Причина переноса" || values["starts_at"] != "2026-12-20T18:00:00+03:00" {
 		t.Fatalf("modal values = %#v", values)
+	}
+}
+
+func TestAdventurePanelSelectorIncludesEveryDisplayedSignupState(t *testing.T) {
+	panel := adventurePanelResponse{ID: "adv-1", Signups: []adventurePanelSignupItem{
+		{SignupID: "pending-1", CharacterName: "Ожидает", State: "pending_confirmation"},
+		{SignupID: "confirmed-1", CharacterName: "Подтверждён", State: "confirmed"},
+		{SignupID: "offered-1", CharacterName: "Предложение", State: "offered"},
+		{SignupID: "queued-1", CharacterName: "Очередь", State: "queued"},
+	}}
+	rows := adventurePanelComponents(panel)
+	var menu *discordgo.SelectMenu
+	for _, component := range rows {
+		row, ok := component.(discordgo.ActionsRow)
+		if !ok { continue }
+		for _, child := range row.Components {
+			if candidate, ok := child.(discordgo.SelectMenu); ok { menu = &candidate }
+		}
+	}
+	if menu == nil || len(menu.Options) != 4 { t.Fatalf("signup selector = %+v, want all four visible states", menu) }
+	for i, want := range []string{"pending-1", "confirmed-1", "offered-1", "queued-1"} {
+		if menu.Options[i].Value != want { t.Errorf("option[%d] = %q, want %q", i, menu.Options[i].Value, want) }
+	}
+}
+
+func TestAdventurePanelSignupActionsRespectSupportedTransitions(t *testing.T) {
+	for _, state := range []string{"pending_confirmation", "confirmed"} {
+		buttons := adventurePanelSignupComponents("adv-1", adventurePanelSignupItem{SignupID: "s-1", State: state})[0].(discordgo.ActionsRow).Components
+		for _, component := range buttons {
+			if strings.Contains(component.(discordgo.Button).CustomID, ":remove:") { t.Fatalf("state %q unexpectedly exposes removal", state) }
+		}
+		if len(buttons) != 2 || !buttons[0].(discordgo.Button).Disabled { t.Fatalf("state %q should be read-only: %+v", state, buttons) }
+	}
+	for _, state := range []string{"queued", "offered"} {
+		buttons := adventurePanelSignupComponents("adv-1", adventurePanelSignupItem{SignupID: "s-1", State: state})[0].(discordgo.ActionsRow).Components
+		found := false
+		for _, component := range buttons {
+			if strings.Contains(component.(discordgo.Button).CustomID, ":remove:") { found = true }
+		}
+		if !found { t.Errorf("state %q is missing supported removal action", state) }
+	}
+}
+
+func TestAdventureAnnouncementCommandAcceptsChannelOption(t *testing.T) {
+	var command *discordgo.ApplicationCommand
+	for _, candidate := range adventureCommands() {
+		if candidate.Name == "adventure-announce" { command = candidate; break }
+	}
+	if command == nil || len(command.Options) != 2 { t.Fatalf("announcement command options = %+v", command) }
+	channel := command.Options[1]
+	if channel.Name != "channel" || channel.Type != discordgo.ApplicationCommandOptionChannel || len(channel.ChannelTypes) != 2 || channel.Required {
+		t.Fatalf("unexpected optional announcement channel option: %+v", channel)
+	}
+}
+
+func TestAdventureAnnouncementChannelValidation(t *testing.T) {
+	tests := []struct { name string; channel *discordgo.Channel; guildID string; wantErr bool }{
+		{name:"guild text",channel:&discordgo.Channel{ID:"c1",GuildID:"g1",Type:discordgo.ChannelTypeGuildText},guildID:"g1"},
+		{name:"guild news",channel:&discordgo.Channel{ID:"c1",GuildID:"g1",Type:discordgo.ChannelTypeGuildNews},guildID:"g1"},
+		{name:"wrong guild",channel:&discordgo.Channel{ID:"c1",GuildID:"g2",Type:discordgo.ChannelTypeGuildText},guildID:"g1",wantErr:true},
+		{name:"voice",channel:&discordgo.Channel{ID:"c1",GuildID:"g1",Type:discordgo.ChannelTypeGuildVoice},guildID:"g1",wantErr:true},
+		{name:"nil",channel:nil,guildID:"g1",wantErr:true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name,func(t *testing.T){
+			err:=validateAdventureAnnouncementChannel(tt.channel,tt.guildID)
+			if (err!=nil)!=tt.wantErr { t.Fatalf("error=%v wantErr=%t",err,tt.wantErr) }
+		})
+	}
+}
+
+func TestAdventureAnnouncementPermissionsRequireSendAndEmbed(t *testing.T) {
+	required:=int64(discordgo.PermissionViewChannel|discordgo.PermissionSendMessages|discordgo.PermissionEmbedLinks)
+	if !hasAdventureAnnouncementPermissions(required) { t.Fatal("complete permissions rejected") }
+	for _,missing:=range []int64{discordgo.PermissionViewChannel,discordgo.PermissionSendMessages,discordgo.PermissionEmbedLinks} {
+		if hasAdventureAnnouncementPermissions(required &^ missing) { t.Errorf("permissions accepted without required bit %d",missing) }
+	}
+}
+
+func TestAdventureModalTextInputsDecodeDiscordGoPointerComponents(t *testing.T) {
+	var data discordgo.ModalSubmitInteractionData
+	payload:=[]byte(`{"custom_id":"fm-adventure-modal:adv-1:cancel","components":[{"type":1,"components":[{"type":4,"custom_id":"reason","value":"Причина отмены"}]}]}`)
+	if err:=json.Unmarshal(payload,&data);err!=nil { t.Fatal(err) }
+	values:=adventureModalTextInputs(data.Components)
+	if values["reason"]!="Причина отмены" { t.Fatalf("decoded modal reason=%q components=%#v",values["reason"],data.Components) }
+}
+
+func TestCommandOptionsReadsChannelSnowflake(t *testing.T) {
+	options := []*discordgo.ApplicationCommandInteractionDataOption{
+		{Name: "channel", Type: discordgo.ApplicationCommandOptionChannel, Value: "123456789012345678"},
+	}
+	if got := commandOptions(options)["channel"]; got != "123456789012345678" {
+		t.Fatalf("channel option = %q", got)
 	}
 }

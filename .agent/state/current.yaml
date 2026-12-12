@@ -1,11 +1,11 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-12-12T00:00:00+03:00'
-current_focus: "TASK-025 — ручная DEV-приёмка и RBAC/stale-interaction review; затем TASK-006"
+updated_at: '2026-12-12T12:00:00+03:00'
+current_focus: "TASK-025 — исправления Discord UX по результатам DEV-проверки; далее CI и повторная DEV-приёмка"
 active_task: TASK-025
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-12: Исправлена нормализация Actor UUID из Scene Token в Relay search; добавлены регрессионные тесты. CI и ручная DEV-проверка нового исправления ожидаются.'
+last_checkpoint: '2026-12-12: Подготовлены исправления adventure Discord UX: help formatting, modal pointer parsing, panel signup selection, channel-targeted announcement. CI и DEV acceptance ожидаются.'
 last_verified_commit: 72bf5ab7d6a29def24453659e9fb495664a1b0c8
 open_blockers:
 - TASK-025: ручная DEV-приёмка и независимый RBAC/stale-interaction review ещё не выполнены
@@ -24,6 +24,7 @@ open_blockers:
 - Foundry → Discord uses a client-bound chat:subscribe key and explicit publicOnly=true; a dedicated non-GM Foundry user/scopedUserId is not required
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
+- "TASK-025: выполнить Project CI на итоговом commit, затем владелец повторяет DEV-проверку `/help`, cancel modal reason, заявки всех состояний и публикацию в выбранный канал"
 - TASK-025: выполнить ручную DEV-приёмку и независимый stale-interaction/RBAC review по docs/testing/adventure-dev-acceptance.md
 - PR Stage 4–6: после TASK-025 закрыть полный RBAC/Discord/outbox gap-аудит
 - TASK-006: начать проектирование валют приложения, append-only ledger, наград, магазинов и бюджета сокровищ с учётом ADR-0003
