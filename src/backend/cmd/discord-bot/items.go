@@ -112,7 +112,7 @@ func itemSystemSummary(system map[string]json.RawMessage) (rarity, price, traits
 				Denomination string  `json:"denomination"`
 				Currency     string  `json:"currency"`
 			}
-			if json.Unmarshal(priceField.Value, &value) == nil {
+			if json.Unmarshal(priceField.Value, &value) == nil && (value.Value != 0 || value.Denomination != "" || value.Currency != "") {
 				unit := value.Denomination
 				if unit == "" {
 					unit = value.Currency
@@ -120,6 +120,22 @@ func itemSystemSummary(system map[string]json.RawMessage) (rarity, price, traits
 				price = fmt.Sprint(value.Value)
 				if unit != "" {
 					price += " " + unit
+				}
+			} else {
+				var coins map[string]json.RawMessage
+				if json.Unmarshal(priceField.Value, &coins) == nil {
+					parts := make([]string, 0, 4)
+					for _, denomination := range []string{"pp", "gp", "sp", "cp"} {
+						raw := coins[denomination]
+						if len(raw) == 0 { continue }
+						var amount json.Number
+						decoder := json.NewDecoder(strings.NewReader(string(raw)))
+						decoder.UseNumber()
+						if decoder.Decode(&amount) == nil && amount.String() != "0" {
+							parts = append(parts, amount.String()+" "+denomination)
+						}
+					}
+					price = strings.Join(parts, ", ")
 				}
 			}
 		}
