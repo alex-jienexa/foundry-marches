@@ -152,11 +152,11 @@ func renderFoundryDescription(source string, resolve itemReferenceResolver) (str
 	value := out.String()
 	value = regexp.MustCompile("(?i)<br\\s*/?>").ReplaceAllString(value, "\\n")
 	value = regexp.MustCompile("(?i)<(?:strong|b)(?:\\s+[^>]*)?>").ReplaceAllString(value, "**")
-	value=regexp.MustCompile("(?i)</(?:strong|b)>").ReplaceAllString(value,"**")
+	value = regexp.MustCompile("(?i)</(?:strong|b)>").ReplaceAllString(value, "**")
 	value=regexp.MustCompile("(?i)<(?:em|i)(?:\\s+[^>]*)?>").ReplaceAllString(value, "*")
-	value=regexp.MustCompile("(?i)</(?:em|i)>").ReplaceAllString(value,"*")
+	value=regexp.MustCompile("(?i)</(?:em|i)>").ReplaceAllString(value, "*")
 	value=regexp.MustCompile("(?i)<li(?:\\s+[^>]*)?>").ReplaceAllString(value, "\\n• ")
-	value=regexp.MustCompile("(?i)</?(?:p|div|h[1-6]|ul|ol|li|blockquote|section|article)(?:\\s+[^>]*)?>").ReplaceAllString(value,"\\n")
+	value=regexp.MustCompile("(?i)</?(?:p|div|h[1-6]|ul|ol|li|blockquote|section|article)(?:\\s+[^>]*)?>").ReplaceAllString(value, "\\n")
 	value = foundryHTMLTagPattern.ReplaceAllString(value, "")
 	value = html.UnescapeString(value)
 	value = strings.TrimSpace(value)
@@ -166,7 +166,7 @@ func renderFoundryDescription(source string, resolve itemReferenceResolver) (str
 	return value, refs
 }
 
-func renderFoundryMacroValue(kind,body,label string,resolve itemReferenceResolver)(string,string) {
+func renderFoundryMacroValue(kind, body, label string, resolve itemReferenceResolver) (string, string) {
 	body, label = strings.TrimSpace(body), strings.TrimSpace(label)
 	switch strings.ToLower(kind) {
 	case "uuid":
@@ -175,7 +175,9 @@ func renderFoundryMacroValue(kind,body,label string,resolve itemReferenceResolve
 				label = name
 			}
 		}
-		if label == "" {\n\t\t\tlabel = body\n\t\t}
+		if label == "" {
+	\t\tlabel = body
+	\t}
 		return "__" + escapeDiscordMarkdown(label) + "__", body
 	case "glyph":
 		action := strings.TrimSpace(strings.TrimPrefix(body, "Action"))
@@ -194,7 +196,9 @@ func renderFoundryMacroValue(kind,body,label string,resolve itemReferenceResolve
 			return "◆ " + escapeDiscordMarkdown(action), ""
 		}
 	case "trait":
-		if label == "" { label = body }
+		if label == "" {
+			label = body
+		}
 		return "*" + escapeDiscordMarkdown(label) + "*", ""
 	case "damage", "healing":
 		if label == "" { label = body }
@@ -209,43 +213,65 @@ func itemDetailReferenceButtons(uuids []string, names map[string]string) []disco
 	var rows []discordgo.MessageComponent
 	for start := 0; start < len(uuids) && start < 25; start += 5 {
 		end := start + 5
-		if end > len(uuids) {\n\t\t\tend = len(uuids)\n\t\t}
+		if end > len(uuids) {
+	\t\tend = len(uuids)
+	\t}
 		buttons := make([]discordgo.MessageComponent, 0, end-start)
 		for _, uuid := range uuids[start:end] {
-			if len(uuid) > 85 {\n\t\t\t\tcontinue\n\t\t\t}
+			if len(uuid) > 85 {
+	\t\t\tcontinue
+	\t\t}
 			name := names[uuid]
-			if name == "" {\n\t\t\t\tname = uuid\n\t\t\t}
+			if name == "" {
+	\t\t\tname = uuid
+	\t\t}
 			buttons = append(buttons, discordgo.Button{Label: truncateLabel("Открыть: " + name), Style: discordgo.SecondaryButton, CustomID: "fm-item-info:" + uuid})
 		}
-		if len(buttons) > 0 {\n\t\t\trows = append(rows, discordgo.ActionsRow{Components: buttons})\n\t\t}
+		if len(buttons) > 0 {
+	\t\trows = append(rows, discordgo.ActionsRow{Components: buttons})
+	\t}
 	}
 	return rows
 }
 
 func itemSystemMetadataFields(system map[string]json.RawMessage) []*discordgo.MessageEmbedField {
-	labels := []struct{ key, label string }{
-		{"actions","Действия"},{"actionType","Тип действия"},{"traditions","Традиции"},{"tradition","Традиция"},
-		{"frequency","Частота"},{"requirements","Требования"},{"trigger","Триггер"},{"cost","Стоимость применения"},
-		{"range","Дистанция"},{"area","Область"},{"target","Цель"},{"duration","Длительность"},
-		{"defense","Защита"},{"savingThrow","Спасбросок"},{"materials","Материалы"},
-		{"prerequisites","Предварительные условия"},{"access","Доступ"},{"spellType","Тип заклинания"},
+	labels := []struct {
+		key, label string
+	}{
+		{"actions", "Действия"}, {"actionType", "Тип действия"}, {"traditions", "Традиции"}, {"tradition", "Традиция"},
+		{"frequency", "Частота"}, {"requirements", "Требования"}, {"trigger", "Триггер"}, {"cost", "Стоимость применения"},
+		{"range", "Дистанция"}, {"area", "Область"}, {"target", "Цель"}, {"duration", "Длительность"},
+		{"defense", "Защита"}, {"savingThrow", "Спасбросок"}, {"materials", "Материалы"},
+		{"prerequisites", "Предварительные условия"}, {"access", "Доступ"}, {"spellType", "Тип заклинания"},
 	}
 	var fields []*discordgo.MessageEmbedField
 	for _, entry := range labels {
 		raw := system[entry.key]
-		if len(raw) == 0 {\n\t\t\tcontinue\n\t\t}
+		if len(raw) == 0 {
+	\t\tcontinue
+	\t}
 		var obj map[string]json.RawMessage
-		if json.Unmarshal(raw, &obj) == nil && len(obj["value"]) > 0 {\n\t\t\traw = obj["value"]\n\t\t}
+		if json.Unmarshal(raw, &obj) == nil && len(obj["value"]) > 0 {
+	\t\traw = obj["value"]
+	\t}
 		var value string
-		if json.Unmarshal(raw, &value) == nil {\n\t\t\tvalue = strings.TrimSpace(value)\n\t\t} else {
+		if json.Unmarshal(raw, &value) == nil {
+	\t\tvalue = strings.TrimSpace(value)
+	\t} else {
 			var values []string
-			if json.Unmarshal(raw, &values) == nil {\n\t\t\t\tvalue = strings.Join(values, ", ")\n\t\t\t} else {
+			if json.Unmarshal(raw, &values) == nil {
+	\t\t\tvalue = strings.Join(values, ", ")
+	\t\t} else {
 				var generic any
-				if json.Unmarshal(raw, &generic) == nil {\n\t\t\t\t\tvalue = fmt.Sprint(generic)\n\t\t\t\t}
+				if json.Unmarshal(raw, &generic) == nil {
+	\t\t\t\tvalue = fmt.Sprint(generic)
+	\t\t\t}
 			}
 		}
 		value = strings.TrimSpace(value)
-		if value == "" || value == "null" || value == "[]" || value == "{}" {\n\t\t\tcontinue\n\t\t}
+		if value == "" || value == "null" || value == "[]" || value == "{}" {
+	\t\tcontinue
+	\t}
 		fields = append(fields, &discordgo.MessageEmbedField{Name: entry.label, Value: truncateLabel(escapeDiscordMarkdown(value)), Inline: true})
 	}
 	return fields
@@ -258,7 +284,6 @@ func itemReferencePayload(id identity, uuid string) map[string]any {
 	payload["uuid"] = uuid
 	return payload
 }
-
 
 func itemSystemSummary(system map[string]json.RawMessage) (rarity, price, traits, description string) {
 	readValue := func(key string) string {
