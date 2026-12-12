@@ -157,6 +157,11 @@ func decodeItemSearchResponse(payload []byte) ([]ItemReference, bool, error) {
 			continue
 		}
 		item.UUID = strings.TrimSpace(item.UUID)
+		// Actor-embedded Items belong to a character inventory, not the shared
+		// world/compendium catalogue. They are exposed by the dedicated Actor search.
+		if strings.HasPrefix(item.UUID, "Actor.") || strings.HasPrefix(item.UUID, "Actor:") {
+			continue
+		}
 		item.Name = strings.TrimSpace(item.Name)
 		if item.UUID == "" || item.Name == "" {
 			return nil, false, fmt.Errorf("%w: result %d is missing UUID or name", ErrInvalidItemSearch, index)

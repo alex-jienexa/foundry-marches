@@ -90,3 +90,27 @@ func TestSearchItemsRejectsTruncatedRelayResult(t *testing.T) {
 		t.Fatalf("items = %d, want %d", len(items), maxItemSearchResults)
 	}
 }
+
+func TestDecodeItemSearchResponseExcludesActorEmbeddedItems(t *testing.T) {
+	payload := []byte(`{"type":"search-result","results":[
+		{"documentType":"Item","uuid":"Actor.U7OjS2pJYaCtZX92.Item.actor-item","name":"Owned potion"},
+		{"documentType":"Item","uuid":"Actor:U7OjS2pJYaCtZX92.Item.legacy-item","name":"Legacy owned item"},
+		{"documentType":"Item","uuid":"Compendium.pf2e.equipment-srd.Item.p3ppzFSsZXFRe3H8","name":"Сильное Зелье исцеления"},
+		{"documentType":"Item","uuid":"Item.world-item","name":"World item"}
+	]}`)
+	items, truncated, err := decodeItemSearchResponse(payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if truncated {
+		t.Fatal("unexpected truncated result")
+	}
+	if len(items) != 2 {
+		t.Fatalf("got %d items, want only the two shared catalogue entries: %+v", len(items), items)
+	}
+	for _, item := range items {
+		if strings.HasPrefix(item.UUID, "Actor.") || strings.HasPrefix(item.UUID, "Actor:") {
+			t.Errorf("Actor-owned Item leaked into shared search: %s", item.UUID)
+		}
+	}
+}
