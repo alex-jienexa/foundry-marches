@@ -71,7 +71,7 @@ type Handler struct {
 		SyncAll(context.Context) (foundrysync.SyncReport, error)
 	}
 	itemSearch interface {
-		SearchItems(context.Context, string) ([]relay.ItemReference, error)
+		SearchItems(context.Context, string, int) ([]relay.ItemReference, error)
 	}
 	itemDetail interface {
 		GetItem(context.Context, string) (*pf2e.DecodedItem, error)
