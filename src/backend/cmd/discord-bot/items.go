@@ -461,7 +461,7 @@ func itemSystemMetadataFields(system map[string]json.RawMessage) []*discordgo.Me
 	}{
 		{"actions", "Действия"}, {"actionType", "Тип действия"}, {"traditions", "Традиции"}, {"tradition", "Традиция"},
 		{"frequency", "Частота"}, {"requirements", "Требования"}, {"trigger", "Триггер"}, {"cost", "Стоимость применения"},
-		{"range", "Дистанция"}, {"area", "Область"}, {"target", "Цель"}, {"duration", "Длительность"},
+		{"area", "Область"}, {"target", "Цель"}, {"duration", "Длительность"},
 		{"materials", "Материалы"},
 		{"prerequisites", "Предварительные условия"}, {"access", "Доступ"}, {"spellType", "Тип заклинания"},
 	}
