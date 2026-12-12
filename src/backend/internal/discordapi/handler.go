@@ -44,6 +44,10 @@ const (
 	HelpStatusPath         = "/api/internal/discord/help-status"
 	ItemSearchPath         = "/api/internal/discord/items/search"
 	ItemDetailPath         = "/api/internal/discord/items/detail"
+	ItemTargetsPath        = "/api/internal/discord/items/targets"
+	ItemInventoryPath      = "/api/internal/discord/items/inventory"
+	ItemGivePath           = "/api/internal/discord/items/give"
+	AdventureRewardsPath   = "/api/internal/discord/adventure/rewards"
 	FoundrySyncPath        = "/api/internal/discord/foundry-sync"
 	CalendarConvertPath    = "/api/internal/discord/calendar/convert"
 	CalendarStatePath      = "/api/internal/discord/calendar/state"
@@ -72,6 +76,8 @@ type Handler struct {
 	itemDetail interface {
 		GetItem(context.Context, string) (*pf2e.DecodedItem, error)
 	}
+	itemGateway itemActorGateway
+	itemWriter  itemWriter
 }
 
 func NewHandler(db *sql.DB, foundry *characters.FoundryRepository, apiToken, guildID, worldID string, adminUserIDs []string) (*Handler, error) {
@@ -102,6 +108,10 @@ func (h *Handler) SetItemDetailService(service interface {
 }) {
 	h.itemDetail = service
 }
+
+func (h *Handler) SetItemInventoryService(service itemActorGateway) { h.itemGateway = service }
+
+func (h *Handler) SetItemWriteService(service itemWriter) { h.itemWriter = service }
 
 func (h *Handler) SetItemSearchService(service interface {
 	SearchItems(context.Context, string) ([]relay.ItemReference, error)
@@ -160,6 +170,14 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.searchItems(w, r)
 	case ItemDetailPath:
 		h.getItemDetail(w, r)
+	case ItemTargetsPath:
+		h.itemTargets(w, r)
+	case ItemInventoryPath:
+		h.itemInventory(w, r)
+	case ItemGivePath:
+		h.giveAdventureItem(w, r)
+	case AdventureRewardsPath:
+		h.adventureRewards(w, r)
 	case CharacterDetailPath:
 		h.foundryCharacterDetails(w, r)
 	case FoundrySyncPath:
