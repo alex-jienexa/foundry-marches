@@ -164,7 +164,7 @@ The following items belong to the earlier TASK-005 checkpoint and are retained a
 
 ## Latest checkpoint — TASK-027: выдача из карточки Item (2026-12-12)
 
-- Оформлен `.agent/tasks/TASK-027-item-give-from-card.md` и добавлен в индекс задач.
+- Уточнён канонический `.agent/tasks/TASK-027-item-give-to-character.md`; отдельный дублирующий файл не создаётся.
 - По аудиту кода подтверждено: карточка строится в `showItemInfo` через `ItemDetailPath`; кнопки результатов поиска ведут в `handleItemInfoButton`. Отдельной кнопки запуска выдачи из карточки пока нет.
 - Работающий API уже подключён и должен быть повторно использован: `ItemTargetsPath` → `POST /api/internal/discord/items/targets` для списка персонажей; `ItemGivePath` → `POST /api/internal/discord/items/give` для выдачи. Backend `giveAdventureItem` уже выполняет GM/adventure/Actor checks, durable ledger, idempotency, audit и точный Foundry read-back.
 - План TASK-027: добавить в карточку действие «Выдать персонажу», затем Discord flow приключение → получатель → количество → сводка/подтверждение; pending state привязать к Discord user/guild и сделать одноразовым. Вызов существующего API оставить единственной точкой мутации.
