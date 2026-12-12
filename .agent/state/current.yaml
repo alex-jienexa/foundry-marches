@@ -8,10 +8,10 @@ active_branch: feat/v0.3
 last_checkpoint: '2026-12-12: TASK-027–029 created and audited on feat/v0.3. Character item-give and reward history partially implemented under TASK-026; Party Sheet research blocked; draft reward panel/recovery outstanding. Previously approved Relay key has since been revoked by owner; do not use it.'
 last_verified_commit: fd4c14351213cd46fb85d93dc063f2b04d243920
 open_blockers:
-- TASK-027: `/item-give`, idempotency, audit and exact read-back exist; item-card entry point and manual DEV acceptance remain outstanding
-- TASK-028: Party Sheet read-only research and separate owner decision remain outstanding; no Party Actor write is implemented
-- TASK-029: reward operation ledger and `/adventure-rewards` history exist; draft reward management panel and safe recovery/retry remain unimplemented
-- TASK-026: manual DEV acceptance for search/card/inventory/give/transfer/auth/idempotency/read-back remains outstanding
+- 'TASK-027: /item-give, idempotency, audit and exact read-back exist; item-card entry point and manual DEV acceptance remain outstanding'
+- 'TASK-028: Party Sheet read-only research and separate owner decision remain outstanding; no Party Actor write is implemented'
+- 'TASK-029: reward operation ledger and /adventure-rewards history exist; draft reward management panel and safe recovery/retry remain unimplemented'
+- 'TASK-026: manual DEV acceptance for search/card/inventory/give/transfer/auth/idempotency/read-back remains outstanding'
 - TASK-019: Item removal remains unimplemented; ранее одобренный Relay key отозван владельцем; не использовать его
 - TASK-025: ручная DEV-приёмка и независимый RBAC/stale-interaction review ещё не выполнены
 - Игровая обратная связь после Production запуска ещё не собрана
