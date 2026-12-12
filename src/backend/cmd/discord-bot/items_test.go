@@ -139,10 +139,10 @@ func itemFieldsText(fields []*discordgo.MessageEmbedField) string {
 
 func TestItemWeaponFieldsShowHandsDamageRangeAndRunes(t *testing.T) {
 	system := map[string]json.RawMessage{
-		"usage": []byte(\`{"value":"held-in-two-hands"}\`),
-		"damage": []byte(\`{"dice":1,"die":"d8","damageType":"slashing"}\`),
-		"range": []byte(\`30\`),
-		"runes": []byte(\`{"potency":1,"striking":2,"property":["flaming"]}\`),
+		"usage": []byte(`{"value":"held-in-two-hands"}`),
+		"damage": []byte(`{"dice":1,"die":"d8","damageType":"slashing"}`),
+		"range": []byte(`30`),
+		"runes": []byte(`{"potency":1,"striking":2,"property":["flaming"]}`),
 	}
 	got := itemFieldsText(itemWeaponFields(system))
 	for _, want := range []string{"Удержание: 2 руки", "Урон: 1d8 рубящий", "Шаг дистанции: 30 фт.", "руна мощи +1", "руна большого разящего", "flaming"} {
@@ -152,9 +152,9 @@ func TestItemWeaponFieldsShowHandsDamageRangeAndRunes(t *testing.T) {
 
 func TestItemArmorFieldsReadPF2eNumericFieldsAndRunes(t *testing.T) {
 	system := map[string]json.RawMessage{
-		"category": []byte(\`"light"\`), "acBonus": []byte(\`2\`), "dexCap": []byte(\`3\`),
-		"strength": []byte(\`1\`), "checkPenalty": []byte(\`-1\`),
-		"runes": []byte(\`{"potency":1,"resilient":1,"property":["shadow"]}\`),
+		"category": []byte(`"light"`), "acBonus": []byte(`2`), "dexCap": []byte(`3`),
+		"strength": []byte(`1`), "checkPenalty": []byte(`-1`),
+		"runes": []byte(`{"potency":1,"resilient":1,"property":["shadow"]}`),
 	}
 	got := itemFieldsText(itemArmorFields(system))
 	for _, want := range []string{"Тип брони: лёгкая", "Бонус к КД: +2", "Максимальный бонус Ловкости: +3", "Требуемая Сила: 1", "Штраф к навыкам: -1", "руна стойкости", "shadow"} {
@@ -164,9 +164,9 @@ func TestItemArmorFieldsReadPF2eNumericFieldsAndRunes(t *testing.T) {
 
 func TestItemSpellFieldsTranslateTraditionActionsAndBasicSave(t *testing.T) {
 	system := map[string]json.RawMessage{
-		"time": []byte(\`{"value":"2"}\`),
-		"traits": []byte(\`{"value":["arcane","evocation","reflex"]}\`),
-		"defense": []byte(\`{"save":{"basic":true,"statistic":"reflex"}}\`),
+		"time": []byte(`{"value":"2"}`),
+		"traits": []byte(`{"value":["arcane","evocation","reflex"]}`),
+		"defense": []byte(`{"save":{"basic":true,"statistic":"reflex"}}`),
 	}
 	got := itemFieldsText(itemSpellFields(system))
 	for _, want := range []string{"Сотворение: ◆◆ 2 действия", "Традиция: арканная", "Защита: Рефлекс (базовый спасбросок)"} {
