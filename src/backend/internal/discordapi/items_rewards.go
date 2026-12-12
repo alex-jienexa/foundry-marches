@@ -371,14 +371,7 @@ VALUES ($1,'user','adventure.reward.requested','adventure_reward_operation',$2,
 		writeJSON(w, http.StatusAccepted, map[string]any{"operation_id": req.OperationID, "status": "needs_review", "message": "не удалось подтвердить результат в Foundry"})
 		return
 	}
-	beforeQty, beforeExists, beforeKnown := itemQuantity(targetBefore, itemID, req.ItemUUID)
-	afterQty, afterExists, afterKnown := itemQuantity(targetAfter, itemID, req.ItemUUID)
-	verified := afterExists && !beforeExists && req.Quantity == 1 && !afterKnown
-	if beforeKnown && afterKnown {
-		verified = afterQty >= beforeQty+req.Quantity
-	} else if req.Quantity > 1 {
-		verified = false
-	}
+	verified := itemQuantityIncreaseVerified(targetBefore, targetAfter, itemID, req.ItemUUID, req.Quantity)
 	if !verified {
 		h.finishRewardOperation(r.Context(), req.OperationID, "needs_review", map[string]any{"read_back": "target_mismatch"}, "read-back не подтвердил ожидаемое количество предмета")
 		writeJSON(w, http.StatusAccepted, map[string]any{"operation_id": req.OperationID, "status": "needs_review", "message": "Foundry не подтвердил ожидаемое количество; требуется проверка мастером"})
@@ -393,10 +386,7 @@ VALUES ($1,'user','adventure.reward.requested','adventure_reward_operation',$2,
 			writeJSON(w, http.StatusAccepted, map[string]any{"operation_id": req.OperationID, "status": "needs_review", "message": "не удалось проверить инвентарь источника"})
 			return
 		}
-		sourceBeforeQty, sourceBeforeExists, sourceBeforeKnown := itemQuantity(sourceBefore, itemID, req.ItemUUID)
-		sourceAfterQty, _, sourceAfterKnown := itemQuantity(sourceAfter, itemID, req.ItemUUID)
-		sourceVerified := sourceBeforeExists && sourceBeforeKnown && sourceAfterKnown &&
-			sourceBeforeQty >= req.Quantity && sourceAfterQty <= sourceBeforeQty-req.Quantity
+		sourceVerified := itemQuantityDecreaseVerified(sourceBefore, sourceAfter, itemID, req.ItemUUID, req.Quantity)
 		if !sourceVerified {
 			h.finishRewardOperation(r.Context(), req.OperationID, "needs_review", map[string]any{"read_back": "source_mismatch"}, "read-back не подтвердил списание у источника")
 			writeJSON(w, http.StatusAccepted, map[string]any{"operation_id": req.OperationID, "status": "needs_review", "message": "передача не подтверждена с обеих сторон"})
@@ -607,4 +597,32 @@ func itemQuantity(snapshot []byte, itemID, itemUUID string) (int, bool, bool) {
 		return quantity, true, true
 	}
 	return 0, false, true
+}
+
+func itemQuantityIncreaseVerified(before, after []byte, itemID, itemUUID string, quantity int) bool {
+	if quantity < 1 {
+		return false
+	}
+	beforeQty, beforeExists, beforeKnown := itemQuantity(before, itemID, itemUUID)
+	afterQty, afterExists, afterKnown := itemQuantity(after, itemID, itemUUID)
+	if !afterExists {
+		return false
+	}
+	if !afterKnown {
+		return !beforeExists && quantity == 1
+	}
+	if !beforeKnown {
+		return false
+	}
+	return afterQty == beforeQty+quantity
+}
+
+func itemQuantityDecreaseVerified(before, after []byte, itemID, itemUUID string, quantity int) bool {
+	if quantity < 1 {
+		return false
+	}
+	beforeQty, beforeExists, beforeKnown := itemQuantity(before, itemID, itemUUID)
+	afterQty, _, afterKnown := itemQuantity(after, itemID, itemUUID)
+	return beforeExists && beforeKnown && afterKnown &&
+		beforeQty >= quantity && afterQty == beforeQty-quantity
 }
