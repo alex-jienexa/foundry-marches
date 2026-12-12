@@ -2,10 +2,10 @@ schema_version: '1.0'
 project_status: active
 health: at_risk
 updated_at: '2026-12-12T18:10:00+03:00'
-current_focus: "Исправление проекции заклинаний PF2e 8.7.0 по реальным Foundry JSON; TASK-027–029 остаются в работе"
-active_task: TASK-027
+current_focus: "TASK-026 — оптимизация постраничного поиска предметов; CI и ручная DEV-проверка ожидаются"
+active_task: TASK-026
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-12: TASK-027–029 created and audited on feat/v0.3. Character item-give and reward history partially implemented under TASK-026; Party Sheet research blocked; draft reward panel/recovery outstanding. Previously approved Relay key has since been revoked by owner; do not use it.'
+last_checkpoint: '2026-12-12: TASK-026 item search now requests page*10+1 Relay results (capped at 500) and Discord numbering continues across pages. Project checks and manual DEV acceptance for this optimization are pending. TASK-027 was not started; revoked Relay credential must not be used.'
 last_verified_commit: fd4c14351213cd46fb85d93dc063f2b04d243920
 open_blockers:
 - 'TASK-027: /item-give, idempotency, audit and exact read-back exist; item-card entry point and manual DEV acceptance remain outstanding'
@@ -29,8 +29,8 @@ open_blockers:
 - Foundry → Discord uses a client-bound chat:subscribe key and explicit publicOnly=true; a dedicated non-GM Foundry user/scopedUserId is not required
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
-- TASK-026: после зелёного CI выполнить docs/testing/items-dev-acceptance.md на DEV; записать результаты Party Sheet research; оставить TASK-026 in_progress до ручной приёмки
-- TASK-027: добавить действие выдачи из Item card и выполнить DEV acceptance
+- TASK-026: дождаться зелёного CI; проверить оптимизацию поиска на DEV; оставить TASK-026 in_progress до полной ручной приёмки
+- TASK-027: не начинать до отдельного запроса владельца; существующие части не расширять
 - TASK-028: провести только read-only исследование Party Sheet; получить отдельное решение до любой записи
 - TASK-029: реализовать draft reward panel и безопасное восстановление операций
 - Relay: ранее одобренный ключ отозван владельцем; не использовать его. Для новых read/write credentials требуется отдельное действующее разрешение
@@ -56,6 +56,7 @@ next_actions:
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - TASK-019: Item removal remains unimplemented; any future Item write requires a new active credential and explicit owner authorization
 recent_changes:
+- "TASK-026: Relay search limit is now page-aware (11 for page 1, 21 for page 2); Discord results use continuous numbering; regression tests added; CI and DEV acceptance pending"
 - "Spell projection: исправлено чтение традиций из system.traits.traditions вместо traits.value; добавлены damage/range/area/target/duration и тесты по реальным PF2e 8.7.0 JSON; CI и DEV acceptance ожидаются"
 - "TASK-026: exact read-back quantity deltas enforced for target grants and source transfers; single unstacked Item transfers supported only at quantity 1; regression tests and full Project checks run 48986862804 passed on fd4c14351213cd46fb85d93dc063f2b04d243920"
 - "TASK-026: repaired missing Discord item-give confirmation handler and UUID v4 generator; gofmt, Go tests/vet, Compose and PostgreSQL 15/16/18 passed in run 48986345742 on e3f2d197d88558857415d37e1d9656a8491b4a10; DEV acceptance remains pending"
