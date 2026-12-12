@@ -205,14 +205,18 @@ func TestGiveItemRejectsInvalidRequestBeforeRelayCall(t *testing.T) {
 
 func TestGetItemRejectsUUIDMismatch(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/get" { t.Errorf("path = %q", r.URL.Path) }
+		if r.URL.Path != "/get" {
+			t.Errorf("path = %q", r.URL.Path)
+		}
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"_id":"different-id","name":"Sword","type":"weapon"}`))
 	}))
 	defer server.Close()
-	client, err := NewClient(Config{WorldID:"world",BaseURL:server.URL,ClientID:"client",APIKey:"secret"})
-	if err != nil { t.Fatal(err) }
-	if _, err := client.GetItem(context.Background(),"Item.expected-id"); !errors.Is(err,ErrInvalidItemSearch) {
-		t.Fatalf("GetItem error = %v, want ErrInvalidItemSearch",err)
+	client, err := NewClient(Config{WorldID: "world", BaseURL: server.URL, ClientID: "client", APIKey: "secret"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.GetItem(context.Background(), "Item.expected-id"); !errors.Is(err, ErrInvalidItemSearch) {
+		t.Fatalf("GetItem error = %v, want ErrInvalidItemSearch", err)
 	}
 }
