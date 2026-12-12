@@ -66,9 +66,15 @@ func itemSearchEmbed(query string, result itemSearchResult, filters ...string) *
 	footer := fmt.Sprintf("Страница %d · Показано %d из %d", result.Page, len(result.Items), result.Total)
 	if result.HasNext {
 		next := fmt.Sprintf(" · Следующая: /item-search query:%s page:%d", query, result.Page+1)
-		if len(filters) > 0 && filters[0] != "" { next += " type:" + filters[0] }
-		if len(filters) > 1 && filters[1] != "" { next += " source:" + filters[1] }
-		if len(filters) > 2 && filters[2] != "" { next += " sort:" + filters[2] }
+		if len(filters) > 0 && filters[0] != "" {
+			next += " type:" + filters[0]
+		}
+		if len(filters) > 1 && filters[1] != "" {
+			next += " source:" + filters[1]
+		}
+		if len(filters) > 2 && filters[2] != "" {
+			next += " sort:" + filters[2]
+		}
 		footer += next
 	}
 	embed.Footer = &discordgo.MessageEmbedFooter{Text: footer}
@@ -80,7 +86,7 @@ var foundryHTMLTagPattern = regexp.MustCompile(`<[^>]*>`)
 func itemSystemSummary(system map[string]json.RawMessage) (rarity, price, traits, description string) {
 	readValue := func(key string) string {
 		var field struct {
-			Value any `json:"value"`
+			Value    any    `json:"value"`
 			Currency string `json:"currency"`
 		}
 		if json.Unmarshal(system[key], &field) != nil || field.Value == nil {
@@ -102,23 +108,31 @@ func itemSystemSummary(system map[string]json.RawMessage) (rarity, price, traits
 			price = fmt.Sprint(numeric)
 		} else {
 			var value struct {
-				Value float64 `json:"value"`
-				Denomination string `json:"denomination"`
-				Currency string `json:"currency"`
+				Value        float64 `json:"value"`
+				Denomination string  `json:"denomination"`
+				Currency     string  `json:"currency"`
 			}
 			if json.Unmarshal(priceField.Value, &value) == nil {
 				unit := value.Denomination
-				if unit == "" { unit = value.Currency }
+				if unit == "" {
+					unit = value.Currency
+				}
 				price = fmt.Sprint(value.Value)
-				if unit != "" { price += " " + unit }
+				if unit != "" {
+					price += " " + unit
+				}
 			}
 		}
 	}
-	var traitField struct { Value []string `json:"value"` }
+	var traitField struct {
+		Value []string `json:"value"`
+	}
 	if json.Unmarshal(system["traits"], &traitField) == nil {
 		traits = strings.Join(traitField.Value, ", ")
 	}
-	var descriptionField struct { Value string `json:"value"` }
+	var descriptionField struct {
+		Value string `json:"value"`
+	}
 	if json.Unmarshal(system["description"], &descriptionField) == nil {
 		description = foundryHTMLTagPattern.ReplaceAllString(descriptionField.Value, " ")
 		description = strings.Join(strings.Fields(html.UnescapeString(description)), " ")

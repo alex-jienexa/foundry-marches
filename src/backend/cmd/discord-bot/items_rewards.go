@@ -160,13 +160,13 @@ func (b *bot) handleItemGiveButton(s *discordgo.Session, i *discordgo.Interactio
 		ItemUUID          string `json:"item_uuid"`
 		Quantity          int    `json:"quantity"`
 	}{
-		identity:           b.identity(i, u),
-		AdventureID:        pending.adventureID,
-		OperationID:        pending.operationID,
-		TargetCharacterID:  pending.targetCharacterID,
+		identity:          b.identity(i, u),
+		AdventureID:       pending.adventureID,
+		OperationID:       pending.operationID,
+		TargetCharacterID: pending.targetCharacterID,
 		SourceCharacterID: pending.sourceCharacterID,
-		ItemUUID:           pending.itemUUID,
-		Quantity:           pending.quantity,
+		ItemUUID:          pending.itemUUID,
+		Quantity:          pending.quantity,
 	}
 
 	var result struct {

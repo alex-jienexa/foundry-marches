@@ -43,9 +43,9 @@ func TestItemSearchEmbedShowsEmptyStateAndPage(t *testing.T) {
 
 func TestItemSystemSummaryExtractsPF2eFieldsAndStripsHTML(t *testing.T) {
 	system := map[string]json.RawMessage{
-		"rarity": []byte(`{"value":"rare"}`),
-		"price": []byte(`{"value":{"value":15,"denomination":"gp"}}`),
-		"traits": []byte(`{"value":["magical","evocation"]}`),
+		"rarity":      []byte(`{"value":"rare"}`),
+		"price":       []byte(`{"value":{"value":15,"denomination":"gp"}}`),
+		"traits":      []byte(`{"value":["magical","evocation"]}`),
 		"description": []byte(`{"value":"<p>A &amp; B <strong>blade</strong>.</p>"}`),
 	}
 	rarity, price, traits, description := itemSystemSummary(system)
@@ -68,23 +68,23 @@ func TestItemSearchPaginationPreservesFilters(t *testing.T) {
 
 func TestItemSearchComponentsExposeBoundedDetailSelection(t *testing.T) {
 	result := itemSearchResult{Items: []itemSearchEntry{
-		{UUID:"Compendium.pack.Item.one",Name:"One"},
-		{UUID:"Compendium.pack.Item.two",Name:"Two"},
-		{UUID:"Compendium.pack.Item.three",Name:"Three"},
-		{UUID:"Compendium.pack.Item.four",Name:"Four"},
-		{UUID:"Compendium.pack.Item.five",Name:"Five"},
-		{UUID:"Compendium.pack.Item.six",Name:"Six"},
+		{UUID: "Compendium.pack.Item.one", Name: "One"},
+		{UUID: "Compendium.pack.Item.two", Name: "Two"},
+		{UUID: "Compendium.pack.Item.three", Name: "Three"},
+		{UUID: "Compendium.pack.Item.four", Name: "Four"},
+		{UUID: "Compendium.pack.Item.five", Name: "Five"},
+		{UUID: "Compendium.pack.Item.six", Name: "Six"},
 	}}
 	components := itemSearchComponents(result)
 	if len(components) != 1 {
-		t.Fatalf("component rows = %d, want one",len(components))
+		t.Fatalf("component rows = %d, want one", len(components))
 	}
 	row, ok := components[0].(discordgo.ActionsRow)
 	if !ok || len(row.Components) != 5 {
-		t.Fatalf("selection row = %#v, want five buttons",components[0])
+		t.Fatalf("selection row = %#v, want five buttons", components[0])
 	}
 	button, ok := row.Components[0].(discordgo.Button)
 	if !ok || button.CustomID != "fm-item-info:Compendium.pack.Item.one" {
-		t.Fatalf("first detail button = %#v",row.Components[0])
+		t.Fatalf("first detail button = %#v", row.Components[0])
 	}
 }

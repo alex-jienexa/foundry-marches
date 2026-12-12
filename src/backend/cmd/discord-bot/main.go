@@ -741,7 +741,7 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		flow := &selectionFlow{
 			mode: "item-give", stage: "character", discordID: u.ID, guildID: i.GuildID,
 			characters: targets.Characters, adventureID: o["adventure_id"], itemUUID: o["item_uuid"],
-			sourceCharacterID: o["source_character_id"], quantity: quantity, expiresAt: time.Now().Add(10*time.Minute),
+			sourceCharacterID: o["source_character_id"], quantity: quantity, expiresAt: time.Now().Add(10 * time.Minute),
 		}
 		key, err := randomKey()
 		if err != nil {
@@ -759,14 +759,14 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			Rewards []struct {
 				OperationID string `json:"operation_id"`
 				InitiatedBy string `json:"initiated_by"`
-				CreatedAt string `json:"created_at"`
-				TargetID string `json:"target_character_id"`
-				SourceID string `json:"source_character_id"`
-				ItemUUID string `json:"item_uuid"`
-				ItemName string `json:"item_name"`
-				Quantity int    `json:"quantity"`
-				Status   string `json:"status"`
-				Error    string `json:"error"`
+				CreatedAt   string `json:"created_at"`
+				TargetID    string `json:"target_character_id"`
+				SourceID    string `json:"source_character_id"`
+				ItemUUID    string `json:"item_uuid"`
+				ItemName    string `json:"item_name"`
+				Quantity    int    `json:"quantity"`
+				Status      string `json:"status"`
+				Error       string `json:"error"`
 			} `json:"rewards"`
 		}
 		if err := b.post(AdventureRewardsPath, struct {
