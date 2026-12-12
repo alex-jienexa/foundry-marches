@@ -1,3 +1,11 @@
+## Latest checkpoint — TASK-026 Item/reward vertical implementation (2026-12-12)
+
+- Work is in `feat/v0.3`. Implementation covers read-only Item search/detail, live Actor inventory lookup, GM-only reward addition through fixed Relay `POST /give`, operation ledger, audit, idempotency, read-back and Discord confirmation/history UX.
+- Owner-approved DEV credential exception is recorded in ADR-0003: reuse existing `FOUNDRY_RELAY_API_KEY` with broad Relay `entity:write`; no new key/ENV. This is a documented least-privilege deviation and does not authorize Production.
+- Migration `0022_adventure_item_rewards.sql` creates the durable ledger. Manual DEV acceptance is documented in `docs/testing/items-dev-acceptance.md`; release notes are draft only.
+- Party Actor is not a selectable target. Party Sheet research and owner scope decision remain pending because no current DEV Foundry session is available in this work context.
+- TASK-019 remains in_progress because Item removal is not implemented. TASK-026 remains in_progress until CI and manual DEV acceptance, including Party Sheet research, are complete. No Production deployment or database migration was performed.
+
 ## Latest checkpoint — TASK-026: read-only поиск предметов Foundry (2026-12-12)
 
 - Работа ведётся в `feat/v0.3`, PR Draft #7. Добавлена команда `/item-search query:<название> page:<страница>`; backend проверяет зарегистрированного пользователя, Relay search выполняется read-only, результаты сохраняют UUID и источник, выдача разбита на страницы.

@@ -127,7 +127,7 @@ func TestIsFoundryItemUUID(t *testing.T) {
 			t.Errorf("expected %q to be accepted", uuid)
 		}
 	}
-	invalid := []string{"", "Actor.actor-id", "Compendium.pf2e.pack", "Item.", "https://example.test/Item.id", "Scene.scene.Token.token.Actor.actor.Item.item"}
+	invalid := []string{"", "Actor.actor-id", "Compendium.pf2e.pack", "Item.", "https://example.test/Item.id", "Scene.scene.Token.token.Actor.actor.Item.item", "Actor.a.Item.b.extra", "Compendium.pack.Item."}
 	for _, uuid := range invalid {
 		if isFoundryItemUUID(uuid) {
 			t.Errorf("expected %q to be rejected", uuid)
@@ -200,5 +200,19 @@ func TestGiveItemRejectsInvalidRequestBeforeRelayCall(t *testing.T) {
 	}
 	if calls != 0 {
 		t.Fatalf("invalid requests reached Relay %d times", calls)
+	}
+}
+
+func TestGetItemRejectsUUIDMismatch(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/get" { t.Errorf("path = %q", r.URL.Path) }
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"_id":"different-id","name":"Sword","type":"weapon"}`))
+	}))
+	defer server.Close()
+	client, err := NewClient(Config{WorldID:"world",BaseURL:server.URL,ClientID:"client",APIKey:"secret"})
+	if err != nil { t.Fatal(err) }
+	if _, err := client.GetItem(context.Background(),"Item.expected-id"); !errors.Is(err,ErrInvalidItemSearch) {
+		t.Fatalf("GetItem error = %v, want ErrInvalidItemSearch",err)
 	}
 }

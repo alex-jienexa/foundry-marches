@@ -1,11 +1,11 @@
 ---
 id: TASK-019
 title: Implement GM-authorized Foundry Item add/remove
-status: backlog
+status: in_progress
 priority: high
 assignee: unassigned
 created_at: '2026-11-25'
-updated_at: '2026-11-25'
+updated_at: '2026-12-12'
 estimate: null
 parent: null
 depends_on:
@@ -43,7 +43,7 @@ labels:
 - GM permission checked server-side on every request.
 - Explicit target Actor and Item identity; use stable UUID/ID/slug/compendiumSource, never localized name alone.
 - Validate world, Actor type, Item compatibility, quantity and source before mutation.
-- Use a dedicated, narrowly scoped write credential; read-only credentials remain the default.
+- DEV v0.2.6 credential exception: the owner approved the existing `FOUNDRY_RELAY_API_KEY` with Relay `entity:write`; this scope is broader than Item writes and Relay 3.4.1 offers no narrower scope. Do not add a new key/ENV. Keep the key server-side and expose only the fixed `GiveItem` method. Production remains disabled pending security review and explicit approval.
 - No generic Relay URL/endpoint passthrough.
 - Durable operation ID, idempotency and audit event; do not blindly retry uncertain outcomes.
 - Read Actor back from Foundry and verify the intended Item state before reporting success.
@@ -69,3 +69,4 @@ Unit, authorization, idempotency and PostgreSQL tests; mocked Relay contract tes
 ## Progress log
 
 - 2026-11-25 — Created to encode the sole permitted Foundry write exception.
+- 2026-12-12 — TASK-026 implements DEV-only GM Item addition through fixed Relay `POST /give`, durable adventure reward operation ledger, idempotency, audit, Actor read-back and mirror refresh. Item removal is not implemented; TASK-019 remains in_progress. Owner-approved reuse of the existing Relay key is recorded as a broad-scope DEV exception in ADR-0003.

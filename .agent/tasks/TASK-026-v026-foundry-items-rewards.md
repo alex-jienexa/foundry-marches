@@ -43,7 +43,8 @@ labels:
 
 Обязателен ADR-0003:
 
-- Поиск и чтение предметов — только через read-only Relay.
+- Поиск и чтение предметов — только через Relay read endpoints.
+- Для DEV v0.2.6 владелец одобрил существующий `FOUNDRY_RELAY_API_KEY` со scope `entity:write`; scope Relay широк и не ограничен Item. Это документированное исключение к пункту 8 ADR-0003, без новых ключей/ENV. Backend exposes only fixed `POST /give`, GM-only; Production write scope/deployment не разрешён.
 - Единственная разрешённая запись в Foundry — узкая GM-авторизованная операция добавления/удаления Item на существующем Actor по TASK-019.
 - Не записывать через приложение XP, уровень, валюту, характеристики, ownership/permissions, произвольные Actor fields или создавать Actor.
 - Не создавать универсальный Relay write proxy. Для каждой мутации нужны отдельная авторизация GM, стабильная идентичность Item, operation ID/idempotency, durable audit и read-back из Foundry.
@@ -153,6 +154,9 @@ Backend остаётся границей авторизации; Discord compon
 
 ## Progress log
 
-- 2026-12-12 — Начат первый функциональный срез: read-only поиск world Items и Compendium Items через Relay `GET /search`, команда Discord `/item-search`, UUID/source identity и пагинация. Actor embedded Items, подробная карточка, выдача, Party Sheet и reward history остаются открытыми.
+- 2026-12-12 — Первый срез: read-only поиск world Items и Compendium Items через Relay `GET /search`, команда Discord `/item-search`, UUID/source identity и пагинация.
+- 2026-12-12 — Добавлены read-only Item detail через `GET /get`, Discord `/item-info` с выбором из результатов поиска, traits/rarity/level/price/description, Actor inventory lookup из актуального snapshot и GM-only `/item-inventory` dropdown.
+- 2026-12-12 — Добавлена DEV-only выдача Compendium/World Item и Actor→Actor через фиксированный Relay `POST /give`, GM/Adventure GM checks, подтверждение Discord, operation UUID, durable ledger, append-only audit, защита от повторной операции, read-back target/source и точечный refresh mirror. Добавлена история `/adventure-rewards`.
+- 2026-12-12 — Добавлена миграция 0022 для `adventure_reward_operations`, DB regression test и CI integration. Party Actor намеренно исключён из списка целей: исследование актуального Party Sheet на DEV и подтверждение write scope ещё не выполнены. Ручная DEV acceptance и Production approval остаются обязательными.
 - 2026-12-12 — Аудит Relay 3.4.1: `GET /search` требует scope `search`; `POST /give` и `POST /remove` требуют общий `entity:write`, который также разрешает create/update/delete/increase/decrease/kill. Узкого scope только для Item mutation в этой версии нет. Не подключать write key до отдельного решения по защите и approval.
 - 2026-12-12 — Project checks run `48969954637` прошёл полностью: backend gofmt/tests/vet, Compose build, Documentation, Operations и PostgreSQL 15/16/18. Ручная DEV acceptance ещё не выполнена; TASK-026 остаётся in_progress.

@@ -61,12 +61,22 @@ type itemSnapshotEntry struct {
 	Flags map[string]json.RawMessage `json:"flags"`
 }
 
+func (h *Handler) authorizeItemGM(w http.ResponseWriter, ctx context.Context, req identityRequest) (string, bool) {
+	userID, canManage, ok := h.authorizeCharacterRead(w, ctx, req)
+	if !ok { return "", false }
+	if !canManage {
+		writeError(w, http.StatusForbidden, "недостаточно прав: требуется foundry.manage")
+		return "", false
+	}
+	return userID, true
+}
+
 func (h *Handler) itemTargets(w http.ResponseWriter, r *http.Request) {
 	var req identityRequest
 	if !decodeRequest(w, r, &req) {
 		return
 	}
-	if _, ok := h.authorize(w, r.Context(), req, "foundry.manage"); !ok {
+	if _, ok := h.authorizeItemGM(w, r.Context(), req); !ok {
 		return
 	}
 	rows, err := h.db.QueryContext(r.Context(), `
@@ -110,7 +120,7 @@ func (h *Handler) itemInventory(w http.ResponseWriter, r *http.Request) {
 	if !decodeRequest(w, r, &req) {
 		return
 	}
-	if _, ok := h.authorize(w, r.Context(), req.identityRequest, "foundry.manage"); !ok {
+	if _, ok := h.authorizeItemGM(w, r.Context(), req.identityRequest); !ok {
 		return
 	}
 	if strings.TrimSpace(req.CharacterID) == "" {
@@ -132,7 +142,7 @@ func (h *Handler) itemInventory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var document itemSnapshotDocument
-	if err := json.Unmarshal(snapshot, &document); err != nil || document.ID == "" || document.Type != actor.Type {
+	if err := json.Unmarshal(snapshot, &document); err != nil || document.ID == "" || document.Type != actor.Type || actor.UUID != "Actor."+document.ID {
 		writeError(w, http.StatusBadGateway, "Foundry вернул некорректный Actor snapshot")
 		return
 	}
@@ -163,7 +173,7 @@ func (h *Handler) giveAdventureItem(w http.ResponseWriter, r *http.Request) {
 	if !decodeRequest(w, r, &req) {
 		return
 	}
-	userID, ok := h.authorize(w, r.Context(), req.identityRequest, "foundry.manage")
+	userID, ok := h.authorizeItemGM(w, r.Context(), req.identityRequest)
 	if !ok {
 		return
 	}
@@ -185,7 +195,7 @@ func (h *Handler) giveAdventureItem(w http.ResponseWriter, r *http.Request) {
 
 	var adventureGM string
 	err := h.db.QueryRowContext(r.Context(), `
-SELECT a.gm_user_id::text
+SELECT COALESCE(a.gm_user_id::text,'')
 FROM adventures a
 JOIN application_state st ON st.singleton_id = 1 AND st.active_campaign_id = a.campaign_id
 WHERE a.id = $1 AND a.world_id = $2
@@ -207,6 +217,12 @@ WHERE a.id = $1 AND a.world_id = $2
 	if err != nil {
 		writeItemActorError(w, err)
 		return
+	}
+	if target.Type == "character" {
+		var confirmed bool
+		err := h.db.QueryRowContext(r.Context(), "SELECT EXISTS (SELECT 1 FROM adventure_signups WHERE adventure_id=$1 AND character_id=$2 AND state='confirmed')", req.AdventureID, req.TargetCharacterID).Scan(&confirmed)
+		if err != nil { writeError(w, http.StatusInternalServerError, "не удалось проверить участие персонажа в приключении"); return }
+		if !confirmed { writeError(w, http.StatusForbidden, "получатель не является подтверждённым участником этого приключения"); return }
 	}
 	if req.SourceCharacterID == "" && strings.HasPrefix(req.ItemUUID, "Actor.") {
 		writeError(w, http.StatusBadRequest, "для предмета из инвентаря необходимо выбрать персонажа-источник")
@@ -253,7 +269,7 @@ WHERE a.id = $1 AND a.world_id = $2
 			return
 		}
 		beforeQty, exists, quantityKnown := itemQuantity(sourceBefore, itemID, req.ItemUUID)
-		if !exists || (quantityKnown && beforeQty < req.Quantity) || (!quantityKnown && req.Quantity > 1) {
+		if !exists || !quantityKnown || beforeQty < req.Quantity {
 			writeError(w, http.StatusConflict, "в инвентаре источника недостаточно предметов или количество нельзя проверить")
 			return
 		}
@@ -278,10 +294,10 @@ ON CONFLICT (operation_id) DO NOTHING
 RETURNING adventure_id::text, target_character_id::text, item_uuid, status, quantity
 `, req.OperationID, req.AdventureID, req.TargetCharacterID, req.SourceCharacterID,
 		target.UUID, source.UUID, req.ItemUUID, item.Foundry.Name, req.Quantity, userID).
-		Scan(&existing.AdventureID, &existing.TargetID, &existing.ItemUUID, &existing.Status, &existing.Quantity)
+		Scan(&existing.AdventureID, &existing.TargetID, &existing.SourceID, &existing.ItemUUID, &existing.Status, &existing.InitiatedBy, &existing.Quantity)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = tx.QueryRowContext(r.Context(), `
-SELECT adventure_id::text, target_character_id::text, item_uuid, status, quantity
+SELECT adventure_id::text, target_character_id::text, COALESCE(source_character_id::text,''), item_uuid, status, initiated_by::text, quantity
 FROM adventure_reward_operations WHERE operation_id = $1 FOR UPDATE
 `, req.OperationID).Scan(&existing.AdventureID, &existing.TargetID, &existing.ItemUUID, &existing.Status, &existing.Quantity)
 		if err != nil {
@@ -356,7 +372,7 @@ VALUES ($1,'user','adventure.reward.requested','adventure_reward_operation',$2,
 			return
 		}
 		sourceBeforeQty, sourceBeforeExists, sourceBeforeKnown := itemQuantity(sourceBefore, itemID, req.ItemUUID)
-		sourceAfterQty, sourceAfterExists, sourceAfterKnown := itemQuantity(sourceAfter, itemID, req.ItemUUID)
+		sourceAfterQty, _, sourceAfterKnown := itemQuantity(sourceAfter, itemID, req.ItemUUID)
 		sourceVerified := sourceBeforeExists && sourceBeforeKnown && sourceAfterKnown &&
 			sourceBeforeQty >= req.Quantity && sourceAfterQty <= sourceBeforeQty-req.Quantity
 		if !sourceVerified {
@@ -383,25 +399,27 @@ VALUES ($1,'user','adventure.reward.requested','adventure_reward_operation',$2,
 	if len(syncErrors) > 0 {
 		result["mirror_sync_errors"] = syncErrors
 	}
-	h.finishRewardOperation(r.Context(), req.OperationID, "delivered", result, "")
+	if err := h.finishRewardOperation(r.Context(), req.OperationID, "delivered", result, ""); err != nil {
+		writeJSON(w, http.StatusAccepted, map[string]any{"operation_id": req.OperationID, "status": "needs_review", "message": "Foundry read-back подтверждён, но журнал операции не удалось зафиксировать; требуется проверка мастером"})
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"operation_id": req.OperationID, "status": "delivered", "verified": true, "mirror_sync_errors": syncErrors})
 }
 
-func (h *Handler) finishRewardOperation(ctx context.Context, operationID, status string, result map[string]any, message string) {
-	encoded, _ := json.Marshal(result)
-	_, err := h.db.ExecContext(ctx, `
-UPDATE adventure_reward_operations
-SET status=$2, result=$3::jsonb, error_message=NULLIF($4,''), updated_at=now()
-WHERE operation_id=$1
-`, operationID, status, string(encoded), message)
-	if err != nil {
-		// The operation remains processing and is deliberately not replayed.
-		return
-	}
-	_, _ = h.db.ExecContext(ctx, `
-INSERT INTO audit_log (actor_kind, action, entity_type, entity_id, new_value, result)
-VALUES ('system','adventure.reward.result','adventure_reward_operation',$1,$2::jsonb,$3)
-`, operationID, string(encoded), status)
+func (h *Handler) finishRewardOperation(ctx context.Context, operationID, status string, result map[string]any, message string) error {
+	encoded, err := json.Marshal(result)
+	if err != nil { return fmt.Errorf("encode reward operation result: %w", err) }
+	tx, err := h.db.BeginTx(ctx, nil)
+	if err != nil { return fmt.Errorf("begin reward operation finalization: %w", err) }
+	defer func() { _ = tx.Rollback() }()
+	update, err := tx.ExecContext(ctx, "UPDATE adventure_reward_operations SET status=$2, result=$3::jsonb, error_message=NULLIF($4,''), updated_at=now() WHERE operation_id=$1", operationID, status, string(encoded), message)
+	if err != nil { return fmt.Errorf("update reward operation status: %w", err) }
+	affected, err := update.RowsAffected()
+	if err != nil || affected != 1 { return fmt.Errorf("reward operation finalization affected %d rows: %v", affected, err) }
+	_, err = tx.ExecContext(ctx, "INSERT INTO audit_log (actor_user_id, actor_kind, action, entity_type, entity_id, new_value, result) SELECT initiated_by, 'user', 'adventure.reward.result', 'adventure_reward_operation', operation_id::text, $2::jsonb, $3 FROM adventure_reward_operations WHERE operation_id=$1", operationID, string(encoded), status)
+	if err != nil { return fmt.Errorf("write reward operation result audit: %w", err) }
+	if err := tx.Commit(); err != nil { return fmt.Errorf("commit reward operation finalization: %w", err) }
+	return nil
 }
 
 func (h *Handler) adventureRewards(w http.ResponseWriter, r *http.Request) {
@@ -412,13 +430,17 @@ func (h *Handler) adventureRewards(w http.ResponseWriter, r *http.Request) {
 	if !decodeRequest(w, r, &req) {
 		return
 	}
-	userID, ok := h.authorize(w, r.Context(), req.identityRequest, "foundry.manage")
+	if !operationUUIDPattern.MatchString(req.AdventureID) {
+		writeError(w, http.StatusBadRequest, "неверный UUID приключения")
+		return
+	}
+	userID, ok := h.authorizeItemGM(w, r.Context(), req.identityRequest)
 	if !ok {
 		return
 	}
 	var gmID string
 	err := h.db.QueryRowContext(r.Context(), `
-SELECT a.gm_user_id::text
+SELECT COALESCE(a.gm_user_id::text,'')
 FROM adventures a JOIN application_state st ON st.singleton_id=1 AND st.active_campaign_id=a.campaign_id
 WHERE a.id=$1 AND a.world_id=$2
 `, req.AdventureID, h.worldID).Scan(&gmID)

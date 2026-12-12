@@ -22,6 +22,9 @@ BEGIN
     ON CONFLICT (id) DO NOTHING;
   INSERT INTO users(id,display_name) VALUES (target,'Reward ledger target')
     ON CONFLICT (id) DO NOTHING;
+  PERFORM set_config('app.user_id',gm::text,true);
+  PERFORM set_config('app.reason','Тест журнала наград',true);
+
   INSERT INTO characters(id,owner_user_id,name,status,level)
     VALUES ('27000000-0000-4000-8000-000000000012',target,'Reward ledger character','draft',1)
     ON CONFLICT (id) DO NOTHING;
@@ -29,8 +32,6 @@ BEGIN
   SELECT world_id INTO world FROM campaign_worlds WHERE campaign_id=campaign AND is_default;
   IF campaign IS NULL OR world IS NULL THEN RAISE EXCEPTION 'active campaign fixture missing'; END IF;
 
-  PERFORM set_config('app.user_id',gm::text,true);
-  PERFORM set_config('app.reason','Тест журнала наград',true);
   INSERT INTO adventures(title,creator_user_id,gm_user_id,campaign_id,world_id,min_level,max_level,seats)
     VALUES('Reward ledger fixture',gm,gm,campaign,world,1,5,1) RETURNING id INTO adventure;
 

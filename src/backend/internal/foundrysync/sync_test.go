@@ -153,3 +153,23 @@ func (discoveryFailureGateway) ListActors(context.Context, string) ([]relay.Acto
 func (discoveryFailureGateway) GetActorSnapshot(context.Context, string, string) ([]byte, error) {
 	return nil, nil
 }
+
+func TestSyncActorSnapshotPersistsOnlyValidatedReadBack(t *testing.T) {
+	gateway := &fakeActorGateway{}
+	sink := &fakeActorSink{disposition: map[string]characters.FoundryDiscoveryDisposition{
+		"Actor.hero": characters.DiscoveryCharacterSynced,
+	}}
+	service, err := NewSyncService("world", gateway, sink)
+	if err != nil { t.Fatal(err) }
+	disposition, err := service.SyncActorSnapshot(context.Background(), "Actor.hero", json.RawMessage(`{"_id":"hero","type":"character"}`))
+	if err != nil { t.Fatal(err) }
+	if disposition != characters.DiscoveryCharacterSynced || len(sink.seen) != 1 || sink.seen[0] != "Actor.hero" {
+		t.Fatalf("disposition=%q sink=%v", disposition, sink.seen)
+	}
+	if _, err := service.SyncActorSnapshot(context.Background(), "Actor.hero", json.RawMessage(`{"_id":"","type":"character"}`)); err == nil {
+		t.Fatal("accepted invalid read-back snapshot")
+	}
+	if len(sink.seen) != 1 {
+		t.Fatalf("invalid snapshot reached sink: %v", sink.seen)
+	}
+}

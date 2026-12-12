@@ -346,3 +346,18 @@ Dice-roll rendering/execution, Item/spell cards, attachments and message edit/de
 | Завершено / отменено | Конечное состояние |
 
 Перенос расписания доступен до начала/завершения/отмены приключения. Полная отмена разрешена из незавершённых состояний и требует причины. Отмена готовности доступна только из `registration_closed`: очищает дату/длительность и возвращает регистрацию в открытое состояние, сохраняя подтверждённые заявки.
+
+
+## Foundry Item lookup and adventure rewards (DEV v0.2.6)
+
+| Command | Purpose | Authorization |
+|---|---|---|
+| `/item-search` | Search Compendium and World Items; optional type/source filters, sorting and pagination | Registered user; read-only. Non-GMs see Compendium entries only |
+| `/item-info uuid:` | Show Item detail, traits, rarity, level, price and available description; search results include detail buttons | Registered user for Compendium; `foundry.manage` for World/Actor Items |
+| `/item-inventory` | Select a linked character and read its current embedded Items directly from Foundry | `foundry.manage` |
+| `/item-give adventure_id: item_uuid: quantity:` | Select a recipient, confirm once, then add a Compendium/World Item; optional `source_character_id` enables Actor-to-Actor transfer | Adventure GM and `foundry.manage` |
+| `/adventure-rewards adventure_id:` | Show durable reward operation history | Adventure GM and `foundry.manage` |
+
+The backend is authoritative for authorization. The bot's dropdown and confirmation are UX only. A reward is marked delivered only after Foundry Actor read-back verifies the target Item quantity; Actor-to-Actor transfers also verify source decrement. Ambiguous Relay outcomes become `needs_review`; the same operation ID is never replayed as a new write. Party Actor is intentionally not a selectable target pending DEV Party Sheet research and owner approval.
+
+The DEV implementation reuses the owner-approved existing `FOUNDRY_RELAY_API_KEY` with broad Relay `entity:write` scope. The key remains server-side and the backend exposes only fixed `POST /give`; this does not authorize Production rollout.

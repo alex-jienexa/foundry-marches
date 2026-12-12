@@ -908,3 +908,13 @@ func TestAdventureCommandsAreRegistered(t *testing.T) {
 		}
 	}
 }
+
+func TestRandomUUIDProducesVersionFourUUID(t *testing.T) {
+	value, err := randomUUID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(value) != 36 || value[8] != '-' || value[13] != '-' || value[18] != '-' || value[23] != '-' || value[14] != '4' {
+		t.Fatalf("randomUUID() = %q, not a UUIDv4", value)
+	}
+}
