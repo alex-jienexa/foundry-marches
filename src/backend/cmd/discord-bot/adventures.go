@@ -640,10 +640,15 @@ func valueOrEmpty(value *string) string {
 }
 
 func validateAdventureAnnouncementChannel(channel *discordgo.Channel, guildID string) error {
-	if channel == nil || channel.ID == "" || channel.GuildID != guildID { return fmt.Errorf("выбранный канал должен находиться на этом же сервере") }
-	if channel.Type != discordgo.ChannelTypeGuildText && channel.Type != discordgo.ChannelTypeGuildNews { return fmt.Errorf("выбери текстовый канал или канал объявлений") }
+	if channel == nil || channel.ID == "" || channel.GuildID != guildID {
+		return fmt.Errorf("выбранный канал должен находиться на этом же сервере")
+	}
+	if channel.Type != discordgo.ChannelTypeGuildText && channel.Type != discordgo.ChannelTypeGuildNews {
+		return fmt.Errorf("выбери текстовый канал или канал объявлений")
+	}
 	return nil
 }
+
 func hasAdventureAnnouncementPermissions(permissions int64) bool {
 	required := int64(discordgo.PermissionViewChannel | discordgo.PermissionSendMessages | discordgo.PermissionEmbedLinks)
 	return permissions&required == required
@@ -655,29 +660,57 @@ func (b *bot) publishAdventureAnnouncement(s *discordgo.Session, i *discordgo.In
 		return
 	}
 	targetChannelID := strings.TrimSpace(requestedChannelID)
-	if targetChannelID == "" { targetChannelID = i.ChannelID }
+	if targetChannelID == "" {
+		targetChannelID = i.ChannelID
+	}
 	channel, err := s.Channel(targetChannelID)
-	if err != nil { b.edit(s, i, "Не удалось открыть выбранный канал. Проверь, что бот имеет к нему доступ.", nil); return }
-	if err := validateAdventureAnnouncementChannel(channel, id.GuildID); err != nil { b.edit(s, i, err.Error(), nil); return }
-	if s.State == nil || s.State.User == nil { b.edit(s, i, "Не удалось проверить права бота в выбранном канале.", nil); return }
+	if err != nil {
+		b.edit(s, i, "Не удалось открыть выбранный канал. Проверь, что бот имеет к нему доступ.", nil)
+		return
+	}
+	if err := validateAdventureAnnouncementChannel(channel, id.GuildID); err != nil {
+		b.edit(s, i, err.Error(), nil)
+		return
+	}
+	if s.State == nil || s.State.User == nil {
+		b.edit(s, i, "Не удалось проверить права бота в выбранном канале.", nil)
+		return
+	}
 	permissions, err := s.UserChannelPermissions(s.State.User.ID, targetChannelID)
-	if err != nil { b.edit(s, i, "Не удалось проверить права бота в выбранном канале: "+err.Error(), nil); return }
+	if err != nil {
+		b.edit(s, i, "Не удалось проверить права бота в выбранном канале: "+err.Error(), nil)
+		return
+	}
 	if !hasAdventureAnnouncementPermissions(permissions) {
 		b.edit(s, i, "В выбранном канале боту нужны права «Просмотр канала», «Отправка сообщений» и «Встраивание ссылок».", nil)
 		return
 	}
+
 	embeds := []*discordgo.MessageEmbed{adventureAnnouncementEmbed(detail)}
 	components := adventureAnnouncementComponents(detail.ID)
 	if detail.AnnouncementGuildID == id.GuildID && detail.AnnouncementChannelID == targetChannelID && detail.AnnouncementMessageID != "" {
-		_, err := s.ChannelMessageEditComplex(&discordgo.MessageEdit{ID: detail.AnnouncementMessageID, Channel: targetChannelID, Embeds: &embeds, Components: &components})
-		if err == nil { b.edit(s, i, "📣 **Анонс обновлён** в <#"+targetChannelID+">. Новая публикация не создавалась.", nil); return }
+		_, err := s.ChannelMessageEditComplex(&discordgo.MessageEdit{
+			ID: detail.AnnouncementMessageID, Channel: targetChannelID,
+			Embeds: &embeds, Components: &components,
+		})
+		if err == nil {
+			b.edit(s, i, "📣 **Анонс обновлён** в <#"+targetChannelID+">. Новая публикация не создавалась.", nil)
+			return
+		}
 		log.Printf("existing adventure announcement update failed adventure=%s: %v; creating replacement", detail.ID, err)
 	}
-	message, err := s.ChannelMessageSendComplex(targetChannelID, &discordgo.MessageSend{Embeds: embeds, Components: components})
-	if err != nil { b.edit(s, i, "Не удалось отправить анонс в выбранный канал. Проверь права бота.", nil); return }
+
+	message, err := s.ChannelMessageSendComplex(targetChannelID, &discordgo.MessageSend{
+		Embeds: embeds, Components: components,
+	})
+	if err != nil {
+		b.edit(s, i, "Не удалось отправить анонс в выбранный канал. Проверь права бота.", nil)
+		return
+	}
 	payload := map[string]any{
-		"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs,
-		"action": "register", "adventure_id": detail.ID, "announcement_channel_id": targetChannelID,
+		"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID,
+		"discord_role_ids": id.DiscordRoleIDs, "action": "register",
+		"adventure_id": detail.ID, "announcement_channel_id": targetChannelID,
 		"announcement_message_id": message.ID,
 	}
 	if err := b.post(AdventureAnnouncementPath, payload, nil); err != nil {
@@ -688,12 +721,16 @@ func (b *bot) publishAdventureAnnouncement(s *discordgo.Session, i *discordgo.In
 	if detail.AnnouncementChannelID != "" && detail.AnnouncementMessageID != "" &&
 		(detail.AnnouncementChannelID != targetChannelID || detail.AnnouncementMessageID != message.ID) {
 		empty := []discordgo.MessageComponent{}
-		_, cleanupErr := s.ChannelMessageEditComplex(&discordgo.MessageEdit{ID: detail.AnnouncementMessageID, Channel: detail.AnnouncementChannelID, Components: &empty})
-		if cleanupErr != nil { log.Printf("old adventure announcement controls cleanup failed adventure=%s: %v", detail.ID, cleanupErr) }
+		_, cleanupErr := s.ChannelMessageEditComplex(&discordgo.MessageEdit{
+			ID: detail.AnnouncementMessageID, Channel: detail.AnnouncementChannelID,
+			Components: &empty,
+		})
+		if cleanupErr != nil {
+			log.Printf("old adventure announcement controls cleanup failed adventure=%s: %v", detail.ID, cleanupErr)
+		}
 	}
 	b.edit(s, i, "📣 **Анонс опубликован и зарегистрирован** в <#"+targetChannelID+">. Изменения состава и расписания будут обновлять эту карточку.", nil)
 }
-
 func (b *bot) fetchAdventureDetails(id identity, adventureID string) (adventureDetails, error) {
 	var detail adventureDetails
 	payload := map[string]any{
@@ -1247,14 +1284,18 @@ func adventureModalTextInputs(components []discordgo.MessageComponent) map[strin
 		var children []discordgo.MessageComponent
 		switch row := component.(type) {
 		case *discordgo.ActionsRow:
-			if row != nil { children = row.Components }
+			if row != nil {
+				children = row.Components
+			}
 		case discordgo.ActionsRow:
 			children = row.Components
 		}
 		for _, child := range children {
 			switch input := child.(type) {
 			case *discordgo.TextInput:
-				if input != nil { values[input.CustomID] = input.Value }
+				if input != nil {
+					values[input.CustomID] = input.Value
+				}
 			case discordgo.TextInput:
 				values[input.CustomID] = input.Value
 			}
@@ -1262,7 +1303,6 @@ func adventureModalTextInputs(components []discordgo.MessageComponent) map[strin
 	}
 	return values
 }
-
 func (b *bot) handleAdventureModalSubmit(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
 	data := i.ModalSubmitData()
 	parts := strings.Split(data.CustomID, ":")

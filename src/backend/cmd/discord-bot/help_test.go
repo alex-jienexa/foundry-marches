@@ -49,9 +49,16 @@ func TestHelpEmbedShowsRosterAndCharacterCommandsForLinkedUser(t *testing.T) {
 func TestHelpEmbedFormatsAdventureCommandsAsInlineCode(t *testing.T) {
 	embed := helpEmbed(helpStatus{Registered: true, Linked: true})
 	for _, field := range embed.Fields {
-		if field.Name != "Приключения" { continue }
-		for _, command := range []string{"/adventures", "/adventure-apply", "/adventure-mine", "/adventure-withdraw", "/adventure-offer"} {
-			if !strings.Contains(field.Value, "`"+command+"`") { t.Errorf("adventure help command %q is not formatted: %q", command, field.Value) }
+		if field.Name != "Приключения" {
+			continue
+		}
+		for _, command := range []string{
+			"/adventures", "/adventure-apply", "/adventure-mine",
+			"/adventure-withdraw", "/adventure-offer",
+		} {
+			if !strings.Contains(field.Value, "`"+command+"`") {
+				t.Errorf("adventure help command %q is not formatted: %q", command, field.Value)
+			}
 		}
 		return
 	}
