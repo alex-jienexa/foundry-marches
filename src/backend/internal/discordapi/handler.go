@@ -17,6 +17,7 @@ import (
 	"github.com/alex-jienexa/foundry-marches/internal/characters"
 	"github.com/alex-jienexa/foundry-marches/internal/foundrysync"
 	"github.com/alex-jienexa/foundry-marches/internal/foundrysync/pf2e"
+	"github.com/alex-jienexa/foundry-marches/internal/foundrysync/relay"
 )
 
 const (
@@ -63,6 +64,9 @@ type Handler struct {
 	syncer        interface {
 		SyncAll(context.Context) (foundrysync.SyncReport, error)
 	}
+	itemSearch interface {
+		SearchItems(context.Context, string) ([]relay.ItemReference, error)
+	}
 }
 
 func NewHandler(db *sql.DB, foundry *characters.FoundryRepository, apiToken, guildID, worldID string, adminUserIDs []string) (*Handler, error) {
@@ -86,6 +90,12 @@ func (h *Handler) SetSyncService(syncer interface {
 	SyncAll(context.Context) (foundrysync.SyncReport, error)
 }) {
 	h.syncer = syncer
+}
+
+func (h *Handler) SetItemSearchService(service interface {
+	SearchItems(context.Context, string) ([]relay.ItemReference, error)
+}) {
+	h.itemSearch = service
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -135,6 +145,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.characterLifecycle(w, r)
 	case HelpStatusPath:
 		h.helpStatus(w, r)
+	case ItemSearchPath:
+		h.searchItems(w, r)
 	case CharacterDetailPath:
 		h.foundryCharacterDetails(w, r)
 	case FoundrySyncPath:

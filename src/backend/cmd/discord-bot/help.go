@@ -25,6 +25,7 @@ func helpEmbed(status helpStatus) *discordgo.MessageEmbed {
 		embed.Fields = []*discordgo.MessageEmbedField{
 			{Name: "Как привязать персонажа", Value: "Выполни `/character-connect`, выбери своего Actor из Foundry — приложение автоматически создаст персонажа и свяжет его с твоим аккаунтом.", Inline: false},
 			{Name: "Активные слоты", Value: "Одновременно можно иметь до двух активных персонажей. Новая привязка сразу занимает один слот.", Inline: false},
+			{Name: "Поиск предметов", Value: "`/item-search query:<название>` — найти предметы в компендиумах и предметах мира Foundry.", Inline: false},
 			{Name: "Если выбрал не тот лист", Value: "Мастер увидит привязку в мастер-чате и сможет отменить её. При отмене слот освободится.", Inline: false},
 		}
 	default:
@@ -36,6 +37,7 @@ func helpEmbed(status helpStatus) *discordgo.MessageEmbed {
 				"`/character name:<имя>` — найти персонажа по имени\n" +
 				"`/character-inventory name:<имя>` — посмотреть инвентарь\n" +
 				"`/character-spells name:<имя>` — посмотреть заклинания\n" +
+				"`/item-search query:<название> page:<страница>` — найти предметы Foundry\n" +
 				"`/help` — открыть эту справку", Inline: false},
 			{Name: "Приключения", Value: "`/adventures` — список опубликованных приключений\n`/adventure-apply` — подать заявку\n`/adventure-mine` — проверить заявки и предложения\n`/adventure-withdraw` — отозвать заявку\n`/adventure-offer` — принять или отклонить предложение", Inline: false},
 			{Name: "Изменения листа", Value: "Данные персонажей обновляются из Foundry. Если изменил характеристики, экипировку или заклинания, дождись синхронизации.", Inline: false},

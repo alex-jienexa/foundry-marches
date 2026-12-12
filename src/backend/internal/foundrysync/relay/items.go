@@ -1,0 +1,179 @@
+package relay
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+)
+
+const maxItemSearchResults = 500
+
+var (
+	ErrItemSearchLimitReached = errors.New("Foundry Item search reached Relay's result limit; refusing an incomplete result set")
+	ErrInvalidItemSearch     = errors.New("invalid Foundry Item search response")
+)
+
+// ItemReference is the stable, lightweight identity returned by Relay search.
+// UUID, not the localized display name, is the key for subsequent Item reads.
+type ItemReference struct {
+	UUID         string `json:"uuid"`
+	ID           string `json:"id,omitempty"`
+	Name         string `json:"name"`
+	DocumentType string `json:"documentType,omitempty"`
+	SubType      string `json:"subType,omitempty"`
+	Package      string `json:"package,omitempty"`
+	PackageName  string `json:"packageName,omitempty"`
+	ResultType   string `json:"resultType,omitempty"`
+	Icon         string `json:"icon,omitempty"`
+}
+
+// SearchItems searches the configured Foundry world and its available compendiums.
+// The existing read-only Relay key is used; this method never calls a write endpoint.
+func (c *Client) SearchItems(ctx context.Context, queryText string) ([]ItemReference, error) {
+	queryText = strings.TrimSpace(queryText)
+	if queryText == "" || len([]rune(queryText)) > 120 {
+		return nil, errors.New("Item search query must contain 1..120 characters")
+	}
+
+	endpoint := *c.baseURL
+	endpoint.Path = strings.TrimRight(endpoint.Path, "/") + "/search"
+	query := endpoint.Query()
+	query.Set("clientId", c.clientID)
+	query.Set("query", queryText)
+	query.Set("filter", "Item")
+	query.Set("limit", fmt.Sprint(maxItemSearchResults))
+	endpoint.RawQuery = query.Encode()
+
+	var body []byte
+	const maxAttempts = 3
+	for attempt := 0; attempt < maxAttempts; attempt++ {
+		request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil)
+		if err != nil {
+			return nil, fmt.Errorf("create Foundry Item search request: %w", err)
+		}
+		request.Header.Set("x-api-key", c.apiKey)
+		request.Header.Set("Accept", "application/json")
+
+		response, err := c.httpClient.Do(request)
+		if err != nil {
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
+			if attempt == maxAttempts-1 {
+				return nil, fmt.Errorf("search Foundry Items: %w", err)
+			}
+			if err := waitForRetry(ctx, attempt, ""); err != nil {
+				return nil, err
+			}
+			continue
+		}
+
+		body, err = io.ReadAll(io.LimitReader(response.Body, c.maxResponseBytes+1))
+		retryableStatus := response.StatusCode == http.StatusTooManyRequests || response.StatusCode >= http.StatusInternalServerError
+		retryAfter := response.Header.Get("Retry-After")
+		statusCode := response.StatusCode
+		_ = response.Body.Close()
+
+		if err != nil {
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
+			if attempt == maxAttempts-1 {
+				return nil, fmt.Errorf("read Foundry Item search response: %w", err)
+			}
+			if err := waitForRetry(ctx, attempt, ""); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		if int64(len(body)) > c.maxResponseBytes {
+			return nil, ErrResponseTooLarge
+		}
+		if retryableStatus && attempt < maxAttempts-1 {
+			if err := waitForRetry(ctx, attempt, retryAfter); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		if statusCode < http.StatusOK || statusCode >= http.StatusMultipleChoices {
+			return nil, fmt.Errorf("%w: HTTP %d", ErrUnexpectedStatus, statusCode)
+		}
+		break
+	}
+
+	items, truncated, err := decodeItemSearchResponse(body)
+	if err != nil {
+		return nil, err
+	}
+	if truncated || len(items) >= maxItemSearchResults {
+		return items, ErrItemSearchLimitReached
+	}
+	return items, nil
+}
+
+func decodeItemSearchResponse(payload []byte) ([]ItemReference, bool, error) {
+	var envelope struct {
+		Type      string          `json:"type"`
+		Results   []ItemReference `json:"results"`
+		Truncated bool            `json:"truncated"`
+		Data      json.RawMessage `json:"data"`
+	}
+	if err := json.Unmarshal(payload, &envelope); err != nil {
+		return nil, false, fmt.Errorf("%w: %v", ErrInvalidItemSearch, err)
+	}
+	if envelope.Type != "" && envelope.Type != "search-result" {
+		return nil, false, fmt.Errorf("%w: unexpected Relay response type %q", ErrInvalidItemSearch, envelope.Type)
+	}
+	if envelope.Results == nil && len(envelope.Data) > 0 {
+		var nested struct {
+			Results   []ItemReference `json:"results"`
+			Truncated bool            `json:"truncated"`
+		}
+		if err := json.Unmarshal(envelope.Data, &nested); err == nil && nested.Results != nil {
+			envelope.Results = nested.Results
+			envelope.Truncated = envelope.Truncated || nested.Truncated
+		} else {
+			var rows []ItemReference
+			if err := json.Unmarshal(envelope.Data, &rows); err == nil {
+				envelope.Results = rows
+			}
+		}
+	}
+	if envelope.Results == nil {
+		var rows []ItemReference
+		if err := json.Unmarshal(payload, &rows); err != nil {
+			return nil, false, fmt.Errorf("%w: no Item result array found", ErrInvalidItemSearch)
+		}
+		envelope.Results = rows
+	}
+	items := make([]ItemReference, 0, len(envelope.Results))
+	seen := make(map[string]struct{}, len(envelope.Results))
+	for index, item := range envelope.Results {
+		if item.DocumentType != "" && item.DocumentType != "Item" {
+			continue
+		}
+		item.UUID = strings.TrimSpace(item.UUID)
+		item.Name = strings.TrimSpace(item.Name)
+		if item.UUID == "" || item.Name == "" {
+			return nil, false, fmt.Errorf("%w: result %d is missing UUID or name", ErrInvalidItemSearch, index)
+		}
+		if _, exists := seen[item.UUID]; exists {
+			continue
+		}
+		seen[item.UUID] = struct{}{}
+		if item.ID == "" {
+			switch {
+			case strings.HasPrefix(item.UUID, "Item."):
+				item.ID = strings.TrimPrefix(item.UUID, "Item.")
+			case strings.Contains(item.UUID, ".Item."):
+				item.ID = item.UUID[strings.LastIndex(item.UUID, ".Item.")+len(".Item."):]
+			}
+		}
+		items = append(items, item)
+	}
+	return items, envelope.Truncated, nil
+}

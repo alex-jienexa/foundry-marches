@@ -92,6 +92,7 @@ func run() error {
 		return err
 	}
 	discordHandler.SetSyncService(syncRunner)
+	discordHandler.SetItemSearchService(relayClient)
 	startAdventureOfferWorker(db)
 
 	chatChannelID := strings.TrimSpace(os.Getenv("DISCORD_CHAT_CHANNEL_ID"))
