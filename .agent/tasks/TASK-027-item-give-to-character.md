@@ -9,13 +9,15 @@ updated_at: '2026-12-12'
 estimate: null
 parent: TASK-026
 depends_on:
+- TASK-015
 - TASK-019
+- TASK-025
 - TASK-026
 requirement_ids:
 - FM-REQ-014
 files_owned:
-- src/backend/
 - src/backend/cmd/discord-bot/
+- src/backend/internal/discordapi/
 - tests/
 - docs/
 labels:
@@ -45,7 +47,11 @@ labels:
 
 ## Оставшаяся работа
 
-- Добавить действие «Выдать предмет» непосредственно в карточку Item и связать его с существующим подтверждённым flow `/item-give`; не дублировать бизнес-логику в Discord handler.
+- Добавить действие «Выдать предмет» непосредственно в карточку Item и связать его с существующим flow `/item-give`; не дублировать бизнес-логику в Discord handler.
+- Переиспользовать API `POST /api/internal/discord/items/targets` (`ItemTargetsPath`) для списка получателей и `POST /api/internal/discord/items/give` (`ItemGivePath`) для единственной точки мутации.
+- Добавить Discord flow из карточки: adventure UUID → target character → quantity → сводка → одноразовое подтверждение. Если карточка не несёт adventure context, запросить UUID через modal; окончательную проверку GM конкретного приключения оставлять Backend.
+- Перед подтверждением повторно запросить `POST /api/internal/discord/items/detail` (`ItemDetailPath`) и сверить стабильный Item UUID, чтобы не использовать устаревшую карточку.
+- Pending state должен быть привязан к Discord user/guild, приключению, Item UUID, target и quantity; данные для `ItemGivePath` брать из серверного pending state, а не из `custom_id`.
 - Уточнить UX количества для предметов, которые PF2e не объединяет в стек, и явно объяснять ограничение до подтверждения.
 - Завершить ручную DEV-приёмку для Compendium Item, World Item, Actor transfer, разных количеств и unstacked Item.
 - Проверить stale Discord interactions, повторное нажатие, конфликт operation ID с другим payload, Relay timeout и отказ Foundry.
@@ -53,7 +59,8 @@ labels:
 
 ## Критерии приёмки
 
-- [ ] Мастер может начать выдачу из карточки Item и через `/item-give`.
+- [ ] Мастер может начать выдачу из карточки Compendium/World Item и через `/item-give`.
+- [ ] Карточка использует существующие `ItemDetailPath`, `ItemTargetsPath` и `ItemGivePath`; второй Backend/Relay write path не создаётся.
 - [ ] В списке получателей доступны только подходящие персонажи активного приключения.
 - [ ] Backend повторно проверяет существование Actor и Item, доступность источника и принадлежность персонажа участнику приключения.
 - [ ] Количество валидируется с учётом фактической модели Item; нельзя создать невозможный стек.
@@ -74,3 +81,45 @@ labels:
 ## Прогресс
 
 - 2026-12-12 — Задача выделена из общего плана TASK-026. Первичный аудит: основная выдача персонажу уже реализована через `/item-give`, durable ledger, idempotency и точный read-back; действие из карточки Item и ручная DEV-приёмка остаются открытыми.
+
+
+## Детальный план связи карточки с существующим API
+
+### Существующие точки интеграции
+
+| Discord/Backend элемент | Текущее назначение | Роль в flow карточки |
+|---|---|---|
+| `showItemInfo` | Формирует Embed карточку | Добавить кнопку `Выдать персонажу` с `fm-item-give-start:<opaque-key-or-item-reference>` |
+| `handleItemInfoButton` | Открывает карточку из поиска | Оставить открытие карточки и ссылки на reference Item без изменения поведения |
+| `ItemDetailPath` — `POST /api/internal/discord/items/detail` | Возвращает Item detail | Повторно проверить UUID перед показом формы подтверждения |
+| `ItemTargetsPath` — `POST /api/internal/discord/items/targets` | Возвращает связанные character/NPC цели | Наполнить select получателя |
+| `ItemGivePath` — `POST /api/internal/discord/items/give` | Выполняет GM-only выдачу | Отправить готовый payload после подтверждения; единственная точка мутации |
+| `AdventureRewardsPath` — `POST /api/internal/discord/adventure/rewards` | Возвращает журнал операций | Дать ссылку/инструкцию проверить delivered или needs_review |
+
+### Последовательность Discord interactions
+
+1. `showItemInfo` получает detail и формирует карточку. Для Compendium/World Item добавляется отдельная кнопка выдачи; для неподдерживаемых или неидентифицируемых Item кнопка не показывается.
+2. Нажатие `fm-item-give-start` начинает flow, привязанный к Discord user и guild. Не помещать весь payload в Discord `custom_id`; использовать короткий случайный ключ к server-side pending state.
+3. Запросить adventure UUID через modal, если он ещё не известен из контекста. UUID не считается доказательством доступа.
+4. Вызвать `ItemTargetsPath` с текущей Discord identity и показать выбор персонажа. Список может быть длиннее лимита Discord select — использовать существующую пагинацию `selectionFlow`.
+5. Запросить quantity (1–999) и показать сводку adventure/item/recipient/quantity. Уточнить ограничение для unstacked/non-stackable Item; не обещать поддержку количества, пока оно не подтверждено.
+6. Перед созданием confirmation повторно вызвать `ItemDetailPath` и сверить тот же UUID. Сформировать UUID v4 `operation_id` и одноразовый pending grant, связанный с инициатором, guild, adventure, Item, target и quantity.
+7. При подтверждении `handleItemGiveButton` вызывает `ItemGivePath` с `adventure_id`, `operation_id`, `target_character_id`, `item_uuid`, `quantity` и identity. В первой версии карточки `source_character_id` отсутствует; Actor→Actor transfer продолжает работать через существующий `/item-give`.
+8. Обработать ответ строго по контракту: `delivered` + `verified=true` — успех; `needs_review` — запрет повторной выдачи и переход к `/adventure-rewards`; любой timeout/неопределённость — не создавать новую операцию автоматически.
+
+### Что не нужно менять
+
+- Не создавать новый Backend endpoint для самой выдачи: `giveAdventureItem` уже выполняет authorization, adventure GM check, Actor resolution, idempotency, ledger/audit, Relay `POST /give` и точный read-back.
+- Не переносить Relay вызовы в Discord bot.
+- Не добавлять Party Actor: это TASK-028.
+- Не включать Actor→Actor transfer в карточный flow до отдельного UX; существующая slash-команда остаётся доступной.
+- Не использовать отозванный Relay credential. Кодирование Discord flow и тесты не требуют Relay вызовов; DEV mutation acceptance возможна только с новым действующим credential и отдельным разрешением владельца. Production не затрагивать.
+
+### Тесты нового flow
+
+- Карточка с Compendium UUID и World UUID добавляет правильную кнопку; reference buttons продолжают работать.
+- Неподдерживаемый/пустой UUID не создаёт кнопку и не начинает flow.
+- Modal, target select, quantity, confirmation и API payload проверяются отдельными тестами.
+- Stale/expired flow, чужой user/guild, повторный клик и bot restart не вызывают `ItemGivePath`.
+- Контрактный тест проверяет, что ровно одно подтверждение вызывает существующий `ItemGivePath`, а не другой write route.
+- Результаты `delivered`, `needs_review`, HTTP error и timeout отображаются безопасно и не запускают blind retry.
