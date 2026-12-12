@@ -65,7 +65,7 @@ func TestSearchItemsRejectsIncompleteQueryAndMalformedResults(t *testing.T) {
 	}
 }
 
-func TestSearchItemsAcceptsRequestedRelayResultLimit(t *testing.T) {
+func TestSearchItemsRejectsTruncatedMaximumRelayResult(t *testing.T) {
 	var rows strings.Builder
 	rows.WriteString(`{"type":"search-result","results":[`)
 	for i := 0; i < maxItemSearchResults; i++ {
@@ -84,8 +84,8 @@ func TestSearchItemsAcceptsRequestedRelayResultLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 	items, err := client.SearchItems(context.Background(), "item", maxItemSearchResults)
-	if err != nil {
-		t.Fatalf("SearchItems() error = %v, want partial results", err)
+	if !errors.Is(err, ErrItemSearchLimitReached) {
+		t.Fatalf("SearchItems() error = %v, want ErrItemSearchLimitReached", err)
 	}
 	if len(items) != maxItemSearchResults {
 		t.Fatalf("items = %d, want %d", len(items), maxItemSearchResults)
