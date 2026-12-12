@@ -43,7 +43,7 @@ labels:
 - GM permission checked server-side on every request.
 - Explicit target Actor and Item identity; use stable UUID/ID/slug/compendiumSource, never localized name alone.
 - Validate world, Actor type, Item compatibility, quantity and source before mutation.
-- DEV v0.2.6 credential exception: the owner approved the existing `FOUNDRY_RELAY_API_KEY` with Relay `entity:write`; this scope is broader than Item writes and Relay 3.4.1 offers no narrower scope. Do not add a new key/ENV. Keep the key server-side and expose only the fixed `GiveItem` method. Production remains disabled pending security review and explicit approval.
+- DEV v0.2.6 credential exception: the owner approved retaining Relay `search` and adding broad `entity:write` to the existing `FOUNDRY_RELAY_API_KEY`; `search` is read-only, while `entity:write` is broader than Item writes and Relay 3.4.1 offers no narrower scope. Do not add a new key/ENV. Keep the key server-side and expose only the fixed `GiveItem` method. Production remains disabled pending security review and explicit approval.
 - No generic Relay URL/endpoint passthrough.
 - Durable operation ID, idempotency and audit event; do not blindly retry uncertain outcomes.
 - Read Actor back from Foundry and verify the intended Item state before reporting success.

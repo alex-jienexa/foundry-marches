@@ -30,4 +30,4 @@
 
 Write request принимает `operation_id`, adventure/target identity, Item UUID и quantity; для Actor-to-Actor transfer дополнительно `source_character_id`. Backend разрешает Actor UUID из БД, не доверяя UUID Actor от клиента. Relay write ограничен фиксированным методом `GiveItem` → `POST /give`; повторные operation IDs не выполняют новую мутацию. Успех требует target read-back, а для Actor transfer — source decrement read-back. Неопределённый результат хранится как `needs_review`.
 
-Для DEV используется owner-approved существующий `FOUNDRY_RELAY_API_KEY` со scope `entity:write` (широкий Relay scope). Production write scope/deployment не одобрены.
+Для DEV используется owner-approved существующий `FOUNDRY_RELAY_API_KEY` со scope `search` + `entity:write`: `search` нужен для read-only поиска, `entity:write` — широкий Relay scope. Production write scope/deployment не одобрены.
