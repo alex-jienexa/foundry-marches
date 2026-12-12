@@ -150,24 +150,29 @@ func canonicalActorUUID(uuid, id string) (string, error) {
 
 func decodeActorSearchResponse(payload []byte) ([]ActorReference, error) {
 	var root map[string]json.RawMessage
-	if err := json.Unmarshal(payload, &root); err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrInvalidActorSearch, err)
-	}
+	rootErr := json.Unmarshal(payload, &root)
 
 	data := json.RawMessage(payload)
-	if nested, ok := root["data"]; ok && len(nested) > 0 {
-		data = nested
-	}
 	var rows []json.RawMessage
-	if err := json.Unmarshal(data, &rows); err != nil {
-		var resultObject map[string]json.RawMessage
-		if objectErr := json.Unmarshal(data, &resultObject); objectErr != nil {
-			return nil, fmt.Errorf("%w: expected an array or result object", ErrInvalidActorSearch)
+	if rootErr != nil {
+		// Accept a bare result array as well as Relay's wrapped search-result object.
+		if err := json.Unmarshal(payload, &rows); err != nil {
+			return nil, fmt.Errorf("%w: %v", ErrInvalidActorSearch, rootErr)
 		}
-		for _, key := range []string{"results", "entities", "matches"} {
-			if candidate := resultObject[key]; len(candidate) > 0 {
-				if err := json.Unmarshal(candidate, &rows); err == nil {
-					break
+	} else {
+		if nested, ok := root["data"]; ok && len(nested) > 0 {
+			data = nested
+		}
+		if err := json.Unmarshal(data, &rows); err != nil {
+			var resultObject map[string]json.RawMessage
+			if objectErr := json.Unmarshal(data, &resultObject); objectErr != nil {
+				return nil, fmt.Errorf("%w: expected an array or result object", ErrInvalidActorSearch)
+			}
+			for _, key := range []string{"results", "entities", "matches"} {
+				if candidate := resultObject[key]; len(candidate) > 0 {
+					if err := json.Unmarshal(candidate, &rows); err == nil {
+						break
+					}
 				}
 			}
 		}
