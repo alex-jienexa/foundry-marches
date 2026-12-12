@@ -32,7 +32,8 @@ next_actions:
 - TASK-026: после зелёного CI выполнить docs/testing/items-dev-acceptance.md на DEV; записать результаты Party Sheet research; оставить TASK-026 in_progress до ручной приёмки
 - TASK-027: добавить действие выдачи из Item card и выполнить DEV acceptance
 - TASK-028: провести только read-only исследование Party Sheet; получить отдельное решение до любой записи
-- TASK-029: реализовать draft reward panel и безопасное восстановление операций\n- Relay: ранее одобренный ключ отозван владельцем; не использовать его. Для новых read/write credentials требуется отдельное действующее разрешение
+- TASK-029: реализовать draft reward panel и безопасное восстановление операций
+- Relay: ранее одобренный ключ отозван владельцем; не использовать его. Для новых read/write credentials требуется отдельное действующее разрешение
 - TASK-026: reward history is implemented; исследовать Party Sheet на DEV только read-only и не добавлять Party target без отдельного решения
 - "TASK-025: владелец повторяет DEV-проверку `/help`, cancel modal reason, заявки всех состояний и публикацию в выбранный канал; затем подтвердить ручную приёмку"
 - TASK-025: выполнить ручную DEV-приёмку и независимый stale-interaction/RBAC review по docs/testing/adventure-dev-acceptance.md
