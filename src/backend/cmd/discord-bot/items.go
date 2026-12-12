@@ -153,7 +153,7 @@ func renderFoundryDescription(source string, resolve itemReferenceResolver) (str
 	value = regexp.MustCompile("(?i)<br\\s*/?>").ReplaceAllString(value, "\\n")
 	value = regexp.MustCompile("(?i)<(?:strong|b)(?:\\s+[^>]*)?>").ReplaceAllString(value, "**")
 	value = regexp.MustCompile("(?i)</(?:strong|b)>").ReplaceAllString(value, "**")
-	value=regexp.MustCompile("(?i)<(?:em|i)(?:\\s+[^>]*)?>").ReplaceAllString(value, "*")
+	value = regexp.MustCompile("(?i)<(?:em|i)(?:\\s+[^>]*)?>").ReplaceAllString(value, "*")
 	value=regexp.MustCompile("(?i)</(?:em|i)>").ReplaceAllString(value, "*")
 	value=regexp.MustCompile("(?i)<li(?:\\s+[^>]*)?>").ReplaceAllString(value, "\\n• ")
 	value=regexp.MustCompile("(?i)</?(?:p|div|h[1-6]|ul|ol|li|blockquote|section|article)(?:\\s+[^>]*)?>").ReplaceAllString(value, "\\n")
@@ -359,7 +359,9 @@ func itemSystemSummary(system map[string]json.RawMessage) (rarity, price, traits
 	}
 	if json.Unmarshal(system["description"], &descriptionField) == nil {
 		description = strings.TrimSpace(descriptionField.Value)
-		if len([]rune(description)) > 3500 { description = string([]rune(description)[:3497]) + "..." }
+		if len([]rune(description)) > 3500 {
+			description = string([]rune(description)[:3497]) + "..."
+		}
 	}
 	return rarity, price, traits, description
 }

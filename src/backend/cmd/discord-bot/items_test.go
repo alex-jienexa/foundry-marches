@@ -105,10 +105,12 @@ func TestFoundryEnrichersAreRenderedWithLinksAndFormatting(t *testing.T) {
 			t.Errorf("missing %q in %q", want, got)
 		}
 	}
- if len(refs) != 1 || refs[0] != "Compendium.pf2e.actionspf2e.Item.KAVf7AmRnbCAHrkT" { t.Fatalf("refs %#v", refs) }
+ if len(refs) != 1 || refs[0] != "Compendium.pf2e.actionspf2e.Item.KAVf7AmRnbCAHrkT" {
+		t.Fatalf("refs %#v", refs)
+	}
 }
 func TestItemSystemMetadataFieldsExposeAbilityAndSpellData(t *testing.T) {
- system := map[string]json.RawMessage{"actions":[]byte("{\"value\":2}"),"frequency":[]byte("{\"value\":\"once per day\"}"),"requirements":[]byte("{\"value\":\"shield in hand\"}"),"traditions":[]byte("{\"value\":[\"arcane\",\"occult\"]}")}
+ system := map[string]json.RawMessage{"actions": []byte("{\"value\":2}"), "frequency": []byte("{\"value\":\"once per day\"}"), "requirements": []byte("{\"value\":\"shield in hand\"}"), "traditions": []byte("{\"value\":[\"arcane\",\"occult\"]}")}
  fields := itemSystemMetadataFields(system)
 	joined := ""
  for _, field := range fields { joined += field.Name + " " + field.Value + "\n" }
