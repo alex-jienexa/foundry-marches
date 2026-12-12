@@ -1,7 +1,6 @@
 package discordapi
 
 import (
-	"errors"
 	"net/http"
 	"sort"
 	"strings"
@@ -105,10 +104,6 @@ func (h *Handler) searchItems(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	items, err := h.itemSearch.SearchItems(r.Context(), query, searchLimit)
-	if errors.Is(err, relay.ErrItemSearchLimitReached) {
-		writeError(w, http.StatusUnprocessableEntity, "слишком много совпадений; уточни поисковый запрос")
-		return
-	}
 	if err != nil {
 		writeError(w, http.StatusBadGateway, "не удалось получить предметы из Foundry Relay")
 		return
