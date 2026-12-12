@@ -39,7 +39,7 @@ func TestHelpEmbedShowsRosterAndCharacterCommandsForLinkedUser(t *testing.T) {
 	if !strings.Contains(embed.Fields[0].Value, "/my-characters") {
 		t.Fatalf("roster command missing: %+v", embed.Fields)
 	}
-	for _, command := range []string{"/my-character", "/character-connect", "/character name:", "/character-inventory", "/character-spells"} {
+	for _, command := range []string{"/my-character", "/character-connect", "/character name:", "/character-inventory", "/character-spells", "/item-search"} {
 		if !strings.Contains(embed.Fields[1].Value, command) {
 			t.Errorf("help command list missing %q: %q", command, embed.Fields[1].Value)
 		}

@@ -47,6 +47,7 @@ const (
 	FoundrySyncPath           = "/api/internal/discord/foundry-sync"
 	IntegrationStatusPath     = "/api/internal/discord/integration-status"
 	HelpStatusPath            = "/api/internal/discord/help-status"
+	ItemSearchPath             = "/api/internal/discord/items/search"
 	ChatMessagePath           = "/api/internal/discord/chat/message"
 	CalendarStatePath         = "/api/internal/discord/calendar/state"
 	CalendarClockSetPath      = "/api/internal/discord/calendar/clock/set"
@@ -456,6 +457,7 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 		{Name: "calendar-set", Description: "Изменить игровой день (только для мастеров)", Options: []*discordgo.ApplicationCommandOption{{Name: "absolute_day", Description: "Новый абсолютный игровой день", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "reason", Description: "Причина изменения даты", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "world_slug", Description: "Игровой мир активной кампании (по умолчанию основной)", Type: discordgo.ApplicationCommandOptionString, Required: false}}},
 		{Name: "character-inventory", Description: "Показать инвентарь персонажа", Options: []*discordgo.ApplicationCommandOption{{Name: "name", Description: "Имя или часть имени персонажа", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
 		{Name: "character-spells", Description: "Показать заклинания персонажа", Options: []*discordgo.ApplicationCommandOption{{Name: "name", Description: "Имя или часть имени персонажа", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
+		{Name: "item-search", Description: "Найти предмет в компендиумах и мире Foundry", Options: []*discordgo.ApplicationCommandOption{{Name: "query", Description: "Название или часть названия предмета", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "page", Description: "Страница результатов (по умолчанию 1)", Type: discordgo.ApplicationCommandOptionInteger, Required: false}}},
 		{Name: "integration-status", Description: "Проверить доступность API, Relay и Foundry"},
 		{Name: "role-grant", Description: "Назначить роль зарегистрированному участнику",
 			Options: []*discordgo.ApplicationCommandOption{
@@ -654,6 +656,23 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	case "character-spells":
 		o := commandOptions(i.ApplicationCommandData().Options)
 		b.startCharacterLookup(s, i, id, u, o["name"], "spells")
+	case "item-search":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		page, _ := strconv.Atoi(o["page"])
+		if page < 1 {
+			page = 1
+		}
+		payload := struct {
+			identity
+			Query string `json:"query"`
+			Page  int    `json:"page"`
+		}{id, o["query"], page}
+		var result itemSearchResult
+		if err := b.post(ItemSearchPath, payload, &result); err != nil {
+			b.edit(s, i, "Не удалось выполнить поиск предметов Foundry: "+err.Error(), nil)
+			return
+		}
+		b.editEmbed(s, i, itemSearchEmbed(o["query"], result))
 	case "campaign":
 		var state campaignStateResult
 		if err := b.post(CampaignStatePath, id, &state); err != nil {
