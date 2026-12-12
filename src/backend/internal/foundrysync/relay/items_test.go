@@ -16,7 +16,7 @@ func TestSearchItemsUsesReadOnlyRelaySearchAndPreservesSourceIdentity(t *testing
 			t.Errorf("request = %s %s, want GET /search", r.Method, r.URL.Path)
 		}
 		for key, want := range map[string]string{
-			"clientId": "relay-client", "query": "longsword", "filter": "Item", "limit": "500",
+			"clientId": "relay-client", "query": "longsword", "filter": "documentType:Item", "limit": "500",
 		} {
 			if got := r.URL.Query().Get(key); got != want {
 				t.Errorf("query %s = %q, want %q", key, got, want)

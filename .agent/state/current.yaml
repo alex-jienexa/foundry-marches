@@ -2,12 +2,14 @@ schema_version: '1.0'
 project_status: active
 health: at_risk
 updated_at: '2026-12-12T12:00:00+03:00'
-current_focus: "TASK-025 — исправления Discord UX по результатам DEV-проверки; далее CI и повторная DEV-приёмка"
-active_task: TASK-025
+current_focus: "TASK-026 — поиск предметов Foundry; далее карточка Item, безопасная GM-выдача и награды"
+active_task: TASK-026
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-12: Исправления adventure Discord UX на 0744f8575333cdf6a94f6f61694c31c57f79fc0a; Project CI push 48962177729 и PR 48962180809 прошли полностью на PostgreSQL 15/16/18. Ручная DEV-приёмка владельцем ожидается.'
-last_verified_commit: 0744f8575333cdf6a94f6f61694c31c57f79fc0a
+last_checkpoint: '2026-12-12: Реализован первый срез TASK-026 — read-only /item-search для world Items и Compendium Items; добавлены Relay adapter tests и Discord UX. CI требует gofmt/ItemSearchPath correction; повторная проверка ожидается.'
+last_verified_commit: 0f4841e6e89425f90652fab38d04c241f08cd69a
 open_blockers:
+- TASK-026: item-search CI и DEV проверка Relay 3.4.1 ожидаются; Actor embedded Item search, detail card, GM give, Party Sheet и reward history не реализованы
+- TASK-019: Relay 3.4.1 entity:write scope открывает все entity mutation endpoints; не создавать/не подключать write key до отдельного security decision
 - TASK-025: ручная DEV-приёмка и независимый RBAC/stale-interaction review ещё не выполнены
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
@@ -24,6 +26,9 @@ open_blockers:
 - Foundry → Discord uses a client-bound chat:subscribe key and explicit publicOnly=true; a dedicated non-GM Foundry user/scopedUserId is not required
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
+- TASK-026: завершить CI и DEV smoke test /item-search на реальном Relay 3.4.1; затем Actor embedded Items и Item detail card
+- TASK-026/TASK-019: спроектировать изолированный GM-only Item write gateway и согласовать credential protection до выдачи write key
+- TASK-026: исследовать PF2e Party Sheet и reward operations/history после подтверждения безопасного write path
 - "TASK-025: владелец повторяет DEV-проверку `/help`, cancel modal reason, заявки всех состояний и публикацию в выбранный канал; затем подтвердить ручную приёмку"
 - TASK-025: выполнить ручную DEV-приёмку и независимый stale-interaction/RBAC review по docs/testing/adventure-dev-acceptance.md
 - PR Stage 4–6: после TASK-025 закрыть полный RBAC/Discord/outbox gap-аудит

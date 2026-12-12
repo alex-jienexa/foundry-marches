@@ -44,7 +44,7 @@ func (c *Client) SearchItems(ctx context.Context, queryText string) ([]ItemRefer
 	query := endpoint.Query()
 	query.Set("clientId", c.clientID)
 	query.Set("query", queryText)
-	query.Set("filter", "Item")
+	query.Set("filter", "documentType:Item")
 	query.Set("limit", fmt.Sprint(maxItemSearchResults))
 	endpoint.RawQuery = query.Encode()
 
