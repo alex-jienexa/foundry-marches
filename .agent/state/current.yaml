@@ -8,8 +8,11 @@ active_branch: feat/v0.3
 last_checkpoint: '2026-12-12: TASK-027–029 created and audited on feat/v0.3. Character item-give and reward history partially implemented under TASK-026; Party Sheet research blocked; draft reward panel/recovery outstanding. Previously approved Relay key has since been revoked by owner; do not use it.'
 last_verified_commit: fd4c14351213cd46fb85d93dc063f2b04d243920
 open_blockers:
-- TASK-027: `/item-give`, idempotency, audit and exact read-back exist; item-card entry point and manual DEV acceptance remain outstanding\n- TASK-028: Party Sheet read-only research and separate owner decision remain outstanding; no Party Actor write is implemented\n- TASK-029: reward operation ledger and `/adventure-rewards` history exist; draft reward management panel and safe recovery/retry remain unimplemented\n- TASK-026: manual DEV acceptance for search/card/inventory/give/transfer/auth/idempotency/read-back remains outstanding
-- TASK-019: DEV-only Item addition is implemented under the owner-approved broad entity:write exception in ADR-0003; Item removal remains unimplemented; Production key stays read-only
+- TASK-027: `/item-give`, idempotency, audit and exact read-back exist; item-card entry point and manual DEV acceptance remain outstanding
+- TASK-028: Party Sheet read-only research and separate owner decision remain outstanding; no Party Actor write is implemented
+- TASK-029: reward operation ledger and `/adventure-rewards` history exist; draft reward management panel and safe recovery/retry remain unimplemented
+- TASK-026: manual DEV acceptance for search/card/inventory/give/transfer/auth/idempotency/read-back remains outstanding
+- TASK-019: Item removal remains unimplemented; ранее одобренный Relay key отозван владельцем; не использовать его
 - TASK-025: ручная DEV-приёмка и независимый RBAC/stale-interaction review ещё не выполнены
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
@@ -27,7 +30,9 @@ open_blockers:
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
 - TASK-026: после зелёного CI выполнить docs/testing/items-dev-acceptance.md на DEV; записать результаты Party Sheet research; оставить TASK-026 in_progress до ручной приёмки
-- TASK-027: добавить действие выдачи из Item card и выполнить DEV acceptance\n- TASK-028: провести только read-only исследование Party Sheet; получить отдельное решение до любой записи\n- TASK-029: реализовать draft reward panel и безопасное восстановление операций\n- Relay: ранее одобренный ключ отозван владельцем; не использовать его. Для новых read/write credentials требуется отдельное действующее разрешение
+- TASK-027: добавить действие выдачи из Item card и выполнить DEV acceptance
+- TASK-028: провести только read-only исследование Party Sheet; получить отдельное решение до любой записи
+- TASK-029: реализовать draft reward panel и безопасное восстановление операций\n- Relay: ранее одобренный ключ отозван владельцем; не использовать его. Для новых read/write credentials требуется отдельное действующее разрешение
 - TASK-026: reward history is implemented; исследовать Party Sheet на DEV только read-only и не добавлять Party target без отдельного решения
 - "TASK-025: владелец повторяет DEV-проверку `/help`, cancel modal reason, заявки всех состояний и публикацию в выбранный канал; затем подтвердить ручную приёмку"
 - TASK-025: выполнить ручную DEV-приёмку и независимый stale-interaction/RBAC review по docs/testing/adventure-dev-acceptance.md
