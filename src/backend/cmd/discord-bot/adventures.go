@@ -1139,7 +1139,7 @@ func (b *bot) handleAdventurePanelComponent(s *discordgo.Session, i *discordgo.I
 			return true
 		}
 		for _, signup := range panel.Signups {
-			if signup.SignupID == data.Values[0] && (signup.State == "queued" || signup.State == "offered") {
+			if signup.SignupID == data.Values[0] && (signup.State == "pending_confirmation" || signup.State == "confirmed" || signup.State == "queued" || signup.State == "offered") {
 				content := fmt.Sprintf("Управление заявкой **%s** · %s.",
 					truncateLabel(signup.CharacterName), adventureSignupStateLabel(signup.State))
 				embeds := []*discordgo.MessageEmbed{adventurePanelEmbed(panel)}
