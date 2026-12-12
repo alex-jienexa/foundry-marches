@@ -53,7 +53,7 @@ next_actions:
 - Complete TASK-017 release automation and TASK-020 Bot→API connection lifecycle
 - TASK-021: feature acceptance is complete; retain known operational limitations (no offline SSE replay, no automatic retry after ambiguous POST timeout)
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
-- TASK-019: implement Item removal only after separate security review; DEV-only Item addition remains limited to the approved fixed POST /give
+- TASK-019: Item removal remains unimplemented; any future Item write requires a new active credential and explicit owner authorization
 recent_changes:
 - "TASK-026: exact read-back quantity deltas enforced for target grants and source transfers; single unstacked Item transfers supported only at quantity 1; regression tests and full Project checks run 48986862804 passed on fd4c14351213cd46fb85d93dc063f2b04d243920"
 - "TASK-026: repaired missing Discord item-give confirmation handler and UUID v4 generator; gofmt, Go tests/vet, Compose and PostgreSQL 15/16/18 passed in run 48986345742 on e3f2d197d88558857415d37e1d9656a8491b4a10; DEV acceptance remains pending"
