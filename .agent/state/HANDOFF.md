@@ -4,7 +4,7 @@
 - В DiscordGo v0.29.0 modal `ActionsRow`/`TextInput` декодируются в pointer-типы; прежний helper проверял только value-типы и поэтому не извлекал `reason`. Исправление учитывает оба варианта и покрыто тестом реального JSON-декодирования.
 - Backend уже возвращал четыре активных состояния заявок, но Discord selector фильтровал только `queued`/`offered`. Selector расширен на `pending_confirmation`/`confirmed`; для этих состояний действия read-only согласно TASK-025, без GM override.
 - `/adventure-announce` получает необязательный channel option; бот проверяет принадлежность канала серверу, тип и права. При публикации в другой канал после регистрации новой карточки старые кнопки отключаются.
-- Реализация, регрессионные тесты и DEV acceptance docs собраны как одна логическая доработка. CI и повторная DEV-проверка владельцем ожидаются.
+- Реализация, регрессионные тесты и DEV acceptance docs собраны в доработку. Project CI прошёл полностью: push run `48962177729` и PR run `48962180809` на HEAD `0744f8575333cdf6a94f6f61694c31c57f79fc0a`; backend format/tests/vet, Compose, Operations, Documentation и PostgreSQL 15/16/18 зелёные. Ручная DEV-проверка владельцем остаётся обязательной.
 - Production не затрагивалась, deployment не выполнялся.
 
 ## Latest checkpoint — исправление синхронизации Actor из Scene Token (2026-12-12)
