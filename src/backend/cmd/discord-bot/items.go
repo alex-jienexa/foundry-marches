@@ -91,7 +91,7 @@ func readFoundryMacro(source string, start int) (kind, body, label string, end i
 		return "", "", "", start, false
 	}
 	open += start
-	kind = source[start+1:open]
+	kind = source[start+1 : open]
 	for _, r := range kind {
 		if !(r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z') {
 			return "", "", "", start, false
@@ -150,14 +150,14 @@ func renderFoundryDescription(source string, resolve itemReferenceResolver) (str
 		i++
 	}
 	value := out.String()
-	value = regexp.MustCompile("(?i)<br\\s*/?>").ReplaceAllString(value,"\\n")
-	value=regexp.MustCompile("(?i)<(?:strong|b)(?:\\s+[^>]*)?>").ReplaceAllString(value,"**")
+	value = regexp.MustCompile("(?i)<br\\s*/?>").ReplaceAllString(value, "\\n")
+	value = regexp.MustCompile("(?i)<(?:strong|b)(?:\\s+[^>]*)?>").ReplaceAllString(value, "**")
 	value=regexp.MustCompile("(?i)</(?:strong|b)>").ReplaceAllString(value,"**")
-	value=regexp.MustCompile("(?i)<(?:em|i)(?:\\s+[^>]*)?>").ReplaceAllString(value,"*")
+	value=regexp.MustCompile("(?i)<(?:em|i)(?:\\s+[^>]*)?>").ReplaceAllString(value, "*")
 	value=regexp.MustCompile("(?i)</(?:em|i)>").ReplaceAllString(value,"*")
-	value=regexp.MustCompile("(?i)<li(?:\\s+[^>]*)?>").ReplaceAllString(value,"\\n• ")
+	value=regexp.MustCompile("(?i)<li(?:\\s+[^>]*)?>").ReplaceAllString(value, "\\n• ")
 	value=regexp.MustCompile("(?i)</?(?:p|div|h[1-6]|ul|ol|li|blockquote|section|article)(?:\\s+[^>]*)?>").ReplaceAllString(value,"\\n")
-	value = foundryHTMLTagPattern.ReplaceAllString(value,"")
+	value = foundryHTMLTagPattern.ReplaceAllString(value, "")
 	value = html.UnescapeString(value)
 	value = strings.TrimSpace(value)
 	if len([]rune(value)) > 3500 {
@@ -175,7 +175,7 @@ func renderFoundryMacroValue(kind,body,label string,resolve itemReferenceResolve
 				label = name
 			}
 		}
-		if label == "" { label = body }
+		if label == "" {\n\t\t\tlabel = body\n\t\t}
 		return "__" + escapeDiscordMarkdown(label) + "__", body
 	case "glyph":
 		action := strings.TrimSpace(strings.TrimPrefix(body, "Action"))
@@ -209,15 +209,15 @@ func itemDetailReferenceButtons(uuids []string, names map[string]string) []disco
 	var rows []discordgo.MessageComponent
 	for start := 0; start < len(uuids) && start < 25; start += 5 {
 		end := start + 5
-		if end > len(uuids) { end = len(uuids) }
+		if end > len(uuids) {\n\t\t\tend = len(uuids)\n\t\t}
 		buttons := make([]discordgo.MessageComponent, 0, end-start)
 		for _, uuid := range uuids[start:end] {
-			if len(uuid) > 85 { continue }
+			if len(uuid) > 85 {\n\t\t\t\tcontinue\n\t\t\t}
 			name := names[uuid]
-			if name == "" { name = uuid }
+			if name == "" {\n\t\t\t\tname = uuid\n\t\t\t}
 			buttons = append(buttons, discordgo.Button{Label: truncateLabel("Открыть: " + name), Style: discordgo.SecondaryButton, CustomID: "fm-item-info:" + uuid})
 		}
-		if len(buttons) > 0 { rows = append(rows, discordgo.ActionsRow{Components: buttons}) }
+		if len(buttons) > 0 {\n\t\t\trows = append(rows, discordgo.ActionsRow{Components: buttons})\n\t\t}
 	}
 	return rows
 }
@@ -233,19 +233,19 @@ func itemSystemMetadataFields(system map[string]json.RawMessage) []*discordgo.Me
 	var fields []*discordgo.MessageEmbedField
 	for _, entry := range labels {
 		raw := system[entry.key]
-		if len(raw) == 0 { continue }
+		if len(raw) == 0 {\n\t\t\tcontinue\n\t\t}
 		var obj map[string]json.RawMessage
-		if json.Unmarshal(raw, &obj) == nil && len(obj["value"]) > 0 { raw = obj["value"] }
+		if json.Unmarshal(raw, &obj) == nil && len(obj["value"]) > 0 {\n\t\t\traw = obj["value"]\n\t\t}
 		var value string
-		if json.Unmarshal(raw, &value) == nil { value = strings.TrimSpace(value) } else {
+		if json.Unmarshal(raw, &value) == nil {\n\t\t\tvalue = strings.TrimSpace(value)\n\t\t} else {
 			var values []string
-			if json.Unmarshal(raw, &values) == nil { value = strings.Join(values, ", ") } else {
+			if json.Unmarshal(raw, &values) == nil {\n\t\t\t\tvalue = strings.Join(values, ", ")\n\t\t\t} else {
 				var generic any
-				if json.Unmarshal(raw, &generic) == nil { value = fmt.Sprint(generic) }
+				if json.Unmarshal(raw, &generic) == nil {\n\t\t\t\t\tvalue = fmt.Sprint(generic)\n\t\t\t\t}
 			}
 		}
 		value = strings.TrimSpace(value)
-		if value == "" || value == "null" || value == "[]" || value == "{}" { continue }
+		if value == "" || value == "null" || value == "[]" || value == "{}" {\n\t\t\tcontinue\n\t\t}
 		fields = append(fields, &discordgo.MessageEmbedField{Name: entry.label, Value: truncateLabel(escapeDiscordMarkdown(value)), Inline: true})
 	}
 	return fields

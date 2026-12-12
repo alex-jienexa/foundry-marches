@@ -50,9 +50,13 @@ func (b *bot) showItemInfo(s *discordgo.Session, i *discordgo.InteractionCreate,
 	rarity, price, traits, description := itemSystemSummary(detail.System)
 	referenceNames := make(map[string]string)
 	description, referenceUUIDs := renderFoundryDescription(description, func(uuid string) (string, error) {
-		var linked struct { Name string `json:"name"` }
+		var linked struct {
+			Name string `json:"name"`
+		}
 		err := b.post(ItemDetailPath, itemReferencePayload(id, uuid), &linked)
-		if err != nil { return "", err }
+		if err != nil {
+			return "", err
+		}
 		referenceNames[uuid] = linked.Name
 		return linked.Name, nil
 	})
@@ -82,7 +86,9 @@ func (b *bot) showItemInfo(s *discordgo.Session, i *discordgo.InteractionCreate,
 	components := itemDetailReferenceButtons(referenceUUIDs, referenceNames)
 	if len(components) > 0 {
 		_, err := s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Embeds: &[]*discordgo.MessageEmbed{embed}, Components: &components})
-		if err != nil { log.Printf("Discord Item detail edit with references: %v", err) }
+		if err != nil {
+			log.Printf("Discord Item detail edit with references: %v", err)
+		}
 		return
 	}
 	b.editEmbed(s, i, embed)
