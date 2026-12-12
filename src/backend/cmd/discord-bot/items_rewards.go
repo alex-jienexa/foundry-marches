@@ -70,6 +70,7 @@ func (b *bot) showItemInfo(s *discordgo.Session, i *discordgo.InteractionCreate,
 		fields = append(fields, &discordgo.MessageEmbedField{Name: "Признаки", Value: truncateLabel(escapeDiscordMarkdown(traits)), Inline: false})
 	}
 	fields = append(fields, itemSystemMetadataFields(detail.System)...)
+	fields = append(fields, itemSpecificMetadataFields(detail.Type, detail.System)...)
 	cardDescription := "Категория: " + escapeDiscordMarkdown(detail.Category)
 	if description != "" {
 		cardDescription += "\n\n" + description
