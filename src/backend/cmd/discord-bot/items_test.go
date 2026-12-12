@@ -210,7 +210,7 @@ func TestItemSearchEmbedContinuesNumberingOnNextPage(t *testing.T) {
 	if !strings.Contains(embed.Description, "11. **Предмет**") || !strings.Contains(embed.Description, "20. **Предмет**") {
 		t.Fatalf("page two numbering is not continuous: %q", embed.Description)
 	}
-	if strings.Contains(embed.Description, "1. **Предмет**") {
+	if strings.Contains(embed.Description, "\n1. **Предмет**") {
 		t.Fatalf("page two numbering restarted at one: %q", embed.Description)
 	}
 }
