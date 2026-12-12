@@ -176,8 +176,8 @@ func renderFoundryMacroValue(kind, body, label string, resolve itemReferenceReso
 			}
 		}
 		if label == "" {
-	\t\tlabel = body
-	\t}
+			label = body
+		}
 		return "__" + escapeDiscordMarkdown(label) + "__", body
 	case "glyph":
 		action := strings.TrimSpace(strings.TrimPrefix(body, "Action"))
@@ -201,10 +201,14 @@ func renderFoundryMacroValue(kind, body, label string, resolve itemReferenceReso
 		}
 		return "*" + escapeDiscordMarkdown(label) + "*", ""
 	case "damage", "healing":
-		if label == "" { label = body }
+		if label == "" {
+			label = body
+		}
 		return "**" + escapeDiscordMarkdown(label) + "**", ""
 	default:
-		if label != "" { return escapeDiscordMarkdown(label), "" }
+		if label != "" {
+			return escapeDiscordMarkdown(label), ""
+		}
 		return escapeDiscordMarkdown(body), ""
 	}
 }
@@ -214,22 +218,22 @@ func itemDetailReferenceButtons(uuids []string, names map[string]string) []disco
 	for start := 0; start < len(uuids) && start < 25; start += 5 {
 		end := start + 5
 		if end > len(uuids) {
-	\t\tend = len(uuids)
-	\t}
+			end = len(uuids)
+		}
 		buttons := make([]discordgo.MessageComponent, 0, end-start)
 		for _, uuid := range uuids[start:end] {
 			if len(uuid) > 85 {
-	\t\t\tcontinue
-	\t\t}
+				continue
+			}
 			name := names[uuid]
 			if name == "" {
-	\t\t\tname = uuid
-	\t\t}
+				name = uuid
+			}
 			buttons = append(buttons, discordgo.Button{Label: truncateLabel("Открыть: " + name), Style: discordgo.SecondaryButton, CustomID: "fm-item-info:" + uuid})
 		}
 		if len(buttons) > 0 {
-	\t\trows = append(rows, discordgo.ActionsRow{Components: buttons})
-	\t}
+			rows = append(rows, discordgo.ActionsRow{Components: buttons})
+		}
 	}
 	return rows
 }
@@ -248,30 +252,30 @@ func itemSystemMetadataFields(system map[string]json.RawMessage) []*discordgo.Me
 	for _, entry := range labels {
 		raw := system[entry.key]
 		if len(raw) == 0 {
-	\t\tcontinue
-	\t}
+			continue
+		}
 		var obj map[string]json.RawMessage
 		if json.Unmarshal(raw, &obj) == nil && len(obj["value"]) > 0 {
-	\t\traw = obj["value"]
-	\t}
+			raw = obj["value"]
+		}
 		var value string
 		if json.Unmarshal(raw, &value) == nil {
-	\t\tvalue = strings.TrimSpace(value)
-	\t} else {
+			value = strings.TrimSpace(value)
+		} else {
 			var values []string
 			if json.Unmarshal(raw, &values) == nil {
-	\t\t\tvalue = strings.Join(values, ", ")
-	\t\t} else {
+				value = strings.Join(values, ", ")
+			} else {
 				var generic any
 				if json.Unmarshal(raw, &generic) == nil {
-	\t\t\t\tvalue = fmt.Sprint(generic)
-	\t\t\t}
+					value = fmt.Sprint(generic)
+				}
 			}
 		}
 		value = strings.TrimSpace(value)
 		if value == "" || value == "null" || value == "[]" || value == "{}" {
-	\t\tcontinue
-	\t}
+			continue
+		}
 		fields = append(fields, &discordgo.MessageEmbedField{Name: entry.label, Value: truncateLabel(escapeDiscordMarkdown(value)), Inline: true})
 	}
 	return fields
