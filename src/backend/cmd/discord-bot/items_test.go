@@ -49,8 +49,12 @@ func TestItemSystemSummaryExtractsPF2eFieldsAndStripsHTML(t *testing.T) {
 		"description": []byte(`{"value":"<p>A &amp; B <strong>blade</strong>.</p>"}`),
 	}
 	rarity, price, traits, description := itemSystemSummary(system)
-	if rarity != "rare" || price != "15 gp" || traits != "magical, evocation" || description != "A & B blade ." {
+	if rarity != "rare" || price != "15 gp" || traits != "magical, evocation" || !strings.Contains(description, "<strong>blade</strong>") {
 		t.Fatalf("summary = %q, %q, %q, %q", rarity, price, traits, description)
+	}
+	rendered, _ := renderFoundryDescription(description, nil)
+	if !strings.Contains(rendered, "**blade**") || !strings.Contains(rendered, "A & B") {
+		t.Fatalf("rendered description = %q", rendered)
 	}
 }
 

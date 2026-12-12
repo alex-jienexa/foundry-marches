@@ -204,7 +204,8 @@ func renderFoundryMacroValue(kind, body, label string, resolve itemReferenceReso
 		if label == "" {
 			label = body
 		}
-		return "**" + escapeDiscordMarkdown(label) + "**", ""
+		formula := strings.ReplaceAll(escapeDiscordMarkdown(label), "\\+", "+")
+		return "**" + formula + "**", ""
 	default:
 		if label != "" {
 			return escapeDiscordMarkdown(label), ""
