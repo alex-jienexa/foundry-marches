@@ -98,6 +98,8 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0019_adventure_gm_panel.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0020_adventure_discord_notifications.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0021_adventure_discord_delivery.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0022_adventure_item_rewards.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/database/adventure_rewards_tests.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/calendar_tests.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/campaign_tests.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/campaign_calendar_management_tests.sql
