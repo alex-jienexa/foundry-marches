@@ -5,7 +5,7 @@ type: constraint
 status: approved
 priority: must
 created_at: '2026-11-25'
-updated_at: '2026-11-25'
+updated_at: '2026-12-12'
 verification: inspection
 owner: project-owner
 related_tasks:
@@ -36,7 +36,7 @@ The application must not maintain a competing version of the PF2e character shee
 - [ ] Application code has no generic Relay write/proxy operation.
 - [ ] The only write-capable use case is adding/removing a Foundry Item on an existing Actor, initiated by a GM with the required permission.
 - [ ] Item operations use stable identifiers, validate target Actor and Item, are auditable and idempotent, and verify the resulting Actor snapshot by reading it back.
-- [ ] Relay read credentials are read-only; any credential required for the Item exception is separately scoped and never available to player-facing/general endpoints.
+- [ ] Ordinary and Production Relay read credentials remain read-only. The owner-approved DEV v0.2.6 exception may reuse the existing backend-only key with read-only `search` + broad `entity:write` as documented in ADR-0003; it is never exposed to players or used in Production.
 - [ ] Relay outages never cause local mirror mutation to be reported as a successful Foundry mutation.
 
 ## Verification
@@ -45,4 +45,4 @@ Static inspection, unit tests for authorization and operation routing, and integ
 
 ## Notes
 
-Decision: [ADR-0003](../decisions/ADR-0003-foundry-authority-and-read-only-relay.md). This requirement is approved by the project owner on 2026-11-25; implementation and verification remain open.
+Decision: [ADR-0003](../decisions/ADR-0003-foundry-authority-and-read-only-relay.md). This requirement is approved by the project owner on 2026-11-25; implementation and verification remain open. The explicit broad-scope DEV v0.2.6 credential exception was approved on 2026-12-12 and does not authorize Production.
