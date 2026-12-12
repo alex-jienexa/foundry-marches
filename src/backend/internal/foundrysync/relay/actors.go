@@ -117,6 +117,37 @@ func (c *Client) ListActors(ctx context.Context, worldID string) ([]ActorReferen
 	return actors, nil
 }
 
+// canonicalActorUUID accepts a world Actor UUID or a Scene Token UUID that
+// references an Actor. Snapshots must always use the canonical world-document UUID.
+func canonicalActorUUID(uuid, id string) (string, error) {
+	uuid = strings.TrimSpace(uuid)
+	id = strings.TrimSpace(id)
+	if uuid == "" && id != "" {
+		uuid = "Actor." + id
+	}
+
+	var actorID string
+	switch {
+	case strings.HasPrefix(uuid, "Actor."):
+		actorID = strings.TrimPrefix(uuid, "Actor.")
+	case strings.HasPrefix(uuid, "Scene.") && strings.Contains(uuid, ".Token."):
+		actorMarker := strings.LastIndex(uuid, ".Actor.")
+		if actorMarker < 0 {
+			return "", fmt.Errorf("unsupported Actor UUID %q", uuid)
+		}
+		actorID = uuid[actorMarker+len(".Actor."):]
+	default:
+		return "", fmt.Errorf("unsupported Actor UUID %q", uuid)
+	}
+	if actorID == "" || strings.Contains(actorID, ".") {
+		return "", fmt.Errorf("invalid Actor document ID in UUID %q", uuid)
+	}
+	if id != "" && id != actorID {
+		return "", fmt.Errorf("Actor UUID %q references ID %q, but result ID is %q", uuid, actorID, id)
+	}
+	return "Actor." + actorID, nil
+}
+
 func decodeActorSearchResponse(payload []byte) ([]ActorReference, error) {
 	var root map[string]json.RawMessage
 	if err := json.Unmarshal(payload, &root); err != nil {
@@ -146,22 +177,36 @@ func decodeActorSearchResponse(payload []byte) ([]ActorReference, error) {
 	}
 
 	actors := make([]ActorReference, 0, len(rows))
-	seen := make(map[string]struct{}, len(rows))
+	seen := make(map[string]int, len(rows))
+	direct := make(map[string]bool, len(rows))
 	for index, row := range rows {
 		var actor ActorReference
 		if err := json.Unmarshal(row, &actor); err != nil {
 			return nil, fmt.Errorf("%w: result %d: %v", ErrInvalidActorSearch, index, err)
 		}
-		if actor.UUID == "" && actor.ID != "" {
-			actor.UUID = "Actor." + actor.ID
+		if actor.DocumentType != "" && actor.DocumentType != "Actor" {
+			return nil, fmt.Errorf("%w: result %d has document type %q, expected Actor (uuid=%q, name=%q)", ErrInvalidActorSearch, index, actor.DocumentType, actor.UUID, actor.Name)
 		}
-		if !strings.HasPrefix(actor.UUID, "Actor.") || actor.Name == "" {
-			return nil, fmt.Errorf("%w: result %d has no canonical Actor UUID or name", ErrInvalidActorSearch, index)
+		if strings.TrimSpace(actor.Name) == "" {
+			return nil, fmt.Errorf("%w: result %d has no name (uuid=%q, id=%q)", ErrInvalidActorSearch, index, actor.UUID, actor.ID)
 		}
-		if _, exists := seen[actor.UUID]; exists {
+		originalUUID := strings.TrimSpace(actor.UUID)
+		canonicalUUID, err := canonicalActorUUID(originalUUID, actor.ID)
+		if err != nil {
+			return nil, fmt.Errorf("%w: result %d: %v (name=%q)", ErrInvalidActorSearch, index, err, actor.Name)
+		}
+		actor.UUID = canonicalUUID
+		actor.ID = strings.TrimPrefix(canonicalUUID, "Actor.")
+		isDirect := strings.HasPrefix(originalUUID, "Actor.")
+		if existingIndex, exists := seen[canonicalUUID]; exists {
+			if isDirect && !direct[canonicalUUID] {
+				actors[existingIndex] = actor
+				direct[canonicalUUID] = true
+			}
 			continue
 		}
-		seen[actor.UUID] = struct{}{}
+		seen[canonicalUUID] = len(actors)
+		direct[canonicalUUID] = isDirect
 		actors = append(actors, actor)
 	}
 	sort.Slice(actors, func(i, j int) bool { return actors[i].UUID < actors[j].UUID })

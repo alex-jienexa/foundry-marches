@@ -1,3 +1,10 @@
+## Latest checkpoint — исправление синхронизации Actor из Scene Token (2026-12-12)
+
+- Relay search возвращает как канонические `Actor.<id>`, так и ссылки `Scene.<scene>.Token.<token>.Actor.<id>`. Backend нормализует обе формы к UUID world Actor, проверяет совпадение поля `id`, дедуплицирует результаты и предпочитает прямую запись Actor.
+- Добавлены регрессионные тесты на оба UUID, дубликаты, приоритет канонической записи, fallback по ID, некорректные UUID/ID, пустое имя и неожиданный documentType.
+- Изменения собраны одним коммитом; автоматическая проверка CI после push должна подтвердить форматирование, тесты и vet. Ручная DEV-проверка синхронизации остаётся следующим шагом.
+- Foundry и Relay не изменялись; Production не затрагивалась.
+
 ## Latest checkpoint — TASK-025 и PR Stage 4–6 (2026-12-11)
 
 - Работа ведётся в `feat/v0.3`, PR Draft #6. Текущий проверенный кодовый HEAD: `72bf5ab7d6a29def24453659e9fb495664a1b0c8`; Project checks run `48873851840` passed полностью (Go format/tests/vet, Compose, docs, operations, PostgreSQL 15/16/18, migration rerun и isolated backup restore). Ручная DEV-приёмка ещё не пройдена.

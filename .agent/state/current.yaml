@@ -1,11 +1,11 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-12-11T23:55:00+03:00'
+updated_at: '2026-12-12T00:00:00+03:00'
 current_focus: "TASK-025 — ручная DEV-приёмка и RBAC/stale-interaction review; затем TASK-006"
 active_task: TASK-025
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-11: TASK-025 implementation ready for review. Project checks run 48873851840 passed on code commit 72bf5ab7d6a29def24453659e9fb495664a1b0c8: Go format/tests/vet, Compose, docs, operations, PostgreSQL 15/16/18, migration rerun and isolated backup restore. Manual DEV acceptance and owner RBAC/stale-interaction review remain pending.'
+last_checkpoint: '2026-12-12: Исправлена нормализация Actor UUID из Scene Token в Relay search; добавлены регрессионные тесты. CI и ручная DEV-проверка нового исправления ожидаются.'
 last_verified_commit: 72bf5ab7d6a29def24453659e9fb495664a1b0c8
 open_blockers:
 - TASK-025: ручная DEV-приёмка и независимый RBAC/stale-interaction review ещё не выполнены
