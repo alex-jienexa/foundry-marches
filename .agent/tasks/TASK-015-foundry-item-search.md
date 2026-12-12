@@ -1,11 +1,11 @@
 ---
 id: TASK-015
 title: Implement read-only Foundry Item search
-status: ready
+status: in_progress
 priority: high
 assignee: unassigned
 created_at: '2026-11-25'
-updated_at: '2026-11-25'
+updated_at: '2026-12-12'
 estimate: null
 parent: TASK-004
 depends_on:
@@ -63,3 +63,4 @@ Unit tests, Relay adapter tests with mocked responses, and end-to-end read-only 
 ## Progress log
 
 - 2026-11-25 — Создана как отдельный вертикальный поток поверх TASK-004.
+- 2026-12-12 — Добавлен первый read-only поиск world Items/Compendium Items через Relay `/search` и Discord `/item-search` с UUID/source identity и постраничным выводом. Actor embedded Items, подробная карточка, filters beyond document type, cache freshness and DEV acceptance remain outstanding.

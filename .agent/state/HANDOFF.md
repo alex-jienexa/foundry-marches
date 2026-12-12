@@ -1,3 +1,12 @@
+## Latest checkpoint — TASK-026: read-only поиск предметов Foundry (2026-12-12)
+
+- Работа ведётся в `feat/v0.3`, PR Draft #7. Добавлена команда `/item-search query:<название> page:<страница>`; backend проверяет зарегистрированного пользователя, Relay search выполняется read-only, результаты сохраняют UUID и источник, выдача разбита на страницы.
+- Relay 3.4.1 `GET /search` использует фильтр `documentType:Item`; Compendium entries включены по умолчанию. Этот endpoint не возвращает Actor embedded Items как самостоятельные world entities — их поиск остаётся отдельной частью TASK-015.
+- Аудит Relay 3.4.1: `POST /give` и `POST /remove` требуют общий scope `entity:write`, который также разрешает `/create`, `/update`, `/delete`, `/increase`, `/decrease`, `/kill`. Узкого Item-only scope в текущей версии нет. Не создавать/не подключать write key до отдельного решения о защите; обычный read key остаётся read-only.
+- PF2e Party Actor предварительно подтверждён как отдельный actor type; выдача в Party Sheet и соответствие ADR-0003 ещё требуют DEV проверки на установленной версии.
+- CI run 48969384940 выявил недостающий ItemSearchPath/gofmt и был исправлен в 0f4841e6e89425f90652fab38d04c241f08cd69a; новый CI run 48969534003 выполняется. Не считать текущий код проверенным до полного зелёного CI.
+- Не реализованы: Actor embedded Item search, подробная карточка Item, GM выдача, Party выдача, reward operations/history и ручная DEV acceptance. Production не затрагивалась.
+
 ## Latest checkpoint — исправления Discord UX приключений по DEV-приёмке (2026-12-12)
 
 - Владелец сообщил четыре дефекта: форматирование adventure-команд в `/help`, потеря причины из modal отмены, отсутствие доступа к заявкам из панелей, невозможность выбрать канал анонса.
