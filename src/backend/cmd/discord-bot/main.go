@@ -49,6 +49,10 @@ const (
 	HelpStatusPath            = "/api/internal/discord/help-status"
 	ItemSearchPath            = "/api/internal/discord/items/search"
 	ItemDetailPath            = "/api/internal/discord/items/detail"
+	ItemTargetsPath            = "/api/internal/discord/items/targets"
+	ItemInventoryPath          = "/api/internal/discord/items/inventory"
+	ItemGivePath               = "/api/internal/discord/items/give"
+	AdventureRewardsPath       = "/api/internal/discord/adventure/rewards"
 	ChatMessagePath           = "/api/internal/discord/chat/message"
 	CalendarStatePath         = "/api/internal/discord/calendar/state"
 	CalendarClockSetPath      = "/api/internal/discord/calendar/clock/set"
@@ -86,6 +90,7 @@ type bot struct {
 	pending                   map[string]pendingLink
 	pendingUnlinks            map[string]pendingUnlink
 	flows                     map[string]*selectionFlow
+	pendingItemGrants         map[string]pendingItemGrant
 	reportedErrors            map[string]time.Time
 	lastHealthState           string
 }
@@ -97,8 +102,16 @@ type pendingUnlink struct {
 	actorUUID, actorName, discordID, guildID, ownerDiscordID string
 	expiresAt                                                time.Time
 }
+type pendingItemGrant struct {
+	adventureID, operationID, targetCharacterID, sourceCharacterID, itemUUID string
+	quantity int
+	discordID, guildID string
+	expiresAt time.Time
+}
 type selectionFlow struct {
 	mode, stage, discordID, guildID, actorUUID, ownerDiscordID string
+	adventureID, itemUUID, sourceCharacterID string
+	quantity int
 	actors                                                     []actor
 	characters                                                 []character
 	page                                                       int
@@ -363,7 +376,7 @@ func main() {
 		guildID: guildID, foundryPublicBaseURL: foundryPublicBaseURL, campaignRoleID: campaignRoleID, adminChannelID: adminChannelID, chatChannelID: chatChannelID,
 		relayBaseURL: relayBaseURL, relayClientID: relayClientID, relayChatReadAPIKey: relayChatReadAPIKey, relayChatReadUserID: relayChatReadUserID, headlessUserID: headlessUserID, healthInterval: healthInterval,
 		client: &http.Client{Timeout: 12 * time.Second}, syncClient: &http.Client{Timeout: 10 * time.Minute}, pending: make(map[string]pendingLink), pendingUnlinks: make(map[string]pendingUnlink),
-		flows: make(map[string]*selectionFlow), reportedErrors: make(map[string]time.Time)}
+		flows: make(map[string]*selectionFlow), pendingItemGrants: make(map[string]pendingItemGrant), reportedErrors: make(map[string]time.Time)}
 	if len(apiToken) < 32 {
 		log.Fatal("DISCORD_BOT_API_TOKEN must contain at least 32 characters")
 	}
@@ -460,6 +473,9 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 		{Name: "character-spells", Description: "Показать заклинания персонажа", Options: []*discordgo.ApplicationCommandOption{{Name: "name", Description: "Имя или часть имени персонажа", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
 		{Name: "item-info", Description: "Показать карточку предмета Foundry по UUID", Options: []*discordgo.ApplicationCommandOption{{Name: "uuid", Description: "UUID предмета Foundry или компендиума", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
 		{Name: "item-search", Description: "Найти предмет в компендиумах и мире Foundry", Options: []*discordgo.ApplicationCommandOption{{Name: "query", Description: "Название или часть названия предмета", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "page", Description: "Страница результатов (по умолчанию 1)", Type: discordgo.ApplicationCommandOptionInteger, Required: false}}},
+		{Name: "item-inventory", Description: "Просмотреть актуальный инвентарь выбранного Actor Foundry"},
+		{Name: "item-give", Description: "Выдать предмет из Foundry персонажу приключения", Options: []*discordgo.ApplicationCommandOption{{Name: "adventure_id", Description: "UUID приключения", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "item_uuid", Description: "UUID предмета Compendium или World Item", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "quantity", Description: "Количество (1–999)", Type: discordgo.ApplicationCommandOptionInteger, Required: true}, {Name: "source_character_id", Description: "UUID персонажа-источника для передачи Actor → Actor", Type: discordgo.ApplicationCommandOptionString, Required: false}}},
+		{Name: "adventure-rewards", Description: "Показать историю выдачи наград приключения", Options: []*discordgo.ApplicationCommandOption{{Name: "adventure_id", Description: "UUID приключения", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
 		{Name: "integration-status", Description: "Проверить доступность API, Relay и Foundry"},
 		{Name: "role-grant", Description: "Назначить роль зарегистрированному участнику",
 			Options: []*discordgo.ApplicationCommandOption{
@@ -713,6 +729,101 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			return
 		}
 		b.editEmbed(s, i, itemSearchEmbed(o["query"], result))
+	case "item-inventory":
+		var targets struct {
+			Characters []character `json:"characters"`
+		}
+		if err := b.post(ItemTargetsPath, id, &targets); err != nil {
+			b.edit(s, i, "Не удалось получить список Actor: "+err.Error(), nil)
+			return
+		}
+		if len(targets.Characters) == 0 {
+			b.edit(s, i, "Нет связанных персонажей с доступным инвентарём Foundry.", nil)
+			return
+		}
+		flow := &selectionFlow{mode: "item-inventory", stage: "character", discordID: u.ID, guildID: i.GuildID, characters: targets.Characters, expiresAt: time.Now().Add(10*time.Minute)}
+		key, err := randomKey()
+		if err != nil {
+			b.edit(s, i, "Не удалось подготовить выбор персонажа.", nil)
+			return
+		}
+		b.mu.Lock()
+		b.pruneFlowsLocked()
+		b.flows[key] = flow
+		b.mu.Unlock()
+		b.edit(s, i, "Выбери персонажа, чей актуальный инвентарь нужно прочитать из Foundry:", b.characterSelectionComponents(key, flow))
+	case "item-give":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		quantity, err := strconv.Atoi(o["quantity"])
+		if err != nil || quantity < 1 || quantity > 999 {
+			b.edit(s, i, "Количество должно быть от 1 до 999.", nil)
+			return
+		}
+		var targets struct {
+			Characters []character `json:"characters"`
+		}
+		if err := b.post(ItemTargetsPath, id, &targets); err != nil {
+			b.edit(s, i, "Не удалось получить список персонажей: "+err.Error(), nil)
+			return
+		}
+		if len(targets.Characters) == 0 {
+			b.edit(s, i, "Нет связанных персонажей, которым можно выдать предмет.", nil)
+			return
+		}
+		flow := &selectionFlow{
+			mode: "item-give", stage: "character", discordID: u.ID, guildID: i.GuildID,
+			characters: targets.Characters, adventureID: o["adventure_id"], itemUUID: o["item_uuid"],
+			sourceCharacterID: o["source_character_id"], quantity: quantity, expiresAt: time.Now().Add(10*time.Minute),
+		}
+		key, err := randomKey()
+		if err != nil {
+			b.edit(s, i, "Не удалось подготовить выбор получателя.", nil)
+			return
+		}
+		b.mu.Lock()
+		b.pruneFlowsLocked()
+		b.flows[key] = flow
+		b.mu.Unlock()
+		b.edit(s, i, "Выбери получателя награды. После выбора потребуется отдельное подтверждение:", b.characterSelectionComponents(key, flow))
+	case "adventure-rewards":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		var history struct {
+			Rewards []struct {
+				TargetID string `json:"target_character_id"`
+				SourceID string `json:"source_character_id"`
+				ItemUUID string `json:"item_uuid"`
+				ItemName string `json:"item_name"`
+				Quantity int `json:"quantity"`
+				Status string `json:"status"`
+				Error string `json:"error"`
+			} `json:"rewards"`
+		}
+		if err := b.post(AdventureRewardsPath, struct {
+			identity
+			AdventureID string `json:"adventure_id"`
+		}{id, o["adventure_id"]}, &history); err != nil {
+			b.edit(s, i, "Не удалось получить историю наград: "+err.Error(), nil)
+			return
+		}
+		if len(history.Rewards) == 0 {
+			b.edit(s, i, "Для этого приключения ещё нет операций выдачи наград.", nil)
+			return
+		}
+		fields := make([]*discordgo.MessageEmbedField, 0, len(history.Rewards))
+		for _, reward := range history.Rewards {
+			value := fmt.Sprintf("Получатель: %s\nКоличество: %d · Статус: %s\nUUID: %s", reward.TargetID, reward.Quantity, reward.Status, truncateLabel(reward.ItemUUID))
+			if reward.SourceID != "" {
+				value += "\nИсточник: " + reward.SourceID
+			}
+			if reward.Error != "" {
+				value += "\n⚠️ " + truncateLabel(reward.Error)
+			}
+			fields = append(fields, &discordgo.MessageEmbedField{Name: truncateLabel(reward.ItemName), Value: value, Inline: false})
+		}
+		if len(fields) > 25 {
+			fields = fields[:25]
+		}
+		b.editEmbed(s, i, &discordgo.MessageEmbed{Title: "История наград приключения", Color: 0x5865F2, Fields: fields})
 	case "campaign":
 		var state campaignStateResult
 		if err := b.post(CampaignStatePath, id, &state); err != nil {
@@ -1071,6 +1182,10 @@ func (b *bot) startMyCharacterLookup(s *discordgo.Session, i *discordgo.Interact
 }
 
 func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-item-give:") {
+		b.handleItemGiveButton(s, i)
+		return
+	}
 	if b.handleAdventureComponent(s, i) {
 		return
 	}
@@ -1271,6 +1386,79 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		if chosen == nil {
 			b.mu.Unlock()
 			b.reply(s, i, "Выбранный персонаж отсутствует в списке. Запусти команду заново.", nil)
+			return
+		}
+		if flow.mode == "item-inventory" {
+			delete(b.flows, key)
+			b.mu.Unlock()
+			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+				return
+			}
+			var inventory struct {
+				ActorUUID string `json:"actor_uuid"`
+				Items []struct {
+					UUID string `json:"uuid"`
+					Name string `json:"name"`
+					Type string `json:"type"`
+					Quantity *int `json:"quantity"`
+					Level *int `json:"level"`
+				} `json:"items"`
+			}
+			if err := b.post(ItemInventoryPath, struct {
+				identity
+				CharacterID string `json:"character_id"`
+			}{b.identity(i, u), chosen.ID}, &inventory); err != nil {
+				b.edit(s, i, "Не удалось загрузить инвентарь Foundry: "+err.Error(), nil)
+				return
+			}
+			fields := make([]*discordgo.MessageEmbedField, 0, len(inventory.Items))
+			for _, item := range inventory.Items {
+				quantity := "?"
+				if item.Quantity != nil {
+					quantity = strconv.Itoa(*item.Quantity)
+				}
+				value := fmt.Sprintf("Тип: %s · Количество: %s\nUUID: %s", item.Type, quantity, truncateLabel(item.UUID))
+				if item.Level != nil {
+					value += " · Уровень: " + strconv.Itoa(*item.Level)
+				}
+				fields = append(fields, &discordgo.MessageEmbedField{Name: truncateLabel(item.Name), Value: value, Inline: false})
+			}
+			if len(fields) > 25 {
+				fields = fields[:25]
+			}
+			if len(fields) == 0 {
+				b.edit(s, i, "Инвентарь Actor "+escapeDiscordMarkdown(chosen.Name)+" пуст.", nil)
+				return
+			}
+			b.editEmbed(s, i, &discordgo.MessageEmbed{
+				Title: truncateLabel(escapeDiscordMarkdown(chosen.Name)) + " · Инвентарь Foundry",
+				Description: "Актуальный снимок прочитан напрямую из Foundry. Actor: " + inventory.ActorUUID,
+				Color: 0x5865F2, Fields: fields,
+			})
+			return
+		}
+		if flow.mode == "item-give" {
+			pendingKey, err := randomKey()
+			operationID, uuidErr := randomUUID()
+			if err != nil || uuidErr != nil {
+				b.mu.Unlock()
+				b.reply(s, i, "Не удалось подготовить подтверждение выдачи.", nil)
+				return
+			}
+			b.pendingItemGrants[pendingKey] = pendingItemGrant{
+				adventureID: flow.adventureID, operationID: operationID, targetCharacterID: chosen.ID,
+				sourceCharacterID: flow.sourceCharacterID, itemUUID: flow.itemUUID, quantity: flow.quantity,
+				discordID: u.ID, guildID: i.GuildID, expiresAt: time.Now().Add(10 * time.Minute),
+			}
+			delete(b.flows, key)
+			b.mu.Unlock()
+			sourceLabel := "Compendium / World Item"
+			if flow.sourceCharacterID != "" {
+				sourceLabel = "Actor персонажа " + flow.sourceCharacterID
+			}
+			message := fmt.Sprintf("Подтверди выдачу предмета\n\nПолучатель: %s\nИсточник: %s\nПредмет UUID: %s\nКоличество: %d\nПриключение: %s\n\nПосле подтверждения будет выполнена одна операция Relay и проверен Actor read-back. При неопределённом результате повторно не запускай выдачу.", escapeDiscordMarkdown(chosen.Name), sourceLabel, truncateLabel(flow.itemUUID), flow.quantity, flow.adventureID)
+			components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "Подтвердить выдачу", Style: discordgo.SuccessButton, CustomID: "fm-item-give:" + pendingKey}}}}
+			b.edit(s, i, message, components)
 			return
 		}
 		actorUUID := flow.actorUUID
@@ -1532,6 +1720,11 @@ func (b *bot) pruneFlowsLocked() {
 	for key, pending := range b.pendingUnlinks {
 		if now.After(pending.expiresAt) {
 			delete(b.pendingUnlinks, key)
+		}
+	}
+	for key, pending := range b.pendingItemGrants {
+		if now.After(pending.expiresAt) {
+			delete(b.pendingItemGrants, key)
 		}
 	}
 }
