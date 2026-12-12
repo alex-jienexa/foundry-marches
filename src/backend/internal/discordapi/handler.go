@@ -69,7 +69,9 @@ type Handler struct {
 	itemSearch interface {
 		SearchItems(context.Context, string) ([]relay.ItemReference, error)
 	}
-	itemDetail interface { GetItem(context.Context, string) (*pf2e.DecodedItem, error) }
+	itemDetail interface {
+		GetItem(context.Context, string) (*pf2e.DecodedItem, error)
+	}
 }
 
 func NewHandler(db *sql.DB, foundry *characters.FoundryRepository, apiToken, guildID, worldID string, adminUserIDs []string) (*Handler, error) {
@@ -95,7 +97,11 @@ func (h *Handler) SetSyncService(syncer interface {
 	h.syncer = syncer
 }
 
-func (h *Handler) SetItemDetailService(service interface { GetItem(context.Context, string) (*pf2e.DecodedItem, error) }) { h.itemDetail = service }
+func (h *Handler) SetItemDetailService(service interface {
+	GetItem(context.Context, string) (*pf2e.DecodedItem, error)
+}) {
+	h.itemDetail = service
+}
 
 func (h *Handler) SetItemSearchService(service interface {
 	SearchItems(context.Context, string) ([]relay.ItemReference, error)

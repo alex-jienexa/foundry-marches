@@ -660,13 +660,42 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		b.startCharacterLookup(s, i, id, u, o["name"], "spells")
 	case "item-info":
 		o := commandOptions(i.ApplicationCommandData().Options)
-		var detail struct { UUID string `json:"uuid"`; Name string `json:"name"`; Type string `json:"type"`; Quantity *int `json:"quantity"`; Level *int `json:"level"`; Category string `json:"category"`; CompendiumSource *string `json:"compendium_source"`; System map[string]json.RawMessage `json:"system"` }
-		if err := b.post(ItemDetailPath, struct { identity; UUID string `json:"uuid"` }{id,o["uuid"]}, &detail); err != nil { b.edit(s,i,"Не удалось получить карточку предмета: "+err.Error(),nil); return }
-		fields := []*discordgo.MessageEmbedField{{Name:"Тип",Value:detail.Type,Inline:true},{Name:"UUID",Value:"`"+truncateLabel(detail.UUID)+"`",Inline:false}}
-		if detail.Level != nil { fields=append(fields,&discordgo.MessageEmbedField{Name:"Уровень",Value:strconv.Itoa(*detail.Level),Inline:true}) }
-		if detail.Quantity != nil { fields=append(fields,&discordgo.MessageEmbedField{Name:"Количество",Value:strconv.Itoa(*detail.Quantity),Inline:true}) }
-		if detail.CompendiumSource != nil { fields=append(fields,&discordgo.MessageEmbedField{Name:"Источник",Value:truncateLabel(*detail.CompendiumSource),Inline:false}) }
-		b.editEmbed(s,i,&discordgo.MessageEmbed{Title:truncateLabel(escapeDiscordMarkdown(detail.Name)),Description:"Категория: "+escapeDiscordMarkdown(detail.Category),Color:0x5865F2,Fields:fields})
+		var detail struct {
+			UUID             string                     `json:"uuid"`
+			Name             string                     `json:"name"`
+			Type             string                     `json:"type"`
+			Quantity         *int                       `json:"quantity"`
+			Level            *int                       `json:"level"`
+			Category         string                     `json:"category"`
+			CompendiumSource *string                    `json:"compendium_source"`
+			System           map[string]json.RawMessage `json:"system"`
+		}
+		if err := b.post(ItemDetailPath, struct {
+			identity
+			UUID string `json:"uuid"`
+		}{id, o["uuid"]}, &detail); err != nil {
+			b.edit(s, i, "Не удалось получить карточку предмета: "+err.Error(), nil)
+			return
+		}
+		fields := []*discordgo.MessageEmbedField{
+			{Name: "Тип", Value: detail.Type, Inline: true},
+			{Name: "UUID", Value: "`" + truncateLabel(detail.UUID) + "`", Inline: false},
+		}
+		if detail.Level != nil {
+			fields = append(fields, &discordgo.MessageEmbedField{Name: "Уровень", Value: strconv.Itoa(*detail.Level), Inline: true})
+		}
+		if detail.Quantity != nil {
+			fields = append(fields, &discordgo.MessageEmbedField{Name: "Количество", Value: strconv.Itoa(*detail.Quantity), Inline: true})
+		}
+		if detail.CompendiumSource != nil {
+			fields = append(fields, &discordgo.MessageEmbedField{Name: "Источник", Value: truncateLabel(*detail.CompendiumSource), Inline: false})
+		}
+		b.editEmbed(s, i, &discordgo.MessageEmbed{
+			Title:       truncateLabel(escapeDiscordMarkdown(detail.Name)),
+			Description: "Категория: " + escapeDiscordMarkdown(detail.Category),
+			Color:       0x5865F2,
+			Fields:      fields,
+		})
 	case "item-search":
 		o := commandOptions(i.ApplicationCommandData().Options)
 		page, _ := strconv.Atoi(o["page"])

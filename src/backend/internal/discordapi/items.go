@@ -54,7 +54,7 @@ func (h *Handler) getItemDetail(w http.ResponseWriter, r *http.Request) {
 		"quantity": item.Character.Quantity, "level": item.Character.Level,
 		"category": item.Character.Category, "slug": item.Character.Slug,
 		"compendium_source": item.Character.CompendiumSource,
-		"system": item.Foundry.System, "raw": item.RawSnapshot,
+		"system":            item.Foundry.System, "raw": item.RawSnapshot,
 	})
 }
 
