@@ -47,7 +47,7 @@ const (
 	FoundrySyncPath           = "/api/internal/discord/foundry-sync"
 	IntegrationStatusPath     = "/api/internal/discord/integration-status"
 	HelpStatusPath            = "/api/internal/discord/help-status"
-	ItemSearchPath             = "/api/internal/discord/items/search"
+	ItemSearchPath            = "/api/internal/discord/items/search"
 	ChatMessagePath           = "/api/internal/discord/chat/message"
 	CalendarStatePath         = "/api/internal/discord/calendar/state"
 	CalendarClockSetPath      = "/api/internal/discord/calendar/clock/set"

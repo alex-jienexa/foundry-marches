@@ -14,7 +14,7 @@ const maxItemSearchResults = 500
 
 var (
 	ErrItemSearchLimitReached = errors.New("Foundry Item search reached Relay's result limit; refusing an incomplete result set")
-	ErrInvalidItemSearch     = errors.New("invalid Foundry Item search response")
+	ErrInvalidItemSearch      = errors.New("invalid Foundry Item search response")
 )
 
 // ItemReference is the stable, lightweight identity returned by Relay search.
