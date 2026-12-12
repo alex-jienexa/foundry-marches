@@ -150,13 +150,13 @@ func renderFoundryDescription(source string, resolve itemReferenceResolver) (str
 		i++
 	}
 	value := out.String()
-	value = regexp.MustCompile("(?i)<br\\s*/?>").ReplaceAllString(value, "\\n")
+	value = regexp.MustCompile("(?i)<br\\s*/?>").ReplaceAllString(value, "\n")
 	value = regexp.MustCompile("(?i)<(?:strong|b)(?:\\s+[^>]*)?>").ReplaceAllString(value, "**")
 	value = regexp.MustCompile("(?i)</(?:strong|b)>").ReplaceAllString(value, "**")
 	value = regexp.MustCompile("(?i)<(?:em|i)(?:\\s+[^>]*)?>").ReplaceAllString(value, "*")
 	value = regexp.MustCompile("(?i)</(?:em|i)>").ReplaceAllString(value, "*")
-	value = regexp.MustCompile("(?i)<li(?:\\s+[^>]*)?>").ReplaceAllString(value, "\\n• ")
-	value = regexp.MustCompile("(?i)</?(?:p|div|h[1-6]|ul|ol|li|blockquote|section|article)(?:\\s+[^>]*)?>").ReplaceAllString(value, "\\n")
+	value = regexp.MustCompile("(?i)<li(?:\\s+[^>]*)?>").ReplaceAllString(value, "\n• ")
+	value = regexp.MustCompile("(?i)</?(?:p|div|h[1-6]|ul|ol|li|blockquote|section|article)(?:\\s+[^>]*)?>").ReplaceAllString(value, "\n")
 	value = foundryHTMLTagPattern.ReplaceAllString(value, "")
 	value = html.UnescapeString(value)
 	value = strings.TrimSpace(value)

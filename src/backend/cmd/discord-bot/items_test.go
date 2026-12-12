@@ -112,6 +112,9 @@ func TestFoundryEnrichersAreRenderedWithLinksAndFormatting(t *testing.T) {
 	if len(refs) != 1 || refs[0] != "Compendium.pf2e.actionspf2e.Item.KAVf7AmRnbCAHrkT" {
 		t.Fatalf("refs %#v", refs)
 	}
+	if !strings.Contains(got, "\n") || strings.Contains(got, "\\n") {
+		t.Fatalf("paragraph breaks were not rendered as real newlines: %q", got)
+	}
 }
 func TestItemSystemMetadataFieldsExposeAbilityAndSpellData(t *testing.T) {
 	system := map[string]json.RawMessage{"actions": []byte("{\"value\":2}"), "frequency": []byte("{\"value\":\"once per day\"}"), "requirements": []byte("{\"value\":\"shield in hand\"}"), "traditions": []byte("{\"value\":[\"arcane\",\"occult\"]}")}
