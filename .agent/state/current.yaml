@@ -5,8 +5,8 @@ updated_at: '2026-12-12T12:00:00+03:00'
 current_focus: "TASK-026 — поиск предметов Foundry; далее карточка Item, безопасная GM-выдача и награды"
 active_task: TASK-026
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-12: Реализован первый срез TASK-026 — read-only /item-search для world Items и Compendium Items; добавлены Relay adapter tests и Discord UX. CI требует gofmt/ItemSearchPath correction; повторная проверка ожидается.'
-last_verified_commit: 0f4841e6e89425f90652fab38d04c241f08cd69a
+last_checkpoint: '2026-12-12: Первый срез TASK-026 — read-only /item-search для world Items и Compendium Items — прошёл Project checks run 48969954637 полностью (backend, Compose, docs, operations, PostgreSQL 15/16/18). Ручная DEV-проверка ожидается.'
+last_verified_commit: 4fb5cf39b2a50add63e537735483c5c9b0927662
 open_blockers:
 - TASK-026: item-search CI и DEV проверка Relay 3.4.1 ожидаются; Actor embedded Item search, detail card, GM give, Party Sheet и reward history не реализованы
 - TASK-019: Relay 3.4.1 entity:write scope открывает все entity mutation endpoints; не создавать/не подключать write key до отдельного security decision

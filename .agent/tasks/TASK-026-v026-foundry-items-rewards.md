@@ -155,4 +155,4 @@ Backend остаётся границей авторизации; Discord compon
 
 - 2026-12-12 — Начат первый функциональный срез: read-only поиск world Items и Compendium Items через Relay `GET /search`, команда Discord `/item-search`, UUID/source identity и пагинация. Actor embedded Items, подробная карточка, выдача, Party Sheet и reward history остаются открытыми.
 - 2026-12-12 — Аудит Relay 3.4.1: `GET /search` требует scope `search`; `POST /give` и `POST /remove` требуют общий `entity:write`, который также разрешает create/update/delete/increase/decrease/kill. Узкого scope только для Item mutation в этой версии нет. Не подключать write key до отдельного решения по защите и approval.
-- 2026-12-12 — Реализация ещё не прошла CI и DEV acceptance; не переводить TASK-026 в review/done.
+- 2026-12-12 — Project checks run `48969954637` прошёл полностью: backend gofmt/tests/vet, Compose build, Documentation, Operations и PostgreSQL 15/16/18. Ручная DEV acceptance ещё не выполнена; TASK-026 остаётся in_progress.
