@@ -1,8 +1,8 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-12-12T17:31:00+03:00'
-current_focus: "TASK-027–029 — декомпозиция и продолжение системы наград; TASK-027 частично реализован, TASK-028 заблокирован, TASK-029 частично реализован"
+updated_at: '2026-12-12T18:10:00+03:00'
+current_focus: "Исправление проекции заклинаний PF2e 8.7.0 по реальным Foundry JSON; TASK-027–029 остаются в работе"
 active_task: TASK-027
 active_branch: feat/v0.3
 last_checkpoint: '2026-12-12: TASK-027–029 created and audited on feat/v0.3. Character item-give and reward history partially implemented under TASK-026; Party Sheet research blocked; draft reward panel/recovery outstanding. Previously approved Relay key has since been revoked by owner; do not use it.'
@@ -56,6 +56,7 @@ next_actions:
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - TASK-019: Item removal remains unimplemented; any future Item write requires a new active credential and explicit owner authorization
 recent_changes:
+- "Spell projection: исправлено чтение традиций из system.traits.traditions вместо traits.value; добавлены damage/range/area/target/duration и тесты по реальным PF2e 8.7.0 JSON; CI и DEV acceptance ожидаются"
 - "TASK-026: exact read-back quantity deltas enforced for target grants and source transfers; single unstacked Item transfers supported only at quantity 1; regression tests and full Project checks run 48986862804 passed on fd4c14351213cd46fb85d93dc063f2b04d243920"
 - "TASK-026: repaired missing Discord item-give confirmation handler and UUID v4 generator; gofmt, Go tests/vet, Compose and PostgreSQL 15/16/18 passed in run 48986345742 on e3f2d197d88558857415d37e1d9656a8491b4a10; DEV acceptance remains pending"
 - "TASK-005: ручная DEV-приёмка подтверждена владельцем; базовый lifecycle, панель и Embed-запись приняты; TASK-025 создан для расширенного GM UX"

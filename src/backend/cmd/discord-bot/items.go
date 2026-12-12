@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"html"
 	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/bwmarrin/discordgo"
@@ -396,50 +398,37 @@ func itemArmorFields(system map[string]json.RawMessage) []*discordgo.MessageEmbe
 }
 func itemSpellFields(system map[string]json.RawMessage) []*discordgo.MessageEmbedField {
 	var fields []*discordgo.MessageEmbedField
-	actions := itemRawString(itemObjectField(system["time"], "value"))
-	if actions == "" {
-		actions = itemRawString(itemObjectField(system["actions"], "value"))
+	actions:=itemRawString(itemObjectField(system["time"],"value")); if actions=="" { actions=itemRawString(itemObjectField(system["actions"],"value")) }
+	if actions!="" {
+		labels:=map[string]string{"1":"◆ 1 действие","2":"◆◆ 2 действия","3":"◆◆◆ 3 действия","free":"◇ свободное действие","reaction":"↶ реакция"}
+		if label:=labels[strings.ToLower(actions)]; label!="" { actions=label } else if _,err:=strconv.Atoi(actions); err==nil { actions+=" действия" }
+		fields=append(fields,&discordgo.MessageEmbedField{Name:"Сотворение",Value:escapeDiscordMarkdown(actions),Inline:true})
 	}
-	if actions != "" {
-		labels := map[string]string{"1": "◆ 1 действие", "2": "◆◆ 2 действия", "3": "◆◆◆ 3 действия", "free": "◇ свободное действие", "reaction": "↶ реакция"}
-		if label := labels[strings.ToLower(actions)]; label != "" {
-			actions = label
-		} else {
-			actions += " действия"
-		}
-		fields = append(fields, &discordgo.MessageEmbedField{Name: "Сотворение", Value: escapeDiscordMarkdown(actions), Inline: true})
-	}
-	traditionLabels := map[string]string{"arcane": "арканная", "divine": "сакральная", "occult": "оккультная", "primal": "природная"}
-	var traitValues struct {
-		Value []string `json:"value"`
-	}
-	if json.Unmarshal(system["traits"], &traitValues) == nil {
+	traditionLabels:=map[string]string{"arcane":"арканная","divine":"сакральная","occult":"оккультная","primal":"природная"}
+	var traitData struct { Traditions []string `json:"traditions"` }
+	if json.Unmarshal(system["traits"],&traitData)==nil {
 		var traditions []string
-		for _, trait := range traitValues.Value {
-			if label := traditionLabels[strings.ToLower(trait)]; label != "" {
-				traditions = append(traditions, label)
-			}
-		}
-		if len(traditions) > 0 {
-			fields = append(fields, &discordgo.MessageEmbedField{Name: "Традиция", Value: strings.Join(uniqueNonEmptyStrings(traditions), ", "), Inline: true})
-		}
+		for _,tradition:=range uniqueNonEmptyStrings(traitData.Traditions) { if label:=traditionLabels[strings.ToLower(tradition)]; label!="" { traditions=append(traditions,label) } }
+		if len(traditions)>0 { label:="Традиции"; if len(traditions)==1 { label="Традиция" }; fields=append(fields,&discordgo.MessageEmbedField{Name:label,Value:strings.Join(traditions,", "),Inline:true}) }
 	}
-	save := itemObjectField(system["defense"], "save")
-	if len(save) == 0 {
-		save = itemObjectField(system["defense"], "savingThrow")
+	var damageEntries map[string]json.RawMessage
+	if json.Unmarshal(system["damage"],&damageEntries)==nil {
+		keys:=make([]string,0,len(damageEntries)); for key:=range damageEntries { keys=append(keys,key) }; sort.Strings(keys)
+		damageTypes:=map[string]string{"bludgeoning":"дробящий","piercing":"колющий","slashing":"рубящий","fire":"огнём","cold":"холодом","electricity":"электричеством","acid":"кислотой","sonic":"звуком","poison":"ядом","mental":"ментальный","force":"силой","spirit":"духовный","vitality":"жизненный","void":"негативной энергией"}
+		var parts []string
+		for _,key:=range keys { entry:=damageEntries[key]; formula:=itemRawString(itemObjectField(entry,"formula")); if formula=="" { continue }; kind:=strings.ToLower(itemRawString(itemObjectField(entry,"type"))); if label:=damageTypes[kind]; label!="" { formula+=" "+label } else if kind!="" { formula+=" ("+kind+")" }; parts=append(parts,formula) }
+		if len(parts)>0 { fields=append(fields,&discordgo.MessageEmbedField{Name:"Урон",Value:truncateLabel(escapeDiscordMarkdown(strings.Join(parts,"; "))),Inline:true}) }
 	}
-	statistic := itemRawString(itemObjectField(save, "statistic"))
-	isBasic := string(itemObjectField(save, "basic")) == "true"
-	saves := map[string]string{"fortitude": "Стойкость", "reflex": "Рефлекс", "will": "Воля"}
-	if label := saves[strings.ToLower(statistic)]; label != "" {
-		value := label
-		if isBasic {
-			value += " (базовый спасбросок)"
-		} else {
-			value += " (спасбросок)"
-		}
-		fields = append(fields, &discordgo.MessageEmbedField{Name: "Защита", Value: value, Inline: true})
+	if value:=itemRawString(itemObjectField(system["range"],"value")); value!="" { fields=append(fields,&discordgo.MessageEmbedField{Name:"Дистанция",Value:truncateLabel(escapeDiscordMarkdown(value)),Inline:true}) }
+	if area:=system["area"]; len(area)>0 && string(area)!="null" {
+		kind:=itemRawString(itemObjectField(area,"type")); size:=itemRawString(itemObjectField(area,"value")); areaTypes:=map[string]string{"burst":"взрыв","cone":"конус","emanation":"эманация","line":"линия"}; if label:=areaTypes[kind]; label!="" { kind=label }
+		if size!="" && kind!="" { fields=append(fields,&discordgo.MessageEmbedField{Name:"Область",Value:escapeDiscordMarkdown(size+"-футовый "+kind),Inline:true}) }
 	}
+	if target:=itemRawString(itemObjectField(system["target"],"value")); target!="" { fields=append(fields,&discordgo.MessageEmbedField{Name:"Цель",Value:truncateLabel(escapeDiscordMarkdown(target)),Inline:true}) }
+	if duration:=itemRawString(itemObjectField(system["duration"],"value")); duration!="" { if string(itemObjectField(system["duration"],"sustained"))=="true" { duration+=" (поддерживаемое)" }; fields=append(fields,&discordgo.MessageEmbedField{Name:"Длительность",Value:truncateLabel(escapeDiscordMarkdown(duration)),Inline:true}) }
+	save:=itemObjectField(system["defense"],"save"); if len(save)==0 { save=itemObjectField(system["defense"],"savingThrow") }; statistic:=itemRawString(itemObjectField(save,"statistic")); basic:=string(itemObjectField(save,"basic"))=="true"
+	saves:=map[string]string{"fortitude":"Стойкость","reflex":"Рефлекс","will":"Воля"}
+	if label:=saves[strings.ToLower(statistic)]; label!="" { value:=label+" (спасбросок)"; if basic { value=label+" (базовый спасбросок)" }; fields=append(fields,&discordgo.MessageEmbedField{Name:"Защита",Value:value,Inline:true}) }
 	return fields
 }
 func itemSpecificMetadataFields(itemType string, system map[string]json.RawMessage) []*discordgo.MessageEmbedField {
@@ -461,7 +450,6 @@ func itemSystemMetadataFields(system map[string]json.RawMessage) []*discordgo.Me
 	}{
 		{"actions", "Действия"}, {"actionType", "Тип действия"}, {"traditions", "Традиции"}, {"tradition", "Традиция"},
 		{"frequency", "Частота"}, {"requirements", "Требования"}, {"trigger", "Триггер"}, {"cost", "Стоимость применения"},
-		{"area", "Область"}, {"target", "Цель"}, {"duration", "Длительность"},
 		{"materials", "Материалы"},
 		{"prerequisites", "Предварительные условия"}, {"access", "Доступ"}, {"spellType", "Тип заклинания"},
 	}
