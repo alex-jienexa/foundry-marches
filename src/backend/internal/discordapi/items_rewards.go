@@ -150,14 +150,24 @@ func (h *Handler) itemInventory(w http.ResponseWriter, r *http.Request) {
 	for _, item := range document.Items {
 		uuid := actor.UUID + ".Item." + item.ID
 		decoded, decodeErr := pf2e.DecodeItem(mustJSON(item))
-		if decodeErr != nil {
-			continue
+		var image, quantity, level, category, slug, compendiumSource any
+		if decodeErr == nil {
+			image = decoded.Foundry.Image
+			quantity = decoded.Character.Quantity
+			level = decoded.Character.Level
+			category = decoded.Character.Category
+			slug = decoded.Character.Slug
+			compendiumSource = decoded.Character.CompendiumSource
+		} else if rawQuantity, ok := item.System["quantity"]; ok {
+			var value int
+			if json.Unmarshal(rawQuantity, &value) == nil {
+				quantity = value
+			}
 		}
 		items = append(items, map[string]any{
 			"uuid": uuid, "id": item.ID, "name": item.Name, "type": item.Type,
-			"image": decoded.Foundry.Image, "quantity": decoded.Character.Quantity,
-			"level": decoded.Character.Level, "category": decoded.Character.Category,
-			"slug": decoded.Character.Slug, "compendium_source": decoded.Character.CompendiumSource,
+			"image": image, "quantity": quantity, "level": level, "category": category,
+			"slug": slug, "compendium_source": compendiumSource,
 		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"actor_uuid": actor.UUID, "actor_type": actor.Type, "items": items})
@@ -282,8 +292,8 @@ WHERE a.id = $1 AND a.world_id = $2
 	}
 	defer func() { _ = tx.Rollback() }()
 	var existing struct {
-		AdventureID, TargetID, ItemUUID, Status string
-		Quantity                                int
+		AdventureID, TargetID, SourceID, ItemUUID, Status, InitiatedBy string
+		Quantity int
 	}
 	err = tx.QueryRowContext(r.Context(), `
 INSERT INTO adventure_reward_operations (
@@ -291,7 +301,7 @@ INSERT INTO adventure_reward_operations (
   target_actor_uuid, source_actor_uuid, item_uuid, item_name, quantity, initiated_by, status
 ) VALUES ($1,$2,$3,NULLIF($4,'')::uuid,$5,NULLIF($6,''),$7,$8,$9,$10,'processing')
 ON CONFLICT (operation_id) DO NOTHING
-RETURNING adventure_id::text, target_character_id::text, item_uuid, status, quantity
+RETURNING adventure_id::text, target_character_id::text, COALESCE(source_character_id::text,''), item_uuid, status, initiated_by::text, quantity
 `, req.OperationID, req.AdventureID, req.TargetCharacterID, req.SourceCharacterID,
 		target.UUID, source.UUID, req.ItemUUID, item.Foundry.Name, req.Quantity, userID).
 		Scan(&existing.AdventureID, &existing.TargetID, &existing.SourceID, &existing.ItemUUID, &existing.Status, &existing.InitiatedBy, &existing.Quantity)
@@ -299,18 +309,20 @@ RETURNING adventure_id::text, target_character_id::text, item_uuid, status, quan
 		err = tx.QueryRowContext(r.Context(), `
 SELECT adventure_id::text, target_character_id::text, COALESCE(source_character_id::text,''), item_uuid, status, initiated_by::text, quantity
 FROM adventure_reward_operations WHERE operation_id = $1 FOR UPDATE
-`, req.OperationID).Scan(&existing.AdventureID, &existing.TargetID, &existing.ItemUUID, &existing.Status, &existing.Quantity)
+`, req.OperationID).Scan(&existing.AdventureID, &existing.TargetID, &existing.SourceID, &existing.ItemUUID, &existing.Status, &existing.InitiatedBy, &existing.Quantity)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "не удалось проверить idempotency операции")
 			return
 		}
 		if existing.AdventureID != req.AdventureID || existing.TargetID != req.TargetCharacterID ||
-			existing.ItemUUID != req.ItemUUID || existing.Quantity != req.Quantity {
+			existing.SourceID != req.SourceCharacterID || existing.ItemUUID != req.ItemUUID || existing.Quantity != req.Quantity || existing.InitiatedBy != userID {
 			writeError(w, http.StatusConflict, "operation_id уже использован для другой выдачи")
 			return
 		}
 		_ = tx.Rollback()
-		writeJSON(w, http.StatusAccepted, map[string]any{"operation_id": req.OperationID, "status": existing.Status, "replayed": true})
+		statusCode := http.StatusAccepted
+		if existing.Status == "delivered" { statusCode = http.StatusOK }
+		writeJSON(w, statusCode, map[string]any{"operation_id": req.OperationID, "status": existing.Status, "verified": existing.Status == "delivered", "replayed": true})
 		return
 	}
 	if err != nil {
