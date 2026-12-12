@@ -16,7 +16,6 @@ import (
 const maxItemSearchResults = 500
 
 var (
-	ErrItemSearchLimitReached = errors.New("Foundry Item search reached Relay's result limit; refusing an incomplete result set")
 	ErrInvalidItemSearch      = errors.New("invalid Foundry Item search response")
 )
 
@@ -134,7 +133,7 @@ func (c *Client) GiveItem(ctx context.Context, fromUUID, toUUID, itemUUID string
 func (c *Client) SearchItems(ctx context.Context, queryText string, limit int) ([]ItemReference, error) {
 	queryText = strings.TrimSpace(queryText)
 	if queryText == "" || len([]rune(queryText)) > 120 || limit < 1 || limit > maxItemSearchResults {
-		return nil, errors.New("Item search query must contain 1..120 characters")
+		return nil, errors.New("invalid Item search query or result limit")
 	}
 
 	endpoint := *c.baseURL
