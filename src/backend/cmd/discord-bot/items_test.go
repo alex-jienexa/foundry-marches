@@ -113,8 +113,10 @@ func TestItemSystemMetadataFieldsExposeAbilityAndSpellData(t *testing.T) {
 	system := map[string]json.RawMessage{"actions": []byte("{\"value\":2}"), "frequency": []byte("{\"value\":\"once per day\"}"), "requirements": []byte("{\"value\":\"shield in hand\"}"), "traditions": []byte("{\"value\":[\"arcane\",\"occult\"]}")}
 	fields := itemSystemMetadataFields(system)
 	joined := ""
- for _, field := range fields { joined += field.Name + " " + field.Value + "\n" }
- for _, want := range []string{"Действия 2", "Частота once per day", "Требования shield in hand", "Традиции arcane, occult"} {
+	for _, field := range fields {
+		joined += field.Name + " " + field.Value + "\n"
+	}
+	for _, want := range []string{"Действия 2", "Частота once per day", "Требования shield in hand", "Традиции arcane, occult"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("missing %q in %q", want, joined)
 		}
