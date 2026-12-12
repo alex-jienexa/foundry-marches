@@ -47,7 +47,6 @@ func TestFoundryItemDocumentIDAndQuantityReadback(t *testing.T) {
 	}
 }
 
-
 func TestItemQuantityReadbackRequiresExactDelta(t *testing.T) {
 	before := []byte(`{"_id":"actor","type":"character","items":[{"_id":"item","system":{"quantity":3}}]}`)
 	exactIncrease := []byte(`{"_id":"actor","type":"character","items":[{"_id":"item","system":{"quantity":5}}]}`)
