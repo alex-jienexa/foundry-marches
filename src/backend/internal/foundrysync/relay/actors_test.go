@@ -122,7 +122,6 @@ func TestListActorsRetriesTransientServerFailure(t *testing.T) {
 	}
 }
 
-
 func TestDecodeActorSearchResponseNormalizesSceneTokenActorReferences(t *testing.T) {
 	got, err := decodeActorSearchResponse([]byte(`{
 		"type":"search-result",
