@@ -290,7 +290,7 @@ func TestAdventureOutboxRequestDecoding(t *testing.T) {
 }
 
 func TestItemSearchFetchLimitUsesRequestedPagePrefix(t *testing.T) {
-	for _, test := range []struct { page, want int }{
+	for _, test := range []struct{ page, want int }{
 		{page: 1, want: 11},
 		{page: 2, want: 21},
 		{page: 10, want: 101},
