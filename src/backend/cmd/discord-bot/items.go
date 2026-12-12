@@ -459,7 +459,7 @@ func itemSystemMetadataFields(system map[string]json.RawMessage) []*discordgo.Me
 	labels := []struct {
 		key, label string
 	}{
-		{"actionType", "Тип действия"},
+		{"actions", "Действия"}, {"actionType", "Тип действия"}, {"traditions", "Традиции"}, {"tradition", "Традиция"},
 		{"frequency", "Частота"}, {"requirements", "Требования"}, {"trigger", "Триггер"}, {"cost", "Стоимость применения"},
 		{"range", "Дистанция"}, {"area", "Область"}, {"target", "Цель"}, {"duration", "Длительность"},
 		{"materials", "Материалы"},
