@@ -1,19 +1,15 @@
 ## Latest checkpoint — TASK-026 Item/reward vertical implementation (2026-12-12)
 
 - Work is in `feat/v0.3`. Implementation covers read-only Item search/detail, live Actor inventory lookup, GM-only reward addition through fixed Relay `POST /give`, operation ledger, audit, idempotency, read-back and Discord confirmation/history UX.
-- Owner-approved DEV credential exception is recorded in ADR-0003: reuse existing `FOUNDRY_RELAY_API_KEY` with broad Relay `entity:write`; no new key/ENV. This is a documented least-privilege deviation and does not authorize Production.
+- Owner-approved DEV credential exception is recorded in ADR-0003: reuse existing `FOUNDRY_RELAY_API_KEY` with Relay `search` and broad `entity:write`; no new key/ENV. The key is consumed only by Backend API and the only enabled write route is fixed `POST /give`. This does not authorize Production.
 - Migration `0022_adventure_item_rewards.sql` creates the durable ledger. Manual DEV acceptance is documented in `docs/testing/items-dev-acceptance.md`; release notes are draft only.
 - Party Actor is not a selectable target. Party Sheet research and owner scope decision remain pending because no current DEV Foundry session is available in this work context.
-- TASK-019 remains in_progress because Item removal is not implemented. TASK-026 remains in_progress until CI and manual DEV acceptance, including Party Sheet research, are complete. No Production deployment or database migration was performed.
+- Code verification passed on HEAD `e3f2d197d88558857415d37e1d9656a8491b4a10`, Project checks run `48986345742`: Go format/tests/vet, Compose, docs, operations and PostgreSQL 15/16/18. The missing Discord confirmation handler and UUID v4 generator were implemented; formatting failures were corrected.
+- TASK-019 remains in_progress because Item removal is not implemented. TASK-026 remains in_progress until manual DEV acceptance, including Party Sheet research, is complete. No DEV/Production deployment or database migration was performed.
 
-## Latest checkpoint — TASK-026: read-only поиск предметов Foundry (2026-12-12)
+## Historical checkpoint — initial TASK-026 read-only slice (superseded)
 
-- Работа ведётся в `feat/v0.3`, PR Draft #7. Добавлена команда `/item-search query:<название> page:<страница>`; backend проверяет зарегистрированного пользователя, Relay search выполняется read-only, результаты сохраняют UUID и источник, выдача разбита на страницы.
-- Relay 3.4.1 `GET /search` использует фильтр `documentType:Item`; Compendium entries включены по умолчанию. Этот endpoint не возвращает Actor embedded Items как самостоятельные world entities — их поиск остаётся отдельной частью TASK-015.
-- Аудит Relay 3.4.1: `POST /give` и `POST /remove` требуют общий scope `entity:write`, который также разрешает `/create`, `/update`, `/delete`, `/increase`, `/decrease`, `/kill`. Узкого Item-only scope в текущей версии нет. Не создавать/не подключать write key до отдельного решения о защите; обычный read key остаётся read-only.
-- PF2e Party Actor предварительно подтверждён как отдельный actor type; выдача в Party Sheet и соответствие ADR-0003 ещё требуют DEV проверки на установленной версии.
-- CI run 48969384940 выявил недостающий ItemSearchPath/gofmt; исправления внесены. Итоговый Project checks run `48969954637` на HEAD `4fb5cf39b2a50add63e537735483c5c9b0927662` прошёл полностью: backend format/tests/vet, Compose, docs, operations и PostgreSQL 15/16/18. Ручная DEV acceptance остаётся обязательной.
-- Не реализованы: Actor embedded Item search, подробная карточка Item, GM выдача, Party выдача, reward operations/history и ручная DEV acceptance. Production не затрагивалась.
+This section records the initial search-only checkpoint. Its implementation/status claims are superseded by the latest TASK-026 checkpoint above. Item detail, Actor inventory lookup, GM reward addition, operation history and Discord confirmation UX are now implemented. The earlier hold on the DEV write credential was superseded by the owner approval recorded in ADR-0003. The current blockers are manual DEV acceptance and Party Sheet research; no Production deployment is authorized.
 
 ## Latest checkpoint — исправления Discord UX приключений по DEV-приёмке (2026-12-12)
 
@@ -44,10 +40,10 @@
 
 ## Next actions
 
-1. Проверить версионированную outbox-функцию v2 на PostgreSQL 15/16/18, включая повторное применение миграций 0018–0021.
-2. Устранить оставшиеся Go formatting issues и добиться полного зелёного Project checks на актуальном HEAD.
-3. Выполнить RBAC/stale-component review, затем ручную DEV-приёмку TASK-025 и Stage 4–6.
-4. Только после этого подготовить release v0.2.5 notes; TASK-006 и Stage 7–9 оставить для следующих версий.
+1. Выполнить ручную DEV-приёмку TASK-026 по `docs/testing/items-dev-acceptance.md`, включая search, card, inventory, Compendium reward, Actor transfer, authorization, idempotency, ambiguous outcome и audit.
+2. На целевой DEV версии Foundry V14/PF2e исследовать Party Sheet read-only; задокументировать тип Actor и необходимость отдельного ADR/approval. Не включать Party write.
+3. Продолжить TASK-015: Actor embedded Item search, cache freshness и Relay outage semantics; TASK-019: отдельное решение по Item removal.
+4. Не выполнять Production deployment и не менять Production DB; сохранить Draft PR до завершения приёмки.
 
 ## Latest checkpoint — TASK-005 принят в DEV; следующий этап и расширение GM панели (2026-12-09)
 
@@ -96,18 +92,20 @@
 - TASK-024: `done` after owner DEV acceptance and CI run 46856482055.
 - TASK-003, TASK-004, TASK-014 and TASK-017: `in_progress`; each retains explicit incomplete acceptance criteria.
 - TASK-022 and TASK-023: `done` after owner-confirmed DEV acceptance and existing CI evidence.
-- TASK-015 and TASK-016: `ready`.
-- TASK-005: `in_progress`; TASK-006–TASK-013 and TASK-018–TASK-020: `backlog`.
+- TASK-015, TASK-019 and TASK-026: `in_progress`; TASK-016: `ready`.
+- TASK-005: `in_progress`; TASK-006–TASK-013 and TASK-018–TASK-020 retain their individual task-file statuses.
 - Do not infer completion of a whole roadmap stage from a vertical feature. TASK-023 is a calendar engine slice, not completion of TASK-009.
 - No repository-wide task status was bulk-changed: only TASK-024 had complete evidence and owner confirmation.
 
-## Next actions
+## Historical next actions — previous repository checkpoint (2026-12-09)
 
-1. TASK-005: adventure management UX, read-only panel and player signup announcement are implemented and CI-verified. No new migration is needed for this UX. Update DEV API/bot from feat/v0.3 and run docs/testing/adventure-dev-acceptance.md; do not deploy Production.
-2. TASK-004: finish the remaining DEV acceptance for character-connect restrictions and sync outage/recovery matrix; do not infer acceptance from unit/CI tests.
-3. TASK-003/TASK-014: complete RBAC route/audit review, verify Production backup schedule, off-host copy, isolated restore from a real Production archive, and host health report. No destructive Production operations.
+The following items belong to the earlier TASK-005 checkpoint and are retained as history, not as the current TASK-026 work queue.
+
+1. TASK-005: adventure management UX, read-only panel and player signup announcement were implemented and CI-verified. DEV acceptance was tracked separately; no Production deployment.
+2. TASK-004: finish the remaining DEV acceptance for character-connect restrictions and sync outage/recovery matrix.
+3. TASK-003/TASK-014: complete RBAC route/audit review, verify Production backup schedule, off-host copy, isolated restore from a real Production archive, and host health report.
 4. TASK-017/TASK-018: retain release/deployment gates; no automatic Production CD without backup/restore gate and explicit owner approval.
-5. TASK-006 remain unimplemented roadmap stages; do not label v0.3 as a complete stage release on the basis of calendar/chat work.
+5. TASK-006 remains an unimplemented roadmap stage; do not label v0.3 as a complete stage release on the basis of calendar/chat work.
 
 ## Operating rules
 

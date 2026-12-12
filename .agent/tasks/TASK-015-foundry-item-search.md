@@ -63,4 +63,4 @@ Unit tests, Relay adapter tests with mocked responses, and end-to-end read-only 
 ## Progress log
 
 - 2026-11-25 — Создана как отдельный вертикальный поток поверх TASK-004.
-- 2026-12-12 — Добавлен первый read-only поиск world Items/Compendium Items через Relay `/search` и Discord `/item-search` с UUID/source identity и постраничным выводом. Actor embedded Items, подробная карточка, filters beyond document type, cache freshness and DEV acceptance remain outstanding. Project checks run `48969954637` passed полностью; live Relay 3.4.1 DEV search ещё не проверен.
+- 2026-12-12 — Реализован read-only поиск Compendium/World Items через Relay `/search` и Discord `/item-search` с UUID/source identity, type/source filters, сортировкой и пагинацией. Item detail `/item-info` и live Actor inventory lookup `/item-inventory` реализованы в рамках TASK-026. Actor embedded Items пока доступны как inventory entries, но не как самостоятельные search results; cache freshness/stale fallback и DEV acceptance остаются незакрытыми. Project checks run `48986345742` passed на HEAD `e3f2d197d88558857415d37e1d9656a8491b4a10`.

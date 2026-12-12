@@ -47,7 +47,7 @@ Copy `TASK_TEMPLATE.md` for new work. Use `created_at`, `updated_at`, `depends_o
 | NPC Discord webhooks | [TASK-016](TASK-016-npc-discord-webhooks.md) | ready | TASK-003 |
 | GitHub Actions Release | [TASK-017](TASK-017-release-automation.md) | in_progress | TASK-003 |
 | Server validation / safe deployment | [TASK-018](TASK-018-production-deploy-gate.md) | backlog | TASK-014 |
-| GM Item add/remove exception | [TASK-019](TASK-019-gm-item-management.md) | backlog | TASK-004, TASK-015 |
+| GM Item add/remove exception | [TASK-019](TASK-019-gm-item-management.md) | in_progress | TASK-004, TASK-015 |
 | Bot → API idle HTTP connections | [TASK-020](TASK-020-idle-http-connections.md) | backlog | TASK-003 |
 | Foundry Chat ↔ Discord (public text bridge) | [TASK-021](TASK-021-foundry-chat-discord.md) | in_progress | TASK-002, TASK-003 |
 | Calendar database and GM clock foundation | [TASK-022](TASK-022-calendar-clock-persistence.md) | done | TASK-003 |
