@@ -316,7 +316,7 @@ func itemSpellFields(system map[string]json.RawMessage) []*discordgo.MessageEmbe
 	actions := itemRawString(itemObjectField(system["time"], "value")); if actions == "" { actions = itemRawString(itemObjectField(system["actions"], "value")) }
 	if actions != "" { labels := map[string]string{"1":"◆ 1 действие","2":"◆◆ 2 действия","3":"◆◆◆ 3 действия","free":"◇ свободное действие","reaction":"↶ реакция"}; if label := labels[strings.ToLower(actions)]; label != "" { actions = label } else { actions += " действия" }; fields = append(fields, &discordgo.MessageEmbedField{Name:"Сотворение", Value:escapeDiscordMarkdown(actions), Inline:true}) }
 	traditionLabels := map[string]string{"arcane":"арканная","divine":"сакральная","occult":"оккультная","primal":"природная"}
-	var traitValues struct { Value []string \`json:"value"\` }
+	var traitValues struct { Value []string `json:"value"` }
 	if json.Unmarshal(system["traits"], &traitValues) == nil { var traditions []string; for _, trait := range traitValues.Value { if label := traditionLabels[strings.ToLower(trait)]; label != "" { traditions = append(traditions, label) } }; if len(traditions) > 0 { fields = append(fields, &discordgo.MessageEmbedField{Name:"Традиция", Value:strings.Join(uniqueNonEmptyStrings(traditions), ", "), Inline:true}) } }
 	save := itemObjectField(system["defense"], "save"); if len(save) == 0 { save = itemObjectField(system["defense"], "savingThrow") }; statistic := itemRawString(itemObjectField(save, "statistic")); isBasic := string(itemObjectField(save, "basic")) == "true"
 	saves := map[string]string{"fortitude":"Стойкость","reflex":"Рефлекс","will":"Воля"}
