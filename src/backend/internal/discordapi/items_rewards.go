@@ -287,7 +287,7 @@ WHERE a.id = $1 AND a.world_id = $2
 			return
 		}
 		beforeQty, exists, quantityKnown := itemQuantity(sourceBefore, itemID, req.ItemUUID)
-		if !exists || !quantityKnown || beforeQty < req.Quantity {
+		if !exists || (quantityKnown && beforeQty < req.Quantity) || (!quantityKnown && req.Quantity != 1) {
 			writeError(w, http.StatusConflict, "в инвентаре источника недостаточно предметов или количество нельзя проверить")
 			return
 		}
@@ -623,6 +623,11 @@ func itemQuantityDecreaseVerified(before, after []byte, itemID, itemUUID string,
 	}
 	beforeQty, beforeExists, beforeKnown := itemQuantity(before, itemID, itemUUID)
 	afterQty, _, afterKnown := itemQuantity(after, itemID, itemUUID)
-	return beforeExists && beforeKnown && afterKnown &&
-		beforeQty >= quantity && afterQty == beforeQty-quantity
+	if !beforeExists || !afterKnown {
+		return false
+	}
+	if !beforeKnown {
+		return quantity == 1 && afterQty == 0
+	}
+	return beforeQty >= quantity && afterQty == beforeQty-quantity
 }

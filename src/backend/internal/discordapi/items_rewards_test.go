@@ -90,4 +90,12 @@ func TestItemQuantityReadbackRequiresExactDelta(t *testing.T) {
 	if !itemQuantityDecreaseVerified(sourceBefore, removed, "item", "", 5) {
 		t.Fatal("fully consumed source item should verify an exact decrease to zero")
 	}
+
+	unstackedSource := []byte(`{"_id":"source","type":"npc","items":[{"_id":"item"}]}`)
+	if !itemQuantityDecreaseVerified(unstackedSource, removed, "item", "", 1) {
+		t.Fatal("an unstacked source item should verify when the single item is removed")
+	}
+	if itemQuantityDecreaseVerified(unstackedSource, removed, "item", "", 2) {
+		t.Fatal("an unstacked source item must not verify a multi-item transfer")
+	}
 }
