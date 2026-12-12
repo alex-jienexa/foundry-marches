@@ -45,9 +45,9 @@ type itemTransferActor struct {
 }
 
 type itemSnapshotDocument struct {
-	ID     string                     `json:"_id"`
-	Type   string                     `json:"type"`
-	Items  []itemSnapshotEntry        `json:"items"`
+	ID    string              `json:"_id"`
+	Type  string              `json:"type"`
+	Items []itemSnapshotEntry `json:"items"`
 }
 
 type itemSnapshotEntry struct {
@@ -267,7 +267,7 @@ WHERE a.id = $1 AND a.world_id = $2
 	defer func() { _ = tx.Rollback() }()
 	var existing struct {
 		AdventureID, TargetID, ItemUUID, Status string
-		Quantity int
+		Quantity                                int
 	}
 	err = tx.QueryRowContext(r.Context(), `
 INSERT INTO adventure_reward_operations (
@@ -333,9 +333,9 @@ VALUES ($1,'user','adventure.reward.requested','adventure_reward_operation',$2,
 		writeJSON(w, http.StatusAccepted, map[string]any{"operation_id": req.OperationID, "status": "needs_review", "message": "не удалось подтвердить результат в Foundry"})
 		return
 	}
-	beforeQty, _, beforeKnown := itemQuantity(targetBefore, itemID, req.ItemUUID)
+	beforeQty, beforeExists, beforeKnown := itemQuantity(targetBefore, itemID, req.ItemUUID)
 	afterQty, afterExists, afterKnown := itemQuantity(targetAfter, itemID, req.ItemUUID)
-	verified := afterExists
+	verified := afterExists && !beforeExists && req.Quantity == 1 && !afterKnown
 	if beforeKnown && afterKnown {
 		verified = afterQty >= beforeQty+req.Quantity
 	} else if req.Quantity > 1 {
@@ -540,7 +540,9 @@ func itemQuantity(snapshot []byte, itemID, itemUUID string) (int, bool, bool) {
 		}
 		var quantity int
 		if err := json.Unmarshal(raw, &quantity); err != nil {
-			var nested struct { Value int `json:"value"` }
+			var nested struct {
+				Value int `json:"value"`
+			}
 			if json.Unmarshal(raw, &nested) != nil {
 				return 0, true, false
 			}
