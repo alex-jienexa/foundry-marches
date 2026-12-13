@@ -165,7 +165,10 @@ func (b *bot) handleItemDealComponent(s *discordgo.Session, i *discordgo.Interac
 			options = append(options, discordgo.SelectMenuOption{Label: label, Value: line.ID, Description: "Выбери позицию для изменения"})
 		}
 		minValues := 1
-		components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-deal-line:" + key, Placeholder: "Выбери позицию сделки", MinValues: &minValues, MaxValues: 1, Options: options}}}}
+		components := []discordgo.MessageComponent{
+			discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-deal-line:" + key, Placeholder: "Выбери позицию сделки", MinValues: &minValues, MaxValues: 1, Options: options}}},
+			discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "Добавить предмет", Style: discordgo.PrimaryButton, CustomID: "fm-deal-add:" + key}}},
+		}
 		embeds := []*discordgo.MessageEmbed{{Title: "Редактирование предложения", Description: "Выбери позицию. Затем можно изменить количество или удалить её. Изменения будут опубликованы отдельной новой редакцией.", Color: 0x5865F2}}
 		_, editErr := s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Embeds: &embeds, Components: &components})
 		if editErr != nil {
