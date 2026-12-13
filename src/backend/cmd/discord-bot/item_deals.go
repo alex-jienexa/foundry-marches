@@ -114,11 +114,26 @@ func (b *bot) handleItemDealListComponent(s *discordgo.Session, i *discordgo.Int
 		if err != nil || page < 0 || page > max { valid = false } else { flow.page = page }
 		b.mu.Unlock()
 		if !valid { b.reply(s, i, "Страница списка устарела.", nil); return }
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+			return
+		}
 		// Refresh the list so the labels reflect current statuses and revisions.
 		var out itemDealList
 		id := b.identity(i, u)
-		if err := b.post(ItemDealsPath, map[string]any{"guild_id":id.GuildID,"discord_user_id":id.DiscordUserID,"discord_role_ids":id.DiscordRoleIDs,"action":"list"}, &out); err != nil { b.reply(s,i,"Не удалось обновить список сделок: "+err.Error(),nil); return }
-		_ = s.InteractionRespond(i.Interaction,&discordgo.InteractionResponse{Type:discordgo.InteractionResponseUpdateMessage,Data:&discordgo.InteractionResponseData{Components:dealListComponents(key,out.Deals,page)}})
+		if err := b.post(ItemDealsPath, map[string]any{"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs, "action": "list"}, &out); err != nil {
+			b.edit(s, i, "Не удалось обновить список сделок: "+err.Error(), nil)
+			return
+		}
+		b.mu.Lock()
+		if current := b.flows[key]; current != nil {
+			current.dealIDs = current.dealIDs[:0]
+			for _, deal := range out.Deals {
+				current.dealIDs = append(current.dealIDs, deal.ID)
+			}
+		}
+		b.mu.Unlock()
+		components := dealListComponents(key, out.Deals, page)
+		_, _ = s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Components: &components})
 		return
 	}
 	if !valid || parts[1] != "select" || len(parts) != 3 || len(i.MessageComponentData().Values) != 1 {
