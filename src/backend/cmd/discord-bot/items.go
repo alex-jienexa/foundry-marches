@@ -32,6 +32,15 @@ type itemSearchResult struct {
 	HasNext  bool              `json:"has_next"`
 }
 
+func truncateButtonLabel(value string) string {
+	const maxRunes = 80
+	runes := []rune(strings.TrimSpace(value))
+	if len(runes) <= maxRunes {
+		return string(runes)
+	}
+	return string(runes[:maxRunes-1]) + "…"
+}
+
 func itemSearchEmbed(query string, result itemSearchResult, filters ...string) *discordgo.MessageEmbed {
 	embed := &discordgo.MessageEmbed{
 		Title:       "Предметы Foundry",

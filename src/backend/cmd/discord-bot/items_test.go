@@ -237,3 +237,24 @@ func TestOperationUUIDPatternForBot(t *testing.T) {
 		t.Fatal("invalid UUID accepted")
 	}
 }
+
+func TestItemSearchComponentsTruncateButtonLabelsToDiscordLimit(t *testing.T) {
+	longName := strings.Repeat("Очень длинное название предмета ", 8)
+	components := itemSearchComponents(itemSearchResult{Items: []itemSearchEntry{
+		{UUID: "Compendium.pack.Item.long", Name: longName},
+	}})
+	row, ok := components[0].(discordgo.ActionsRow)
+	if !ok || len(row.Components) != 1 {
+		t.Fatalf("components = %#v, want one action row with one button", components)
+	}
+	button, ok := row.Components[0].(discordgo.Button)
+	if !ok {
+		t.Fatalf("component = %#v, want button", row.Components[0])
+	}
+	if got := len([]rune(button.Label)); got > 80 {
+		t.Fatalf("button label length = %d runes, Discord limit is 80", got)
+	}
+	if !strings.HasSuffix(button.Label, "…") {
+		t.Fatalf("long button label should be visibly truncated: %q", button.Label)
+	}
+}

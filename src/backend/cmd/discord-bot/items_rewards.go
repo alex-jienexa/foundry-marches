@@ -133,7 +133,7 @@ func itemSearchComponents(result itemSearchResult) []discordgo.MessageComponent 
 			continue
 		}
 		buttons = append(buttons, discordgo.Button{
-			Label: truncateLabel(item.Name), Style: discordgo.SecondaryButton,
+			Label: truncateButtonLabel(item.Name), Style: discordgo.SecondaryButton,
 			CustomID: "fm-item-info:" + item.UUID,
 		})
 		if len(buttons) == 5 {

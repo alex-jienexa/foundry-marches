@@ -2,6 +2,7 @@ package discordapi
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"sort"
 	"strings"
@@ -53,6 +54,7 @@ func (h *Handler) getItemDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	item, err := h.itemDetail.GetItem(r.Context(), req.UUID)
 	if err != nil {
+		log.Printf("Foundry Item detail failed for uuid=%q: %v", req.UUID, err)
 		writeError(w, http.StatusBadGateway, "не удалось получить предмет из Foundry")
 		return
 	}

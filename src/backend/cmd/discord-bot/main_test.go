@@ -918,3 +918,16 @@ func TestRandomUUIDProducesVersionFourUUID(t *testing.T) {
 		t.Fatalf("randomUUID() = %q, not a UUIDv4", value)
 	}
 }
+
+func TestItemDealCommandRequiredOptionsPrecedeOptionalOptions(t *testing.T) {
+	optionalSeen := false
+	for _, option := range itemDealCommandOptions() {
+		if !option.Required {
+			optionalSeen = true
+			continue
+		}
+		if optionalSeen {
+			t.Fatalf("required option %q appears after an optional option", option.Name)
+		}
+	}
+}
