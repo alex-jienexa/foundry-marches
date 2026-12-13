@@ -555,6 +555,16 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 				{Name: "role_key", Description: "Роль приложения", Type: discordgo.ApplicationCommandOptionString, Required: true,
 					Choices: []*discordgo.ApplicationCommandOptionChoice{{Name: "Игрок", Value: "player"}, {Name: "Мастер", Value: "gm"}}}}},
 	}
+	// Remove the former UUID-driven editor. The new card-based editor is the only supported UX.
+	if existing, err := s.ApplicationCommands(appID, guildID); err == nil {
+		for _, command := range existing {
+			if command.Name == "item-deal-edit" {
+				if err := s.ApplicationCommandDelete(appID, guildID, command.ID); err != nil {
+					log.Printf("could not remove legacy item-deal-edit command: %v", err)
+				}
+			}
+		}
+	}
 	commands = append(commands, adventureCommands()...)
 	for _, cmd := range commands {
 		if _, err := s.ApplicationCommandCreate(appID, guildID, cmd); err != nil {
