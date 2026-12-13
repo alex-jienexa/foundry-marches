@@ -1292,7 +1292,7 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
 			Type: discordgo.InteractionResponseUpdateMessage,
 			Data: &discordgo.InteractionResponseData{
-				Content:    "Теперь выбери персонажа-получателя для приключения **" + escapeDiscordMarkdown(chosen.Title) + "**:
+				Content:    "Теперь выбери персонажа-получателя для приключения **" + escapeDiscordMarkdown(chosen.Title) + "**:",
 				Components: components,
 			},
 		})
