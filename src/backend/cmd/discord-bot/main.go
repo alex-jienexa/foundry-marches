@@ -1185,6 +1185,10 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		b.handleItemGiveStartButton(s, i)
 		return
 	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-item-transfer-start:") {
+		b.handleItemTransferStartButton(s, i)
+		return
+	}
 	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-item-give:") {
 		b.handleItemGiveButton(s, i)
 		return
@@ -1437,12 +1441,13 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 			}
 			var inventory struct {
 				ActorUUID string `json:"actor_uuid"`
-				Items     []struct {
-					UUID     string `json:"uuid"`
-					Name     string `json:"name"`
-					Type     string `json:"type"`
-					Quantity *int   `json:"quantity"`
-					Level    *int   `json:"level"`
+				Items []struct {
+					UUID string `json:"uuid"`
+					Name string `json:"name"`
+					Type string `json:"type"`
+					Category string `json:"category"`
+					Quantity *int `json:"quantity"`
+					Level *int `json:"level"`
 				} `json:"items"`
 			}
 			if err := b.post(ItemInventoryPath, struct {
@@ -1453,29 +1458,51 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 				return
 			}
 			fields := make([]*discordgo.MessageEmbedField, 0, len(inventory.Items))
+			buttons := make([]discordgo.MessageComponent, 0, len(inventory.Items))
 			for _, item := range inventory.Items {
 				quantity := "?"
-				if item.Quantity != nil {
-					quantity = strconv.Itoa(*item.Quantity)
-				}
-				value := fmt.Sprintf("Тип: %s · Количество: %s\nUUID: %s", item.Type, quantity, truncateLabel(item.UUID))
-				if item.Level != nil {
-					value += " · Уровень: " + strconv.Itoa(*item.Level)
-				}
+				if item.Quantity != nil { quantity = strconv.Itoa(*item.Quantity) }
+				value := fmt.Sprintf("Тип: %s · Количество: %s", item.Type, quantity)
+				if item.Level != nil { value += " · Уровень: " + strconv.Itoa(*item.Level) }
 				fields = append(fields, &discordgo.MessageEmbedField{Name: truncateLabel(item.Name), Value: value, Inline: false})
+				if item.Category != "equipment" || len(buttons) >= 25 { continue }
+				transferKey, keyErr := randomKey()
+				if keyErr != nil { continue }
+				transferFlow := &selectionFlow{
+					mode: "item-give-card", stage: "modal", discordID: u.ID, guildID: i.GuildID,
+					itemUUID: item.UUID, itemName: item.Name, sourceCharacterID: chosen.ID,
+					expiresAt: time.Now().Add(10 * time.Minute),
+				}
+				b.mu.Lock()
+				b.pruneFlowsLocked()
+				b.flows[transferKey] = transferFlow
+				b.mu.Unlock()
+				buttons = append(buttons, discordgo.Button{
+					Label: truncateButtonLabel("Передать: " + item.Name), Style: discordgo.PrimaryButton,
+					CustomID: "fm-item-transfer-start:" + transferKey,
+				})
 			}
-			if len(fields) > 25 {
-				fields = fields[:25]
-			}
+			if len(fields) > 25 { fields = fields[:25] }
 			if len(fields) == 0 {
 				b.edit(s, i, "Инвентарь Actor "+escapeDiscordMarkdown(chosen.Name)+" пуст.", nil)
 				return
 			}
-			b.editEmbed(s, i, &discordgo.MessageEmbed{
-				Title:       truncateLabel(escapeDiscordMarkdown(chosen.Name)) + " · Инвентарь Foundry",
-				Description: "Актуальный снимок прочитан напрямую из Foundry. Actor: " + inventory.ActorUUID,
-				Color:       0x5865F2, Fields: fields,
-			})
+			var components []discordgo.MessageComponent
+			for start := 0; start < len(buttons); start += 5 {
+				end := start + 5
+				if end > len(buttons) { end = len(buttons) }
+				components = append(components, discordgo.ActionsRow{Components: buttons[start:end]})
+			}
+			embed := &discordgo.MessageEmbed{
+				Title: truncateLabel(escapeDiscordMarkdown(chosen.Name)) + " · Инвентарь Foundry",
+				Description: "Актуальное снаряжение прочитано напрямую из Foundry. Нажми «Передать» у нужного предмета, затем выбери приключение и получателя.",
+				Color: 0x5865F2, Fields: fields,
+			}
+			content := ""
+			embeds := []*discordgo.MessageEmbed{embed}
+			if _, err := s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Content: &content, Embeds: &embeds, Components: &components}); err != nil {
+				log.Printf("Discord item inventory edit failed: interaction=%s application=%s: %v", i.ID, i.AppID, err)
+			}
 			return
 		}
 		if flow.mode == "item-give" {
