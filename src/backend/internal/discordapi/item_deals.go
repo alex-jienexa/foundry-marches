@@ -53,6 +53,8 @@ func (h *Handler) itemDeals(w http.ResponseWriter, r *http.Request) {
 		h.createItemDeal(w, r, req, userID, canManage)
 	case "list":
 		h.listItemDeals(w, r, userID)
+	case "targets":
+		h.listItemDealTargets(w, r, userID)
 	case "get":
 		h.getItemDeal(w, r, req, userID)
 	case "add":
@@ -70,6 +72,55 @@ func (h *Handler) itemDeals(w http.ResponseWriter, r *http.Request) {
 	default:
 		writeError(w, http.StatusBadRequest, "неизвестное действие сделки")
 	}
+}
+
+
+func (h *Handler) listItemDealTargets(w http.ResponseWriter, r *http.Request, userID string) {
+	rows, err := h.db.QueryContext(r.Context(), `
+SELECT c.id::text, c.name, COALESCE(u.display_name, 'Игрок'),
+       c.status
+FROM characters c
+JOIN users u ON u.id = c.owner_user_id
+WHERE c.status = 'active'
+  AND c.owner_user_id <> $1
+  AND EXISTS (
+    SELECT 1 FROM foundry_actors fa
+    WHERE fa.character_id = c.id AND fa.world_id = $2
+      AND fa.owner_confirmed_at IS NOT NULL
+      AND fa.owner_confirmed_at > COALESCE(
+        (SELECT MAX(ct.created_at) FROM character_transfers ct WHERE ct.character_id = c.id),
+        fa.linked_at
+      )
+      AND fa.snapshot->>'type' = 'character'
+  )
+ORDER BY c.name
+LIMIT 100
+`, userID, h.worldID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "не удалось получить персонажей для сделки")
+		return
+	}
+	defer rows.Close()
+	type target struct {
+		ID string `json:"id"`
+		Name string `json:"name"`
+		OwnerName string `json:"owner_name"`
+		Status string `json:"status"`
+	}
+	targets := make([]target, 0)
+	for rows.Next() {
+		var item target
+		if err := rows.Scan(&item.ID, &item.Name, &item.OwnerName, &item.Status); err != nil {
+			writeError(w, http.StatusInternalServerError, "не удалось прочитать список персонажей")
+			return
+		}
+		targets = append(targets, item)
+	}
+	if err := rows.Err(); err != nil {
+		writeError(w, http.StatusInternalServerError, "не удалось прочитать список персонажей")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"characters": targets})
 }
 
 func (h *Handler) createItemDeal(w http.ResponseWriter, r *http.Request, req itemDealRequest, userID string, canManage bool) {
