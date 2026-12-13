@@ -853,7 +853,7 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		}
 		b.startItemGiveFlow(s, i, id, u, o["item_uuid"], quantity, o["source_character_id"], o["adventure_id"])
 	case "item-deal":
-		b.startItemDealWizard(s, i, id, u))
+		b.startItemDealWizard(s, i, id, u)
 	case "item-deals":
 		b.listItemDealsCommand(s, i, id)
 	case "adventure-rewards":
