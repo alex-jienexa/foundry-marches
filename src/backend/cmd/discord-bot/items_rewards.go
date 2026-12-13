@@ -85,6 +85,7 @@ func (b *bot) showItemInfo(s *discordgo.Session, i *discordgo.InteractionCreate,
 		}
 	}
 	components := itemDetailReferenceButtons(referenceUUIDs, referenceNames)
+	components = append(components, itemGiveCardComponents(detail.UUID)...)
 	if len(components) > 0 {
 		_, err := s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Embeds: &[]*discordgo.MessageEmbed{embed}, Components: &components})
 		if err != nil {
@@ -143,6 +144,151 @@ func itemSearchComponents(result itemSearchResult) []discordgo.MessageComponent 
 		return nil
 	}
 	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: buttons}}
+}
+
+
+func itemGiveCardComponents(uuid string) []discordgo.MessageComponent {
+	// Card-origin grants are supported for Compendium and standalone World Items.
+	// Actor-embedded Items require an explicit source character and use /item-give.
+	if len(uuid) == 0 || len(uuid) > 82 ||
+		(!strings.HasPrefix(uuid, "Compendium.") && !strings.HasPrefix(uuid, "Item.")) {
+		return nil
+	}
+	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{Label: "Выдать персонажу", Style: discordgo.PrimaryButton, CustomID: "fm-item-give-start:" + uuid},
+	}}}
+}
+
+func (b *bot) handleItemGiveStartButton(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	u := interactionUser(i)
+	if u == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return
+	}
+	uuid := strings.TrimPrefix(i.MessageComponentData().CustomID, "fm-item-give-start:")
+	if uuid == "" || len(uuid) > 82 || (!strings.HasPrefix(uuid, "Compendium.") && !strings.HasPrefix(uuid, "Item.")) {
+		b.reply(s, i, "Этот предмет нельзя выдать из карточки. Используй /item-give для предметов из Actor.", nil)
+		return
+	}
+	key, err := randomKey()
+	if err != nil {
+		b.reply(s, i, "Не удалось подготовить выдачу предмета.", nil)
+		return
+	}
+	b.mu.Lock()
+	b.pruneFlowsLocked()
+	b.flows[key] = &selectionFlow{
+		mode: "item-give-card", stage: "modal", discordID: u.ID, guildID: i.GuildID,
+		itemUUID: uuid, expiresAt: time.Now().Add(10 * time.Minute),
+	}
+	b.mu.Unlock()
+	response := &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseModal,
+		Data: &discordgo.InteractionResponseData{
+			CustomID: "fm-item-give-modal:" + key,
+			Title: "Выдача предмета",
+			Components: []discordgo.MessageComponent{
+				discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+					discordgo.TextInput{CustomID: "adventure_id", Label: "UUID приключения", Style: discordgo.TextInputShort, Placeholder: "UUID активного приключения", Required: true, MaxLength: 36},
+				}},
+				discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+					discordgo.TextInput{CustomID: "quantity", Label: "Количество (1–999)", Style: discordgo.TextInputShort, Placeholder: "1", Value: "1", Required: true, MaxLength: 3},
+				}},
+			},
+		},
+	}
+	if err := s.InteractionRespond(i.Interaction, response); err != nil {
+		log.Printf("Discord Item grant modal: %v", err)
+		b.mu.Lock()
+		delete(b.flows, key)
+		b.mu.Unlock()
+	}
+}
+
+func (b *bot) handleItemGiveModalSubmit(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
+	data := i.ModalSubmitData()
+	parts := strings.Split(data.CustomID, ":")
+	if len(parts) != 2 || parts[0] != "fm-item-give-modal" {
+		return false
+	}
+	u := interactionUser(i)
+	if u == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return true
+	}
+	key := parts[1]
+	b.mu.Lock()
+	flow, ok := b.flows[key]
+	valid := ok && flow.mode == "item-give-card" && flow.stage == "modal" &&
+		time.Now().Before(flow.expiresAt) && flow.discordID == u.ID && flow.guildID == i.GuildID
+	if valid {
+		delete(b.flows, key)
+	}
+	b.mu.Unlock()
+	if !valid {
+		b.reply(s, i, "Форма выдачи устарела или принадлежит другому пользователю. Открой карточку предмета заново.", nil)
+		return true
+	}
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseDeferredChannelMessageWithSource,
+		Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral},
+	}); err != nil {
+		return true
+	}
+	values := adventureModalTextInputs(data.Components)
+	adventureID := strings.TrimSpace(values["adventure_id"])
+	quantity, err := strconv.Atoi(strings.TrimSpace(values["quantity"]))
+	if !operationUUIDPatternForBot(adventureID) || err != nil || quantity < 1 || quantity > 999 {
+		b.edit(s, i, "Укажи корректный UUID приключения и количество от 1 до 999.", nil)
+		return true
+	}
+	var targets struct {
+		Characters []character `json:"characters"`
+	}
+	if err := b.post(ItemTargetsPath, b.identity(i, u), &targets); err != nil {
+		b.edit(s, i, "Не удалось получить список персонажей: "+err.Error(), nil)
+		return true
+	}
+	if len(targets.Characters) == 0 {
+		b.edit(s, i, "Нет связанных персонажей, которым можно выдать предмет.", nil)
+		return true
+	}
+	nextKey, err := randomKey()
+	if err != nil {
+		b.edit(s, i, "Не удалось подготовить выбор получателя.", nil)
+		return true
+	}
+	flow.mode = "item-give"
+	flow.stage = "character"
+	flow.adventureID = adventureID
+	flow.quantity = quantity
+	flow.characters = targets.Characters
+	flow.expiresAt = time.Now().Add(10 * time.Minute)
+	b.mu.Lock()
+	b.pruneFlowsLocked()
+	b.flows[nextKey] = flow
+	b.mu.Unlock()
+	b.edit(s, i, "Выбери персонажа для выдачи **"+escapeDiscordMarkdown(flow.itemUUID)+"**. После выбора покажу сводку и попрошу отдельное подтверждение:", b.characterSelectionComponents(nextKey, flow))
+	return true
+}
+
+func operationUUIDPatternForBot(value string) bool {
+	if len(value) != 36 {
+		return false
+	}
+	for i, r := range value {
+		switch i {
+		case 8, 13, 18, 23:
+			if r != '-' {
+				return false
+			}
+		default:
+			if !(r >= '0' && r <= '9' || r >= 'a' && r <= 'f' || r >= 'A' && r <= 'F') {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func (b *bot) handleItemGiveButton(s *discordgo.Session, i *discordgo.InteractionCreate) {

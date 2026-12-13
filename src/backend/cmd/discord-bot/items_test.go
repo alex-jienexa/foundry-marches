@@ -214,3 +214,27 @@ func TestItemSearchEmbedContinuesNumberingOnNextPage(t *testing.T) {
 		t.Fatalf("page two numbering restarted at one: %q", embed.Description)
 	}
 }
+
+
+func TestItemGiveCardComponents(t *testing.T) {
+	if got := itemGiveCardComponents("Compendium.pf2e-equipment-srd.Item.abc"); len(got) != 1 {
+		t.Fatalf("Compendium Item should expose grant action, got %#v", got)
+	}
+	if got := itemGiveCardComponents("Item.worldItem"); len(got) != 1 {
+		t.Fatalf("World Item should expose grant action, got %#v", got)
+	}
+	for _, uuid := range []string{"Actor.actor.Item.embedded", "", "Compendium." + strings.Repeat("x", 100)} {
+		if got := itemGiveCardComponents(uuid); len(got) != 0 {
+			t.Fatalf("unsupported UUID %q exposed grant action: %#v", uuid, got)
+		}
+	}
+}
+
+func TestOperationUUIDPatternForBot(t *testing.T) {
+	if !operationUUIDPatternForBot("550e8400-e29b-41d4-a716-446655440000") {
+		t.Fatal("valid UUID rejected")
+	}
+	if operationUUIDPatternForBot("not-a-uuid") {
+		t.Fatal("invalid UUID accepted")
+	}
+}

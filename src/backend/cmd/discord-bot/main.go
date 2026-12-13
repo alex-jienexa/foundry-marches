@@ -517,6 +517,9 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		return
 	}
 	if i.Type == discordgo.InteractionModalSubmit {
+		if b.handleItemGiveModalSubmit(s, i) {
+			return
+		}
 		b.handleAdventureModalSubmit(s, i)
 		return
 	}
@@ -1155,6 +1158,10 @@ func (b *bot) startMyCharacterLookup(s *discordgo.Session, i *discordgo.Interact
 func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-item-info:") {
 		b.handleItemInfoButton(s, i)
+		return
+	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-item-give-start:") {
+		b.handleItemGiveStartButton(s, i)
 		return
 	}
 	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-item-give:") {
