@@ -267,6 +267,12 @@ WHERE a.id = $1 AND a.world_id = $2
 		writeError(w, http.StatusBadGateway, "предмет не найден в Foundry или его UUID некорректен")
 		return
 	}
+	// Fail closed: only PF2e documents explicitly classified as equipment may
+	// enter a character inventory through the reward/transfer path.
+	if item.Character.Category != pf2e.ItemCategoryEquipment {
+		writeError(w, http.StatusUnprocessableEntity, "выдавать можно только предметы категории equipment")
+		return
+	}
 	itemID := foundryItemDocumentID(req.ItemUUID)
 	if itemID == "" {
 		writeError(w, http.StatusBadRequest, "неподдерживаемый UUID предмета")
