@@ -87,8 +87,13 @@ func (b *bot) handleItemDealWizardComponent(s *discordgo.Session, i *discordgo.I
 		}
 		if selected == "exchange" {
 			var own struct { Characters []character `json:"characters"` }
-			if err := b.post(MyCharactersPath, id, &own); err != nil || len(own.Characters) == 0 {
-				b.edit(s, i, "Не удалось получить собственных активных персонажей с подтверждённой привязкой Foundry. Проверь /my-characters.", nil)
+			if err := b.post(MyCharactersPath, id, &own); err != nil {
+				b.edit(s, i, "Не удалось получить собственных персонажей с подтверждённой привязкой Foundry. Проверь /my-characters.", nil)
+				return
+			}
+			own.Characters = filterActiveDealCharacters(own.Characters)
+			if len(own.Characters) == 0 {
+				b.edit(s, i, "Нет активных собственных персонажей с подтверждённой привязкой Foundry.", nil)
 				return
 			}
 			var targets struct { Characters []character `json:"characters"` }
@@ -205,6 +210,16 @@ func (b *bot) handleItemDealWizardComponent(s *discordgo.Session, i *discordgo.I
 	default:
 		b.reply(s, i, "Неизвестный шаг создания сделки.", nil)
 	}
+}
+
+func filterActiveDealCharacters(characters []character) []character {
+	active := make([]character, 0, len(characters))
+	for _, item := range characters {
+		if item.Status == "active" {
+			active = append(active, item)
+		}
+	}
+	return active
 }
 
 func dealCharacterMenu(stage, key string, characters []character) []discordgo.MessageComponent {
