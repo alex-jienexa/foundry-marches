@@ -464,7 +464,7 @@ func (b *bot) handleItemNoAdventureButton(s *discordgo.Session, i *discordgo.Int
 	_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
 		Type: discordgo.InteractionResponseUpdateMessage,
 		Data: &discordgo.InteractionResponseData{
-			Content: "Выдача без привязки к приключению. Выбери персонажа-получателя:",
+			Content:    "Выдача без привязки к приключению. Выбери персонажа-получателя:",
 			Components: components,
 		},
 	})
