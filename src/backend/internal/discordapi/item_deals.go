@@ -27,10 +27,12 @@ type itemDealRequest struct {
 }
 
 type itemDealLine struct {
-	ID                string `json:"id"`
-	SourceSide        string `json:"source_side"`
-	SourceCharacterID string `json:"source_character_id,omitempty"`
-	TargetCharacterID string `json:"target_character_id"`
+	ID                  string `json:"id"`
+	SourceSide          string `json:"source_side"`
+	SourceCharacterID   string `json:"source_character_id,omitempty"`
+	TargetCharacterID   string `json:"target_character_id"`
+	SourceCharacterName string `json:"source_character_name,omitempty"`
+	TargetCharacterName string `json:"target_character_name,omitempty"`
 	ItemUUID          string `json:"item_uuid"`
 	ItemName          string `json:"item_name"`
 	Quantity          int    `json:"quantity"`
