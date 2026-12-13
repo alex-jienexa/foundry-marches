@@ -201,7 +201,11 @@ func (b *bot) handleItemDealComponent(s *discordgo.Session, i *discordgo.Interac
 
 func (b *bot) renderItemDeal(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, card itemDealCard, notice string) {
 	fields := make([]*discordgo.MessageEmbedField, 0, len(card.Items)+3)
-	fields = append(fields, &discordgo.MessageEmbedField{Name: "Сделка", Value: "Редакция №" + strconv.Itoa(card.Revision) + "\nСтатус: " + itemDealStatusLabel(card.Status), Inline: false})
+	dealSummary := "Редакция №" + strconv.Itoa(card.Revision) + "\nСтатус: " + itemDealStatusLabel(card.Status)
+	if card.ExpiresAt != "" {
+		dealSummary += "\nСрок действия: " + card.ExpiresAt
+	}
+	fields = append(fields, &discordgo.MessageEmbedField{Name: "Сделка", Value: dealSummary, Inline: false})
 	participants := "Игрок: <@" + card.PlayerUserID + ">"
 	if card.Mode == "gm" {
 		participants += "\nМастер: <@" + card.InitiatorUserID + ">"
@@ -235,11 +239,33 @@ func (b *bot) renderItemDeal(s *discordgo.Session, i *discordgo.InteractionCreat
 		approvalText += "\nВторая сторона: " + approvalState(card.CounterpartyUserID)
 	}
 	fields = append(fields, &discordgo.MessageEmbedField{Name: "Подтверждения", Value: approvalText, Inline: true})
-		nextAction := "Ожидается подтверждение участника."
+		nextAction := "Открой список сделок и проверь актуальный статус."
 		approved := false
-		for _, userID := range card.ApprovedBy { if userID == id.DiscordUserID { approved = true; break } }
-		if approved { nextAction = "Твоё подтверждение получено. Ожидается второй участник." }
-		if id.DiscordUserID == card.InitiatorUserID && approved { nextAction = "Твоя редакция подтверждена. Ожидается подтверждение второй стороны." }
+		for _, userID := range card.ApprovedBy {
+			if userID == id.DiscordUserID { approved = true; break }
+		}
+		switch card.Status {
+		case "negotiating":
+			if approved {
+				nextAction = "Твоё подтверждение получено. Ожидается решение второго участника."
+			} else if id.DiscordUserID == card.InitiatorUserID {
+				nextAction = "Проверь состав предложения и подтверди текущую редакцию. Получатель также должен её подтвердить."
+			} else {
+				nextAction = "Проверь предметы и количество, затем подтверди или отклони предложение."
+			}
+		case "agreed":
+			nextAction = "Все участники подтвердили текущую редакцию. Сделка ожидает исполнения."
+		case "processing":
+			nextAction = "Сделка исполняется в Foundry. Не повторяй передачу вручную."
+		case "needs_review":
+			nextAction = "Требуется проверка Мастера. Не повторяй операцию выдачи."
+		case "completed":
+			nextAction = "Сделка завершена."
+		case "rejected":
+			nextAction = "Предложение отклонено."
+		case "cancelled":
+			nextAction = "Сделка отменена."
+		}
 		fields = append(fields, &discordgo.MessageEmbedField{Name: "Следующий шаг", Value: nextAction, Inline: false})
 	fields = append(fields, &discordgo.MessageEmbedField{Name: "Состояние", Value: "Предметы не резервируются. Удаление предметов игрока в пользу Мастера выключено до проверки Relay POST /remove.", Inline: false})
 	embed := &discordgo.MessageEmbed{Title: "Переговоры по предметам", Description: notice, Color: 0x5865F2, Fields: fields}
