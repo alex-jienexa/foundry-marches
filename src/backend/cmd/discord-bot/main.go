@@ -123,6 +123,15 @@ type adventureChoiceList struct {
 	Adventures []adventureChoice `json:"adventures"`
 }
 
+type inventoryItemChoice struct {
+	UUID     string
+	Name     string
+	Type     string
+	Category string
+	Quantity *int
+	Level    *int
+}
+
 type selectionFlow struct {
 	mode, stage, discordID, guildID, actorUUID, ownerDiscordID         string
 	adventureID, adventureTitle, itemUUID, itemName, sourceCharacterID string
@@ -130,6 +139,7 @@ type selectionFlow struct {
 	actors                                                             []actor
 	characters                                                         []character
 	adventures                                                         []adventureChoice
+	inventoryItems                                                     []inventoryItemChoice
 	page                                                               int
 	expiresAt                                                          time.Time
 }
