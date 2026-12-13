@@ -50,8 +50,16 @@ func (b *bot) handleItemDealWizardComponent(s *discordgo.Session, i *discordgo.I
 	valid := ok && flow.mode == "deal-create" && flow.stage == stage &&
 		time.Now().Before(flow.expiresAt) && flow.discordID == u.ID && flow.guildID == i.GuildID
 	b.mu.Unlock()
-	if !valid || len(data.Values) != 1 {
+	if !valid {
 		b.reply(s, i, "Этот выбор устарел или принадлежит другому пользователю. Запусти /item-deal заново.", nil)
+		return
+	}
+	if stage == "publish" || stage == "cancel" {
+		b.handleItemDealWizardPublish(s, i, key, stage == "publish")
+		return
+	}
+	if len(data.Values) != 1 {
+		b.reply(s, i, "Выбери один вариант из списка.", nil)
 		return
 	}
 	selected := data.Values[0]
@@ -97,7 +105,7 @@ func (b *bot) handleItemDealWizardComponent(s *discordgo.Session, i *discordgo.I
 		}
 		b.mu.Lock()
 		flow.adventures, flow.dealTargets, flow.stage, flow.page = adventures.Adventures, targets.Characters, "adventure", 0
-		components := adventureSelectionComponents(key, flow)
+		components := dealAdventureMenu(key, flow.adventures)
 		b.mu.Unlock()
 		b.edit(s, i, "## Предложение Мастера
 
@@ -200,7 +208,7 @@ func dealInventoryMenu(key string, flow *selectionFlow) []discordgo.MessageCompo
 	for _,item:=range flow.inventoryItems[start:end] { qty:="?"; if item.Quantity!=nil { qty=strconv.Itoa(*item.Quantity) }; options=append(options,discordgo.SelectMenuOption{Label:truncateButtonLabel(item.Name+" · "+qty+" шт."),Value:item.UUID,Description:"Предмет категории equipment"}) }
 	min:=1
 	rows:=[]discordgo.MessageComponent{discordgo.ActionsRow{Components:[]discordgo.MessageComponent{discordgo.SelectMenu{MenuType:discordgo.StringSelectMenu,CustomID:"fm-deal-wizard:item:"+key,Placeholder:"Выбери предмет",MinValues:&min,MaxValues:1,Options:options}}}}
-	if len(flow.inventoryItems)>25 { rows=append(rows,pageButtons("fm-deal-wizard-page:"+key,flow.page,len(flow.inventoryItems))) }
+	if len(flow.inventoryItems)>25 { rows=append(rows,dealWizardPageButtons(key,flow.page,len(flow.inventoryItems))) }
 	return rows
 }
 
@@ -213,6 +221,44 @@ func (b *bot) openDealCatalogSearch(s *discordgo.Session, i *discordgo.Interacti
 func (b *bot) openDealQuantityModal(s *discordgo.Session, i *discordgo.InteractionCreate, key string) {
 	modal:=&discordgo.InteractionResponse{Type:discordgo.InteractionResponseModal,Data:&discordgo.InteractionResponseData{CustomID:"fm-deal-quantity-modal:"+key,Title:"Количество предмета",Components:[]discordgo.MessageComponent{discordgo.ActionsRow{Components:[]discordgo.MessageComponent{discordgo.TextInput{CustomID:"quantity",Label:"Количество (1–999)",Style:discordgo.TextInputShort,Placeholder:"1",Required:true,MinLength:1,MaxLength:3}}}}}}
 	if err:=s.InteractionRespond(i.Interaction,modal); err!=nil { b.reply(s,i,"Не удалось открыть форму количества.",nil) }
+}
+
+
+func dealAdventureMenu(key string, adventures []adventureChoice) []discordgo.MessageComponent {
+	options:=make([]discordgo.SelectMenuOption,0,25)
+	for _,a:=range adventures { options=append(options,discordgo.SelectMenuOption{Label:truncateButtonLabel(a.Title+" · "+adventureStatusLabel(a.Status)),Value:a.ID,Description:"Приключение кампании"}); if len(options)==25 {break} }
+	min:=1
+	return []discordgo.MessageComponent{discordgo.ActionsRow{Components:[]discordgo.MessageComponent{discordgo.SelectMenu{MenuType:discordgo.StringSelectMenu,CustomID:"fm-deal-wizard:adventure:"+key,Placeholder:"Выбери приключение",MinValues:&min,MaxValues:1,Options:options}}}}
+}
+func dealWizardPageButtons(key string,page,total int) discordgo.ActionsRow {
+	buttons:=make([]discordgo.MessageComponent,0,2)
+	if page>0 { buttons=append(buttons,discordgo.Button{Label:"Назад",Style:discordgo.SecondaryButton,CustomID:fmt.Sprintf("fm-deal-wizard:page:%s:%d",key,page-1)}) }
+	if (page+1)*25<total { buttons=append(buttons,discordgo.Button{Label:"Далее",Style:discordgo.SecondaryButton,CustomID:fmt.Sprintf("fm-deal-wizard:page:%s:%d",key,page+1)}) }
+	return discordgo.ActionsRow{Components:buttons}
+}
+func (b *bot) handleItemDealWizardPublish(s *discordgo.Session,i *discordgo.InteractionCreate,key string,publish bool) {
+	u:=interactionUser(i); if u==nil { b.reply(s,i,"Не удалось определить пользователя.",nil); return }
+	b.mu.Lock(); flow,ok:=b.flows[key]
+	valid:=ok&&flow.mode=="deal-create"&&flow.stage=="preview"&&time.Now().Before(flow.expiresAt)&&flow.discordID==u.ID&&flow.guildID==i.GuildID
+	if valid { delete(b.flows,key) }
+	b.mu.Unlock()
+	if !valid { b.reply(s,i,"Предпросмотр устарел. Создай предложение заново.",nil); return }
+	if !publish { _=s.InteractionRespond(i.Interaction,&discordgo.InteractionResponse{Type:discordgo.InteractionResponseUpdateMessage,Data:&discordgo.InteractionResponseData{Content:"Создание сделки отменено.",Components:[]discordgo.MessageComponent{}}}); return }
+	if err:=s.InteractionRespond(i.Interaction,&discordgo.InteractionResponse{Type:discordgo.InteractionResponseDeferredMessageUpdate});err!=nil{return}
+	id:=b.identity(i,u); var card itemDealCard
+	payload:=map[string]any{"guild_id":id.GuildID,"discord_user_id":id.DiscordUserID,"discord_role_ids":id.DiscordRoleIDs,"action":"create","mode":flow.dealMode,"adventure_id":flow.adventureID,"source_character_id":flow.dealSourceID,"target_character_id":flow.dealTargetID,"item_uuid":flow.dealItemUUID,"item_name":flow.dealItemName,"quantity":flow.dealQuantity}
+	if err:=b.post(ItemDealsPath,payload,&card);err!=nil { b.edit(s,i,"Не удалось создать сделку: "+err.Error(),nil); return }
+	b.renderItemDeal(s,i,id,card,"Предложение создано. Предметы не резервируются до исполнения сделки.")
+	b.notifyItemDealParticipant(s,card,id.DiscordUserID,"Тебе отправлено новое предложение по предметам.")
+}
+func (b *bot) handleItemDealWizardPage(s *discordgo.Session,i *discordgo.InteractionCreate,key string,page int) {
+	u:=interactionUser(i); if u==nil { b.reply(s,i,"Не удалось определить пользователя.",nil); return }
+	b.mu.Lock(); flow,ok:=b.flows[key]; valid:=ok&&flow.mode=="deal-create"&&flow.stage=="item"&&time.Now().Before(flow.expiresAt)&&flow.discordID==u.ID&&flow.guildID==i.GuildID
+	if valid { max:=(len(flow.inventoryItems)-1)/25; if page<0||page>max {valid=false} else {flow.page=page} }
+	var components []discordgo.MessageComponent; if valid {components=dealInventoryMenu(key,flow)}
+	b.mu.Unlock()
+	if !valid { b.reply(s,i,"Страница выбора устарела.",nil); return }
+	_ = s.InteractionRespond(i.Interaction,&discordgo.InteractionResponse{Type:discordgo.InteractionResponseUpdateMessage,Data:&discordgo.InteractionResponseData{Components:components}})
 }
 
 func (b *bot) handleItemDealWizardModal(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
