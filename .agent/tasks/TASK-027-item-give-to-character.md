@@ -5,7 +5,7 @@ status: in_progress
 priority: high
 assignee: unassigned
 created_at: '2026-12-12'
-updated_at: '2026-12-12'
+updated_at: '2026-12-13'
 estimate: null
 parent: TASK-026
 depends_on:
@@ -47,7 +47,7 @@ labels:
 
 ## Оставшаяся работа
 
-- Добавить действие «Выдать предмет» непосредственно в карточку Item и связать его с существующим flow `/item-give`; не дублировать бизнес-логику в Discord handler.
+- Добавить действие «Выдать предмет» непосредственно в карточку Item и связать его с существующим flow `/item-give`; не дублировать бизнес-логику в Discord handler. (Реализовано в commit 1865927; ожидается полная CI/DEV приёмка.)
 - Переиспользовать API `POST /api/internal/discord/items/targets` (`ItemTargetsPath`) для списка получателей и `POST /api/internal/discord/items/give` (`ItemGivePath`) для единственной точки мутации.
 - Добавить Discord flow из карточки: adventure UUID → target character → quantity → сводка → одноразовое подтверждение. Если карточка не несёт adventure context, запросить UUID через modal; окончательную проверку GM конкретного приключения оставлять Backend.
 - Перед подтверждением повторно запросить `POST /api/internal/discord/items/detail` (`ItemDetailPath`) и сверить стабильный Item UUID, чтобы не использовать устаревшую карточку.
@@ -123,3 +123,5 @@ labels:
 - Stale/expired flow, чужой user/guild, повторный клик и bot restart не вызывают `ItemGivePath`.
 - Контрактный тест проверяет, что ровно одно подтверждение вызывает существующий `ItemGivePath`, а не другой write route.
 - Результаты `delivered`, `needs_review`, HTTP error и timeout отображаются безопасно и не запускают blind retry.
+
+- 2026-12-13 — Реализирована кнопка выдачи из карточки Compendium/standalone World Item: modal UUID приключения и количества, server-side pending selection flow, существующие ItemTargetsPath/ItemGivePath и подтверждение. Добавлены unit tests. Backend/docs/compose/operations checks прошли на 278525a; PostgreSQL 15/16/18 выполнялись на момент checkpoint. Relay не вызывался.

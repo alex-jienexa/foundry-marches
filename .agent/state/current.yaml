@@ -2,12 +2,14 @@ schema_version: '1.0'
 project_status: active
 health: at_risk
 updated_at: '2026-12-12T18:35:00+03:00'
-current_focus: "TASK-027 — добавить Discord flow выдачи предмета из карточки через существующий Items API"
+current_focus: "TASK-027 — проверить карточный flow; затем реализовать TASK-030–033"
 active_task: TASK-027
 active_branch: feat/v0.3
 last_checkpoint: '2026-12-12: owner confirmed manual page-aware item search verification. TASK-027 documented and linked: add card action and Discord selection/confirmation flow over existing ItemTargetsPath and ItemGivePath. No implementation/CI or Relay call in this documentation step; revoked credential remains unusable.'
-last_verified_commit: 7127fbd6a15b226ac2a4a2cc68bb113ca87fb7fc
+last_verified_commit: 278525a817efa744ac775d93a78ad53f082b2fa2
 open_blockers:
+- 'TASK-030–033: DB/API/Discord implementation for negotiated deals remains outstanding'
+- 'CI PostgreSQL 15/16/18 jobs for HEAD 278525a are still running at checkpoint'
 - 'TASK-027: task scope documented; implement item-card entry point and Discord adventure/recipient/quantity/confirmation flow over existing API; DEV mutation acceptance blocked pending new credential and explicit approval'
 - 'TASK-028: Party Sheet read-only research and separate owner decision remain outstanding; no Party Actor write is implemented'
 - 'TASK-029: reward operation ledger and /adventure-rewards history exist; draft reward management panel and safe recovery/retry remain unimplemented'
@@ -56,6 +58,7 @@ next_actions:
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - TASK-019: Item removal remains unimplemented; any future Item write requires a new active credential and explicit owner authorization
 recent_changes:
+- '2026-12-13: Added card-origin Compendium/World Item grant modal and reused existing ItemTargetsPath/ItemGivePath flow; regression tests added; backend/docs/compose/operations checks passed; DB matrix pending'
 - "TASK-027: уточнён канонический TASK-027-item-give-to-character.md; подтверждён существующий API ItemTargetsPath/ItemGivePath; запланирован Discord flow из карточки; Relay credential отозван, DEV mutation acceptance заблокирована до нового разрешения"
 - "TASK-026: владелец подтвердил ручную проверку page-aware поиска; прочие критерии ручной приёмки TASK-026 остаются открыты"
 - "TASK-026: Relay search limit is now page-aware (11 for page 1, 21 for page 2); Discord results use continuous numbering; regression tests added; CI passed (run 49001652655); DEV acceptance pending"

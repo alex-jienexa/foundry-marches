@@ -1,3 +1,14 @@
+## Latest checkpoint — PR #7: выдача из карточки и архитектура сделок (2026-12-13)
+
+- PR Draft #7 в feat/v0.3; последние изменения: ADR-0005/FM-REQ-015 и задачи TASK-030–033.
+- TASK-027: в карточку Compendium/World Item добавлена кнопка «Выдать персонажу». Она открывает modal adventure UUID + quantity, затем использует существующий ItemTargetsPath, текущий character selection flow и одноразовое подтверждение ItemGivePath. Нового Backend/Relay write path нет.
+- Commit 278525a исправил gofmt; CI для этого HEAD: Backend, Documentation, Compose и Operations прошли; PostgreSQL 15/16/18 выполняются на момент checkpoint.
+- TASK-030: зафиксирована серверно-авторитетная модель переговоров с revision, встречными предложениями и сбросом подтверждений. TASK-031/032/033 отдельно описывают Actor→Actor execution, виртуальную сторону Мастера с /remove gate и admin audit/outbox.
+- Relay не изменяется. Ранее использованный Relay credential отозван; никаких Relay calls. Живая DEV acceptance требует нового credential и отдельного owner approval.
+- Валюта, магазины и покупка/продажа за монеты исключены. TASK-028/029 не запускать.
+- В текущем коде ещё не реализованы полноценные сделки TASK-030–033. Нельзя считать их завершёнными до DB/API/Discord реализации, тестов и DEV acceptance.
+- Не менять Production.
+
 ## Latest checkpoint — оптимизация поиска предметов TASK-026 (2026-12-12)
 
 - Relay `GET /search` теперь получает параметр `limit` от Backend; Backend вычисляет лимит как `page * 10 + 1`, с верхней границей 500. Поэтому первая страница запрашивает 11 результатов, вторая — 21, чтобы получить look-ahead для `has_next`, вместо прежних 500 на каждый запрос.
