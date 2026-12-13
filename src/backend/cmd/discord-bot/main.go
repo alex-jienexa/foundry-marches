@@ -109,19 +109,23 @@ type pendingItemGrant struct {
 	expiresAt                                                                time.Time
 }
 type adventureChoice struct {
-	ID string `json:"id"`
-	Title string `json:"title"`
-	Status string `json:"status"`
+	ID       string  `json:"id"`
+	Title    string  `json:"title"`
+	Status   string  `json:"status"`
 	StartsAt *string `json:"starts_at"`
-	MinLevel int `json:"min_level"`
-	MaxLevel int `json:"max_level"`
-	Seats int `json:"seats"`
-	Occupied int `json:"occupied"`
+	MinLevel int     `json:"min_level"`
+	MaxLevel int     `json:"max_level"`
+	Seats    int     `json:"seats"`
+	Occupied int     `json:"occupied"`
 }
-type adventureChoiceList struct { Adventures []adventureChoice `json:"adventures"` }
+
+type adventureChoiceList struct {
+	Adventures []adventureChoice `json:"adventures"`
+}
+
 type selectionFlow struct {
 	mode, stage, discordID, guildID, actorUUID, ownerDiscordID string
-	adventureID, adventureTitle, itemUUID, itemName, sourceCharacterID, sourceCharacterName string
+	adventureID, adventureTitle, itemUUID, itemName, sourceCharacterID string
 	quantity int
 	actors []actor
 	characters []character
@@ -1234,8 +1238,12 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		}
 		page, err := strconv.Atoi(parts[3])
 		maxPage := (len(flow.actors) - 1) / 25
-		if flow.stage == "character" { maxPage = (len(flow.characters) - 1) / 25 }
-		if flow.stage == "adventure" { maxPage = (len(flow.adventures) - 1) / 25 }
+		if flow.stage == "character" {
+			maxPage = (len(flow.characters) - 1) / 25
+		}
+		if flow.stage == "adventure" {
+			maxPage = (len(flow.adventures) - 1) / 25
+		}
 		if err != nil || page < 0 || page > maxPage {
 			b.mu.Unlock()
 			return
@@ -1253,13 +1261,28 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 	selected := data.Values[0]
 	if flow.stage == "adventure" {
 		var chosen *adventureChoice
-		for n := range flow.adventures { if flow.adventures[n].ID == selected { chosen = &flow.adventures[n]; break } }
-		if chosen == nil { b.mu.Unlock(); b.reply(s, i, "Приключение отсутствует в списке. Запусти команду заново.", nil); return }
+		for n := range flow.adventures {
+			if flow.adventures[n].ID == selected {
+				chosen = &flow.adventures[n]
+				break
+			}
+		}
+		if chosen == nil {
+			b.mu.Unlock()
+			b.reply(s, i, "Приключение отсутствует в списке. Запусти команду заново.", nil)
+			return
+		}
 		flow.adventureID, flow.adventureTitle = chosen.ID, chosen.Title
 		flow.stage, flow.page = "character", 0
 		components := b.characterSelectionComponents(key, flow)
 		b.mu.Unlock()
-		_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseUpdateMessage, Data: &discordgo.InteractionResponseData{Content: "Теперь выбери персонажа-получателя для приключения **"+escapeDiscordMarkdown(chosen.Title)+"**:", Components: components}})
+		_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionResponseUpdateMessage,
+			Data: &discordgo.InteractionResponseData{
+				Content: "Теперь выбери персонажа-получателя для приключения **" + escapeDiscordMarkdown(chosen.Title) + "**:",
+				Components: components,
+			},
+		})
 		return
 	}
 	if flow.stage == "actor" {
@@ -1464,12 +1487,21 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 			sourceLabel := "Compendium / World Item"
 			if flow.sourceCharacterID != "" {
 				sourceLabel = "инвентарь выбранного персонажа"
-				for _, source := range flow.characters { if source.ID == flow.sourceCharacterID { sourceLabel = "инвентарь персонажа " + source.Name; break } }
+				for _, source := range flow.characters {
+					if source.ID == flow.sourceCharacterID {
+						sourceLabel = "инвентарь персонажа " + source.Name
+						break
+					}
+				}
 			}
 			adventureLabel := flow.adventureTitle
-			if adventureLabel == "" { adventureLabel = "выбранное приключение" }
+			if adventureLabel == "" {
+				adventureLabel = "выбранное приключение"
+			}
 			itemLabel := flow.itemName
-			if itemLabel == "" { itemLabel = "предмет Foundry" }
+			if itemLabel == "" {
+				itemLabel = "предмет Foundry"
+			}
 			message := fmt.Sprintf("Подтверди выдачу предмета\n\nПолучатель: %s\nИсточник: %s\nПредмет: %s\nКоличество: %d\nПриключение: %s\n\nПосле подтверждения будет выполнена одна операция Relay и проверен Actor read-back. При неопределённом результате повторно не запускай выдачу.", escapeDiscordMarkdown(chosen.Name), sourceLabel, escapeDiscordMarkdown(itemLabel), flow.quantity, escapeDiscordMarkdown(adventureLabel))
 			components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "Подтвердить выдачу", Style: discordgo.SuccessButton, CustomID: "fm-item-give:" + pendingKey}}}}
 			b.edit(s, i, message, components)
@@ -1676,8 +1708,12 @@ func (b *bot) characterSelectionComponents(key string, flow *selectionFlow) []di
 }
 
 func (b *bot) selectionComponents(key string, flow *selectionFlow) []discordgo.MessageComponent {
-	if flow.stage == "character" { return b.characterSelectionComponents(key, flow) }
-	if flow.stage == "adventure" { return adventureSelectionComponents(key, flow) }
+	if flow.stage == "character" {
+		return b.characterSelectionComponents(key, flow)
+	}
+	if flow.stage == "adventure" {
+		return adventureSelectionComponents(key, flow)
+	}
 	return b.actorSelectionComponents(key, flow)
 }
 
