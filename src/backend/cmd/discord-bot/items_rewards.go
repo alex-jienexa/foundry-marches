@@ -242,43 +242,94 @@ func (b *bot) handleItemGiveModalSubmit(s *discordgo.Session, i *discordgo.Inter
 
 func (b *bot) startItemGiveFlow(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, u *discordgo.User, itemUUID string, quantity int, sourceCharacterID, adventureID string) {
 	if strings.TrimSpace(itemUUID) == "" || quantity < 1 || quantity > 999 {
-		b.edit(s, i, "Укажи корректный предмет и количество от 1 до 999.", nil); return
+		b.edit(s, i, "Укажи корректный предмет и количество от 1 до 999.", nil)
+		return
 	}
-	var targets struct { Characters []character `json:"characters"` }
-	if err := b.post(ItemTargetsPath, id, &targets); err != nil { b.edit(s, i, "Не удалось получить список персонажей: "+err.Error(), nil); return }
-	if len(targets.Characters) == 0 { b.edit(s, i, "Нет связанных персонажей, которым можно выдать предмет.", nil); return }
+	var targets struct {
+		Characters []character `json:"characters"`
+	}
+	if err := b.post(ItemTargetsPath, id, &targets); err != nil {
+		b.edit(s, i, "Не удалось получить список персонажей: "+err.Error(), nil)
+		return
+	}
+	if len(targets.Characters) == 0 {
+		b.edit(s, i, "Нет связанных персонажей, которым можно выдать предмет.", nil)
+		return
+	}
 	var detail itemDetailView
-	if err := b.post(ItemDetailPath, struct { identity; UUID string `json:"uuid"` }{id,itemUUID}, &detail); err != nil {
-		b.edit(s,i,"Не удалось проверить предмет Foundry: "+err.Error(),nil); return
+	itemPayload := struct {
+		identity
+		UUID string `json:"uuid"`
+	}{id, itemUUID}
+	if err := b.post(ItemDetailPath, itemPayload, &detail); err != nil {
+		b.edit(s, i, "Не удалось проверить предмет Foundry: "+err.Error(), nil)
+		return
 	}
 	if detail.Category != "equipment" {
-		b.edit(s,i,"Выдавать можно только предметы категории **equipment**. Заклинания, способности и прочие документы не подходят.",nil); return
+		b.edit(s, i, "Выдавать можно только предметы категории **equipment**. Заклинания, способности и прочие документы не подходят.", nil)
+		return
 	}
-	flow := &selectionFlow{mode:"item-give", stage:"character", discordID:u.ID, guildID:i.GuildID,
-		adventureID:strings.TrimSpace(adventureID), itemUUID:itemUUID, itemName:detail.Name, sourceCharacterID:sourceCharacterID,
-		quantity:quantity, characters:targets.Characters, expiresAt:time.Now().Add(10*time.Minute)}
+	flow := &selectionFlow{
+		mode: "item-give", stage: "character", discordID: u.ID, guildID: i.GuildID,
+		adventureID: strings.TrimSpace(adventureID), itemUUID: itemUUID, itemName: detail.Name,
+		sourceCharacterID: sourceCharacterID, quantity: quantity,
+		characters: targets.Characters, expiresAt: time.Now().Add(10 * time.Minute),
+	}
 	if flow.adventureID == "" {
 		var adventures adventureChoiceList
-		if err := b.post(AdventureSignupPath, struct { identity; Action string `json:"action"` }{id,"list"}, &adventures); err != nil { b.edit(s,i,"Не удалось получить список приключений: "+err.Error(),nil); return }
-		if len(adventures.Adventures)==0 { b.edit(s,i,"Нет опубликованных приключений активной кампании. Выдача награды доступна только в рамках приключения.",nil); return }
-		flow.adventures=adventures.Adventures; flow.stage="adventure"
+		listPayload := struct {
+			identity
+			Action string `json:"action"`
+		}{id, "list"}
+		if err := b.post(AdventureSignupPath, listPayload, &adventures); err != nil {
+			b.edit(s, i, "Не удалось получить список приключений: "+err.Error(), nil)
+			return
+		}
+		if len(adventures.Adventures) == 0 {
+			b.edit(s, i, "Нет опубликованных приключений активной кампании. Выдача награды доступна только в рамках приключения.", nil)
+			return
+		}
+		flow.adventures = adventures.Adventures
+		flow.stage = "adventure"
 	}
-	key, err := randomKey(); if err != nil { b.edit(s,i,"Не удалось подготовить выбор получателя.",nil); return }
-	b.mu.Lock(); b.pruneFlowsLocked(); b.flows[key]=flow; b.mu.Unlock()
-	if flow.stage=="adventure" { b.edit(s,i,"Выбери приключение, в рамках которого выдаётся награда:",adventureSelectionComponents(key,flow)); return }
-	b.edit(s,i,"Выбери персонажа-получателя. Перед выдачей будет показана сводка и отдельное подтверждение:",b.characterSelectionComponents(key,flow))
+	key, err := randomKey()
+	if err != nil {
+		b.edit(s, i, "Не удалось подготовить выбор получателя.", nil)
+		return
+	}
+	b.mu.Lock()
+	b.pruneFlowsLocked()
+	b.flows[key] = flow
+	b.mu.Unlock()
+	if flow.stage == "adventure" {
+		b.edit(s, i, "Выбери приключение, в рамках которого выдаётся награда:", adventureSelectionComponents(key, flow))
+		return
+	}
+	b.edit(s, i, "Выбери персонажа-получателя. Перед выдачей будет показана сводка и отдельное подтверждение:", b.characterSelectionComponents(key, flow))
 }
 
 func adventureSelectionComponents(key string, flow *selectionFlow) []discordgo.MessageComponent {
-	start,end:=pageBounds(len(flow.adventures),flow.page); minimum:=1
-	options:=make([]discordgo.SelectMenuOption,0,end-start)
-	for _,item:=range flow.adventures[start:end] {
-		label:=truncateButtonLabel(item.Title)
-		description:=fmt.Sprintf("%s · уровень %d–%d · мест %d/%d",item.Status,item.MinLevel,item.MaxLevel,item.Occupied,item.Seats)
-		options=append(options,discordgo.SelectMenuOption{Label:label,Value:item.ID,Description:truncateButtonLabel(description)})
+	start, end := pageBounds(len(flow.adventures), flow.page)
+	minimum := 1
+	options := make([]discordgo.SelectMenuOption, 0, end-start)
+	for _, item := range flow.adventures[start:end] {
+		label := truncateButtonLabel(item.Title)
+		description := fmt.Sprintf("%s · уровень %d–%d · мест %d/%d", item.Status, item.MinLevel, item.MaxLevel, item.Occupied, item.Seats)
+		options = append(options, discordgo.SelectMenuOption{
+			Label: label, Value: item.ID, Description: truncateButtonLabel(description),
+		})
 	}
-	rows:=[]discordgo.MessageComponent{discordgo.ActionsRow{Components:[]discordgo.MessageComponent{discordgo.SelectMenu{MenuType:discordgo.StringSelectMenu,CustomID:"fm-adventure:"+key,Placeholder:"Выбери приключение",MinValues:&minimum,MaxValues:1,Options:options}}}}
-	if len(flow.adventures)>25 { rows=append(rows,pageButtons("fm-page:"+key+":"+flow.stage,flow.page,len(flow.adventures))) }
+	rows := []discordgo.MessageComponent{
+		discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.SelectMenu{
+				MenuType: discordgo.StringSelectMenu, CustomID: "fm-adventure:" + key,
+				Placeholder: "Выбери приключение", MinValues: &minimum, MaxValues: 1, Options: options,
+			},
+		}},
+	}
+	if len(flow.adventures) > 25 {
+		rows = append(rows, pageButtons("fm-page:"+key+":"+flow.stage, flow.page, len(flow.adventures)))
+	}
 	return rows
 }
 
