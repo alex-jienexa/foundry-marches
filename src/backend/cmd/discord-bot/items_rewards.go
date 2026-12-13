@@ -77,7 +77,7 @@ func (b *bot) showItemInfo(s *discordgo.Session, i *discordgo.InteractionCreate,
 	}
 	embed := &discordgo.MessageEmbed{
 		Title: truncateLabel(escapeDiscordMarkdown(detail.Name)), Description: cardDescription,
-		Color:       0x5865F2, Fields: fields,
+		Color: 0x5865F2, Fields: fields,
 	}
 	if detail.Image != "" {
 		if imageURL := resolveFoundryImageURL(&detail.Image, b.foundryPublicBaseURL); imageURL != nil {
