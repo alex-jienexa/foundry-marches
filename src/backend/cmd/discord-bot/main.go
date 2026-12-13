@@ -634,7 +634,7 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		return
 	}
 	if i.Type == discordgo.InteractionModalSubmit {
-		if b.handleItemGiveModalSubmit(s, i) || b.handleItemDealModalSubmit(s, i) || b.handleItemDealWizardModal(s, i) {
+		if b.handleItemGiveModalSubmit(s, i) || b.handleItemDealAddModal(s, i) || b.handleItemDealModalSubmit(s, i) || b.handleItemDealWizardModal(s, i) {
 			return
 		}
 		b.handleAdventureModalSubmit(s, i)
