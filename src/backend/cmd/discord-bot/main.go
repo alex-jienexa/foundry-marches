@@ -1187,7 +1187,14 @@ func (b *bot) startMyCharacterLookup(s *discordgo.Session, i *discordgo.Interact
 }
 
 func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCreate) {
-	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-item-info:") {
+	data := i.MessageComponentData()
+	log.Printf("Discord component interaction received: interaction=%s custom_id=%q channel=%s message=%s", i.ID, data.CustomID, i.ChannelID, func() string {
+		if i.Message == nil {
+			return ""
+		}
+		return i.Message.ID
+	}())
+	if strings.HasPrefix(data.CustomID, "fm-item-info:") {
 		b.handleItemInfoButton(s, i)
 		return
 	}
@@ -3354,8 +3361,12 @@ func (b *bot) reply(s *discordgo.Session, i *discordgo.InteractionCreate, conten
 func (b *bot) edit(s *discordgo.Session, i *discordgo.InteractionCreate, content string, components []discordgo.MessageComponent) {
 	_, err := s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Content: &content, Components: &components})
 	if err != nil {
-		log.Printf("Discord response edit failed: interaction=%s application=%s type=%d token_present=%t: %v",
-			i.ID, i.AppID, i.Type, i.Token != "", err)
+		customID := ""
+		if i.Type == discordgo.InteractionMessageComponent {
+			customID = i.MessageComponentData().CustomID
+		}
+		log.Printf("Discord response edit failed: interaction=%s application=%s type=%d token_present=%t custom_id=%q: %v",
+			i.ID, i.AppID, i.Type, i.Token != "", customID, err)
 	}
 }
 func randomKey() (string, error) {
