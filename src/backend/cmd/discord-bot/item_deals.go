@@ -17,11 +17,15 @@ type itemDealCard struct {
 	Revision           int    `json:"revision"`
 	PlayerUserID       string `json:"player_user_id"`
 	CounterpartyUserID string `json:"counterparty_user_id"`
+	InitiatorUserID string `json:"initiator_user_id"`
+	ExpiresAt string `json:"expires_at"`
 	Items              []struct {
 		ID                string `json:"id"`
 		SourceSide        string `json:"source_side"`
 		SourceCharacterID string `json:"source_character_id"`
 		TargetCharacterID string `json:"target_character_id"`
+		SourceCharacterName string `json:"source_character_name"`
+		TargetCharacterName string `json:"target_character_name"`
 		ItemUUID          string `json:"item_uuid"`
 		ItemName          string `json:"item_name"`
 		Quantity          int    `json:"quantity"`
@@ -76,7 +80,7 @@ func (b *bot) listItemDealsCommand(s *discordgo.Session, i *discordgo.Interactio
 		if n == 5 {
 			break
 		}
-		lines = append(lines, fmt.Sprintf("**%s** · %s · revision %d · %s", d.ID, itemDealModeLabel(d.Mode), d.Revision, itemDealStatusLabel(d.Status)))
+		lines = append(lines, fmt.Sprintf("**Сделка %d** · %s · редакция %d · %s", n+1, itemDealModeLabel(d.Mode), d.Revision, itemDealStatusLabel(d.Status)))
 		components = append(components, discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "Открыть " + strconv.Itoa(n+1), Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-deal:view:%s:%d", d.ID, d.Revision)}}})
 	}
 	embed := &discordgo.MessageEmbed{Title: "Переговорные сделки", Description: strings.Join(lines, "\n"), Color: 0x5865F2}
@@ -151,8 +155,8 @@ func (b *bot) handleItemDealComponent(s *discordgo.Session, i *discordgo.Interac
 
 func (b *bot) renderItemDeal(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, card itemDealCard, notice string) {
 	fields := make([]*discordgo.MessageEmbedField, 0, len(card.Items)+3)
-	fields = append(fields, &discordgo.MessageEmbedField{Name: "Сделка", Value: card.DealID + "\nRevision: " + strconv.Itoa(card.Revision) + "\nСтатус: " + itemDealStatusLabel(card.Status), Inline: false})
-	fields = append(fields, &discordgo.MessageEmbedField{Name: "Участники", Value: "Игрок: " + card.PlayerUserID + "\nВторая сторона: " + card.CounterpartyUserID, Inline: false})
+	fields = append(fields, &discordgo.MessageEmbedField{Name: "Сделка", Value: "Редакция №" + strconv.Itoa(card.Revision) + "\nСтатус: " + itemDealStatusLabel(card.Status), Inline: false})
+	fields = append(fields, &discordgo.MessageEmbedField{Name: "Участники", Value: "Игрок: <@" + card.PlayerUserID + ">\nВторая сторона: <@" + card.CounterpartyUserID + ">", Inline: false})
 	for _, line := range card.Items {
 		direction := "Игрок → персонаж"
 		if card.Mode == "gm" && line.SourceSide == "player" {
@@ -162,10 +166,9 @@ func (b *bot) renderItemDeal(s *discordgo.Session, i *discordgo.InteractionCreat
 		} else if line.SourceSide == "gm" {
 			direction = "Мастер → персонаж"
 		}
-		value := fmt.Sprintf("%s\nКоличество: %d\nUUID: %s\nПолучатель: %s", direction, line.Quantity, truncateLabel(line.ItemUUID), line.TargetCharacterID)
-		if line.SourceCharacterID != "" {
-			value += "\nИсточник: " + line.SourceCharacterID
-		}
+		value := fmt.Sprintf("%s\nКоличество: %d", direction, line.Quantity)
+		if line.TargetCharacterName != "" { value += "\nПолучатель: " + line.TargetCharacterName }
+		if line.SourceCharacterName != "" { value += "\nИсточник: " + line.SourceCharacterName }
 		fields = append(fields, &discordgo.MessageEmbedField{Name: truncateLabel(line.ItemName), Value: value, Inline: false})
 	}
 	fields = append(fields, &discordgo.MessageEmbedField{Name: "Подтверждения", Value: fmt.Sprintf("%d из 2", len(card.ApprovedBy)), Inline: true})
@@ -173,7 +176,8 @@ func (b *bot) renderItemDeal(s *discordgo.Session, i *discordgo.InteractionCreat
 	embed := &discordgo.MessageEmbed{Title: "Переговоры по предметам", Description: notice, Color: 0x5865F2, Fields: fields}
 	buttons := []discordgo.MessageComponent{}
 	if card.Status == "negotiating" {
-		buttons = append(buttons, discordgo.Button{Label: "Подтвердить revision", Style: discordgo.SuccessButton, CustomID: fmt.Sprintf("fm-deal:approve:%s:%d", card.DealID, card.Revision)})
+		if id.DiscordUserID == card.InitiatorUserID { buttons = append(buttons, discordgo.Button{Label: "Изменить предложение", Style: discordgo.PrimaryButton, CustomID: fmt.Sprintf("fm-deal:edit:%s:%d", card.DealID, card.Revision)}) }
+		buttons = append(buttons, discordgo.Button{Label: "Подтвердить редакцию", Style: discordgo.SuccessButton, CustomID: fmt.Sprintf("fm-deal:approve:%s:%d", card.DealID, card.Revision)})
 		buttons = append(buttons, discordgo.Button{Label: "Отклонить", Style: discordgo.DangerButton, CustomID: fmt.Sprintf("fm-deal:reject:%s:%d", card.DealID, card.Revision)})
 		buttons = append(buttons, discordgo.Button{Label: "Отменить", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-deal:cancel:%s:%d", card.DealID, card.Revision)})
 	}
