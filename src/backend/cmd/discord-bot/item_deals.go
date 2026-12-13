@@ -172,11 +172,16 @@ func (b *bot) renderItemDeal(s *discordgo.Session, i *discordgo.InteractionCreat
 		fields = append(fields, &discordgo.MessageEmbedField{Name: truncateLabel(line.ItemName), Value: value, Inline: false})
 	}
 	fields = append(fields, &discordgo.MessageEmbedField{Name: "Подтверждения", Value: fmt.Sprintf("%d из 2", len(card.ApprovedBy)), Inline: true})
+		nextAction := "Ожидается подтверждение участника."
+		approved := false
+		for _, userID := range card.ApprovedBy { if userID == id.DiscordUserID { approved = true; break } }
+		if approved { nextAction = "Твоё подтверждение получено. Ожидается второй участник." }
+		if id.DiscordUserID == card.InitiatorUserID && approved { nextAction = "Твоя редакция подтверждена. Ожидается подтверждение второй стороны." }
+		fields = append(fields, &discordgo.MessageEmbedField{Name: "Следующий шаг", Value: nextAction, Inline: false})
 	fields = append(fields, &discordgo.MessageEmbedField{Name: "Состояние", Value: "Предметы не резервируются. Удаление предметов игрока в пользу Мастера выключено до проверки Relay POST /remove.", Inline: false})
 	embed := &discordgo.MessageEmbed{Title: "Переговоры по предметам", Description: notice, Color: 0x5865F2, Fields: fields}
 	buttons := []discordgo.MessageComponent{}
 	if card.Status == "negotiating" {
-		if id.DiscordUserID == card.InitiatorUserID { buttons = append(buttons, discordgo.Button{Label: "Изменить предложение", Style: discordgo.PrimaryButton, CustomID: fmt.Sprintf("fm-deal:edit:%s:%d", card.DealID, card.Revision)}) }
 		buttons = append(buttons, discordgo.Button{Label: "Подтвердить редакцию", Style: discordgo.SuccessButton, CustomID: fmt.Sprintf("fm-deal:approve:%s:%d", card.DealID, card.Revision)})
 		buttons = append(buttons, discordgo.Button{Label: "Отклонить", Style: discordgo.DangerButton, CustomID: fmt.Sprintf("fm-deal:reject:%s:%d", card.DealID, card.Revision)})
 		buttons = append(buttons, discordgo.Button{Label: "Отменить", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-deal:cancel:%s:%d", card.DealID, card.Revision)})
