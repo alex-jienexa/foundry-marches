@@ -48,14 +48,17 @@ func (b *bot) handleItemDealAddComponent(s *discordgo.Session, i *discordgo.Inte
 			b.openDealAddModal(s, i, key, "catalog")
 			return
 		}
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+			return
+		}
 		var own struct{ Characters []character }
 		if err := b.post(MyCharactersPath, id, &own); err != nil {
-			b.reply(s, i, "Не удалось получить собственные персонажи с подтверждённой привязкой Foundry.", nil)
+			b.edit(s, i, "Не удалось получить собственные персонажи с подтверждённой привязкой Foundry.", nil)
 			return
 		}
 		own.Characters = filterActiveDealCharacters(own.Characters)
 		if len(own.Characters) == 0 {
-			b.reply(s, i, "Нет активных собственных персонажей с подтверждённой привязкой Foundry.", nil)
+			b.edit(s, i, "Нет активных собственных персонажей с подтверждённой привязкой Foundry.", nil)
 			return
 		}
 		b.mu.Lock()
@@ -80,14 +83,17 @@ func (b *bot) handleItemDealAddComponent(s *discordgo.Session, i *discordgo.Inte
 			b.reply(s, i, "Персонаж отсутствует в списке.", nil)
 			return
 		}
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+			return
+		}
 		var raw map[string]json.RawMessage
 		if err := b.post(ItemInventoryPath, map[string]any{"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs, "character_id": sourceID}, &raw); err != nil {
-			b.reply(s, i, "Не удалось прочитать актуальный инвентарь: "+err.Error(), nil)
+			b.edit(s, i, "Не удалось прочитать актуальный инвентарь: "+err.Error(), nil)
 			return
 		}
 		var items []inventoryItemChoice
 		if err := json.Unmarshal(raw["items"], &items); err != nil || len(items) == 0 {
-			b.reply(s, i, "В инвентаре нет доступных предметов категории equipment.", nil)
+			b.edit(s, i, "В инвентаре нет доступных предметов категории equipment.", nil)
 			return
 		}
 		b.mu.Lock()
@@ -217,7 +223,6 @@ func (b *bot) handleItemDealAddModal(s *discordgo.Session, i *discordgo.Interact
 		return true
 	}
 	b.mu.Lock()
-	flow.dealQuantity, flow.dealEditAction, flow.stage = quantity, "add", "add-preview"
 	available := 0
 	for _, item := range flow.inventoryItems {
 		if item.UUID == flow.dealItemUUID && item.Quantity != nil {
@@ -226,11 +231,13 @@ func (b *bot) handleItemDealAddModal(s *discordgo.Session, i *discordgo.Interact
 		}
 	}
 	mode, itemName, sourceName := flow.dealMode, flow.dealItemName, flow.dealSourceName
-	b.mu.Unlock()
 	if mode == "exchange" && available > 0 && quantity > available {
+		b.mu.Unlock()
 		b.reply(s, i, fmt.Sprintf("В инвентаре доступно только %d шт.", available), nil)
 		return true
 	}
+	flow.dealQuantity, flow.dealEditAction, flow.stage = quantity, "add", "add-preview"
+	b.mu.Unlock()
 	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredChannelMessageWithSource, Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral}}); err != nil {
 		return true
 	}
