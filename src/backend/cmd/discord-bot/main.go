@@ -1615,7 +1615,7 @@ func characterDetailComponents(key, activeSection string) []discordgo.MessageCom
 	}
 	buttons = append(buttons, discordgo.Button{
 		CustomID: "fm-detail:" + key + ":inventory-manage",
-		Label: "Управлять инвентарём", Style: discordgo.SuccessButton,
+		Label:    "Управлять инвентарём", Style: discordgo.SuccessButton,
 	})
 	return []discordgo.MessageComponent{
 		discordgo.ActionsRow{Components: buttons[:3]},
