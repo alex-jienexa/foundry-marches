@@ -82,6 +82,9 @@ func (b *bot) handleItemDealWizardComponent(s *discordgo.Session, i *discordgo.I
 		b.mu.Lock()
 		flow.dealMode = selected
 		b.mu.Unlock()
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+			return
+		}
 		if selected == "exchange" {
 			var own struct { Characters []character `json:"characters"` }
 			if err := b.post(MyCharactersPath, id, &own); err != nil || len(own.Characters) == 0 {
@@ -139,6 +142,9 @@ func (b *bot) handleItemDealWizardComponent(s *discordgo.Session, i *discordgo.I
 		b.mu.Unlock()
 		if chosen == nil { b.reply(s, i, "Персонаж отсутствует в списке.", nil); return }
 		if mode == "exchange" {
+			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+				return
+			}
 			var inventory struct { Items []struct {
 				UUID string `json:"uuid"`; Name string `json:"name"`; Type string `json:"type"`; Category string `json:"category"`; Quantity *int `json:"quantity"`; Level *int `json:"level"`
 			} `json:"items"` }
