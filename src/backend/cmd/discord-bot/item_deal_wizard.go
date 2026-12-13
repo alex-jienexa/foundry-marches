@@ -341,13 +341,16 @@ func (b *bot) handleItemDealWizardModal(s *discordgo.Session, i *discordgo.Inter
 	if valid && parts[0]=="fm-deal-quantity-modal" && flow.stage=="quantity" {
 		// Quantity is validated before advancing the flow to preview.
 	} else if valid && parts[0]=="fm-deal-catalog-modal" && flow.stage=="catalog-query" {
-		flow.stage="catalog-loading"
+		// The query is validated before advancing the flow.
 	} else { valid=false }
 	b.mu.Unlock()
 	if !valid { b.reply(s,i,"Форма устарела или принадлежит другому пользователю. Запусти /item-deal заново.",nil); return true }
 	values:=adventureModalTextInputs(data.Components)
 	if parts[0]=="fm-deal-catalog-modal" {
 		query:=strings.TrimSpace(values["query"]); if len([]rune(query))<2 { b.reply(s,i,"Для поиска введи минимум два символа.",nil); return true }
+		b.mu.Lock()
+		if current := b.flows[key]; current != nil && current.stage == "catalog-query" { current.stage = "catalog-loading" }
+		b.mu.Unlock()
 		if err:=s.InteractionRespond(i.Interaction,&discordgo.InteractionResponse{Type:discordgo.InteractionResponseDeferredChannelMessageWithSource,Data:&discordgo.InteractionResponseData{Flags:discordgo.MessageFlagsEphemeral}});err!=nil{return true}
 		id:=b.identity(i,u)
 		var result itemSearchResult
