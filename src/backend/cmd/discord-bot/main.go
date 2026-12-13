@@ -1504,6 +1504,12 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 			}
 			message := fmt.Sprintf("Подтверди выдачу предмета\n\nПолучатель: %s\nИсточник: %s\nПредмет: %s\nКоличество: %d\nПриключение: %s\n\nПосле подтверждения будет выполнена одна операция Relay и проверен Actor read-back. При неопределённом результате повторно не запускай выдачу.", escapeDiscordMarkdown(chosen.Name), sourceLabel, escapeDiscordMarkdown(itemLabel), flow.quantity, escapeDiscordMarkdown(adventureLabel))
 			components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "Подтвердить выдачу", Style: discordgo.SuccessButton, CustomID: "fm-item-give:" + pendingKey}}}}
+			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+				Type: discordgo.InteractionResponseDeferredMessageUpdate,
+			}); err != nil {
+				log.Printf("Discord item grant summary defer failed: interaction=%s: %v", i.ID, err)
+				return
+			}
 			b.edit(s, i, message, components)
 			return
 		}
