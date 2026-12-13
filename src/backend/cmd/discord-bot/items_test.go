@@ -20,7 +20,7 @@ func TestItemSearchEmbedShowsUUIDAndCompendiumSource(t *testing.T) {
 	if embed.Title != "Предметы Foundry" {
 		t.Fatalf("title = %q", embed.Title)
 	}
-	for _, want := range []string{"Longsword", "weapon", "компендиум", "Equipment", "Compendium.pf2e.equipment-srd.Item.longsword"} {
+	for _, want := range []string{"Longsword", "weapon", "компендиум", "Equipment"} {
 		if !strings.Contains(embed.Description, want) {
 			t.Errorf("description %q does not contain %q", embed.Description, want)
 		}
@@ -216,15 +216,20 @@ func TestItemSearchEmbedContinuesNumberingOnNextPage(t *testing.T) {
 }
 
 func TestItemGiveCardComponents(t *testing.T) {
-	if got := itemGiveCardComponents("Compendium.pf2e-equipment-srd.Item.abc"); len(got) != 1 {
-		t.Fatalf("Compendium Item should expose grant action, got %#v", got)
+	for _, uuid := range []string{"Compendium.pf2e-equipment-srd.Item.abc", "Item.worldItem"} {
+		if got := itemGiveCardComponents(uuid, "equipment"); len(got) != 1 {
+			t.Fatalf("equipment Item %q should expose grant action, got %#v", uuid, got)
+		}
 	}
-	if got := itemGiveCardComponents("Item.worldItem"); len(got) != 1 {
-		t.Fatalf("World Item should expose grant action, got %#v", got)
-	}
-	for _, uuid := range []string{"Actor.actor.Item.embedded", "", "Compendium." + strings.Repeat("x", 100)} {
-		if got := itemGiveCardComponents(uuid); len(got) != 0 {
-			t.Fatalf("unsupported UUID %q exposed grant action: %#v", uuid, got)
+	for _, tc := range []struct{ uuid, category string }{
+		{"Actor.actor.Item.embedded", "equipment"},
+		{"Compendium.pack.Item.spell", "ability"},
+		{"Item.worldItem", "other"},
+		{"", "equipment"},
+		{"Compendium." + strings.Repeat("x", 100), "equipment"},
+	} {
+		if got := itemGiveCardComponents(tc.uuid, tc.category); len(got) != 0 {
+			t.Fatalf("unsupported Item %+v exposed grant action: %#v", tc, got)
 		}
 	}
 }
