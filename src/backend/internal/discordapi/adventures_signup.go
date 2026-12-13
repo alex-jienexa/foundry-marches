@@ -82,9 +82,9 @@ func (h *Handler) adventureSignup(w http.ResponseWriter, r *http.Request) {
 			"edit_list":    "adventures.edit_others",
 			"reserve_list": "adventures.approve_signups",
 		}[req.Action]
-		userID, ok := h.authorize(w, r.Context(), req.identityRequest, permission)
+		_, ok := h.authorize(w, r.Context(), req.identityRequest, permission)
 		if ok {
-			h.listGMAdventuresForUser(w, r, userID)
+			h.listGMAdventuresForUser(w, r)
 		}
 		return
 	}
@@ -131,14 +131,14 @@ func (h *Handler) adventureSignup(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) listGMAdventures(w http.ResponseWriter, r *http.Request, req identityRequest) {
-	userID, ok := h.authorizeItemGM(w, r.Context(), req)
+	_, ok := h.authorizeItemGM(w, r.Context(), req)
 	if !ok {
 		return
 	}
-	h.listGMAdventuresForUser(w, r, userID)
+	h.listGMAdventuresForUser(w, r)
 }
 
-func (h *Handler) listGMAdventuresForUser(w http.ResponseWriter, r *http.Request, userID string) {
+func (h *Handler) listGMAdventuresForUser(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.db.QueryContext(r.Context(), `
 SELECT a.id::text, a.title, a.description, a.status,
        a.starts_at::text, a.duration_min, a.min_level, a.max_level, a.seats,
@@ -146,13 +146,13 @@ SELECT a.id::text, a.title, a.description, a.status,
 FROM adventures a
 JOIN application_state st ON st.singleton_id=1 AND st.active_campaign_id=a.campaign_id
 LEFT JOIN adventure_signups s ON s.adventure_id=a.id
-WHERE a.world_id=$1 AND a.gm_user_id=$2
+WHERE a.world_id=$1
   -- Include every lifecycle state: GMs need to reopen drafts and inspect completed adventures.
 GROUP BY a.id
 ORDER BY CASE a.status
   WHEN 'running' THEN 0 WHEN 'registration_open' THEN 1 WHEN 'registration_closed' THEN 2
   WHEN 'completed' THEN 3 ELSE 4 END, a.starts_at NULLS LAST, a.created_at DESC
-`, h.worldID, userID)
+`, h.worldID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "не удалось получить приключения мастера")
 		return

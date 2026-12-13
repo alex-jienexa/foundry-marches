@@ -592,7 +592,7 @@ func (b *bot) handleAdventureAutocomplete(s *discordgo.Session, i *discordgo.Int
 		Action string `json:"action"`
 	}{b.identity(i, u), action}
 	if err := b.post(AdventureSignupPath, payload, &result); err != nil {
-		log.Printf("Discord adventure autocomplete failed command=%s: %v", data.Name, err)
+		log.Printf("Discord adventure autocomplete failed command=%s action=%s query=%q: %v", data.Name, action, focused, err)
 		_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
 			Type: discordgo.InteractionApplicationCommandAutocompleteResult,
 			Data: &discordgo.InteractionResponseData{},
@@ -600,6 +600,7 @@ func (b *bot) handleAdventureAutocomplete(s *discordgo.Session, i *discordgo.Int
 		return
 	}
 	query := strings.ToLower(strings.TrimSpace(focused))
+	log.Printf("Discord adventure autocomplete loaded command=%s action=%s query=%q adventures=%d", data.Name, action, query, len(result.Adventures))
 	choices := make([]*discordgo.ApplicationCommandOptionChoice, 0, 25)
 	for _, adventure := range result.Adventures {
 		if query != "" && !strings.Contains(strings.ToLower(adventure.Title), query) {

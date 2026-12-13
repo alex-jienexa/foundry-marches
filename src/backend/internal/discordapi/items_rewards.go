@@ -488,26 +488,21 @@ func (h *Handler) adventureRewards(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "неверный UUID приключения")
 		return
 	}
-	userID, ok := h.authorizeItemGM(w, r.Context(), req.identityRequest)
+	_, ok := h.authorizeItemGM(w, r.Context(), req.identityRequest)
 	if !ok {
 		return
 	}
-	var gmID string
 	err := h.db.QueryRowContext(r.Context(), `
-SELECT COALESCE(a.gm_user_id::text,'')
+SELECT a.id::text
 FROM adventures a JOIN application_state st ON st.singleton_id=1 AND st.active_campaign_id=a.campaign_id
 WHERE a.id=$1 AND a.world_id=$2
-`, req.AdventureID, h.worldID).Scan(&gmID)
+`, req.AdventureID, h.worldID).Scan(new(string))
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "приключение не найдено в активной кампании")
 		return
 	}
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "не удалось проверить приключение")
-		return
-	}
-	if gmID != userID {
-		writeError(w, http.StatusForbidden, "история наград доступна только мастеру приключения")
 		return
 	}
 	rows, err := h.db.QueryContext(r.Context(), `
