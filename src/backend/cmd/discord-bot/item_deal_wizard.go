@@ -116,8 +116,13 @@ func (b *bot) handleItemDealWizardComponent(s *discordgo.Session, i *discordgo.I
 			return
 		}
 		var targets struct { Characters []character `json:"characters"` }
-		if err := b.post(ItemTargetsPath, id, &targets); err != nil || len(targets.Characters) == 0 {
-			b.edit(s, i, "Нет связанных персонажей Foundry, которым можно выдать предмет.", nil)
+		if err := b.post(ItemTargetsPath, id, &targets); err != nil {
+			b.edit(s, i, "Не удалось получить связанных персонажей Foundry.", nil)
+			return
+		}
+		targets.Characters = filterActiveDealCharacters(targets.Characters)
+		if len(targets.Characters) == 0 {
+			b.edit(s, i, "Нет активных связанных персонажей Foundry, которым можно выдать предмет.", nil)
 			return
 		}
 		b.mu.Lock()
