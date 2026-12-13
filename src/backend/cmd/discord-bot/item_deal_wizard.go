@@ -338,7 +338,11 @@ func (b *bot) handleItemDealWizardModal(s *discordgo.Session, i *discordgo.Inter
 	u:=interactionUser(i); if u==nil { b.reply(s,i,"Не удалось определить пользователя.",nil); return true }
 	key:=parts[1]
 	b.mu.Lock(); flow,ok:=b.flows[key]; valid:=ok&&flow.mode=="deal-create"&&time.Now().Before(flow.expiresAt)&&flow.discordID==u.ID&&flow.guildID==i.GuildID
-	if valid && parts[0]=="fm-deal-quantity-modal" && flow.stage=="quantity" { flow.stage="preview" } else if valid && parts[0]=="fm-deal-catalog-modal" && flow.stage=="catalog-query" { flow.stage="catalog-loading" } else { valid=false }
+	if valid && parts[0]=="fm-deal-quantity-modal" && flow.stage=="quantity" {
+		// Quantity is validated before advancing the flow to preview.
+	} else if valid && parts[0]=="fm-deal-catalog-modal" && flow.stage=="catalog-query" {
+		flow.stage="catalog-loading"
+	} else { valid=false }
 	b.mu.Unlock()
 	if !valid { b.reply(s,i,"Форма устарела или принадлежит другому пользователю. Запусти /item-deal заново.",nil); return true }
 	values:=adventureModalTextInputs(data.Components)
@@ -358,7 +362,6 @@ func (b *bot) handleItemDealWizardModal(s *discordgo.Session, i *discordgo.Inter
 		b.edit(s,i,"Найденные предметы. Выбери один для предложения.",components); return true
 	}
 	quantity,err:=strconv.Atoi(strings.TrimSpace(values["quantity"])); if err!=nil||quantity<1||quantity>999 { b.reply(s,i,"Количество должно быть от 1 до 999.",nil); return true }
-	if err:=s.InteractionRespond(i.Interaction,&discordgo.InteractionResponse{Type:discordgo.InteractionResponseDeferredChannelMessageWithSource,Data:&discordgo.InteractionResponseData{Flags:discordgo.MessageFlagsEphemeral}});err!=nil{return true}
 	b.mu.Lock()
 	if flow.dealMode=="exchange" {
 		var available int
@@ -366,6 +369,10 @@ func (b *bot) handleItemDealWizardModal(s *discordgo.Session, i *discordgo.Inter
 		if available>0&&quantity>available { b.mu.Unlock(); b.reply(s,i,fmt.Sprintf("В инвентаре доступно только %d шт. Обнови сделку после проверки инвентаря.",available),nil); return true }
 	}
 	flow.dealQuantity=quantity
+	flow.stage="preview"
+	b.mu.Unlock()
+	if err:=s.InteractionRespond(i.Interaction,&discordgo.InteractionResponse{Type:discordgo.InteractionResponseDeferredChannelMessageWithSource,Data:&discordgo.InteractionResponseData{Flags:discordgo.MessageFlagsEphemeral}});err!=nil{return true}
+	b.mu.Lock()
 	preview:=fmt.Sprintf(`## Проверь предложение
 
 **Тип:** %s
