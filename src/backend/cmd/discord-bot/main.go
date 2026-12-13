@@ -121,7 +121,7 @@ type adventureChoice struct {
 type adventureChoiceList struct { Adventures []adventureChoice `json:"adventures"` }
 type selectionFlow struct {
 	mode, stage, discordID, guildID, actorUUID, ownerDiscordID string
-	adventureID, adventureTitle, itemUUID, sourceCharacterID string
+	adventureID, adventureTitle, itemUUID, itemName, sourceCharacterID, sourceCharacterName string
 	quantity int
 	actors []actor
 	characters []character
@@ -1463,9 +1463,14 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 			b.mu.Unlock()
 			sourceLabel := "Compendium / World Item"
 			if flow.sourceCharacterID != "" {
-				sourceLabel = "Actor персонажа " + flow.sourceCharacterID
+				sourceLabel = "инвентарь выбранного персонажа"
+				for _, source := range flow.characters { if source.ID == flow.sourceCharacterID { sourceLabel = "инвентарь персонажа " + source.Name; break } }
 			}
-			message := fmt.Sprintf("Подтверди выдачу предмета\n\nПолучатель: %s\nИсточник: %s\nПредмет UUID: %s\nКоличество: %d\nПриключение: %s\n\nПосле подтверждения будет выполнена одна операция Relay и проверен Actor read-back. При неопределённом результате повторно не запускай выдачу.", escapeDiscordMarkdown(chosen.Name), sourceLabel, truncateLabel(flow.itemUUID), flow.quantity, flow.adventureID)
+			adventureLabel := flow.adventureTitle
+			if adventureLabel == "" { adventureLabel = "выбранное приключение" }
+			itemLabel := flow.itemName
+			if itemLabel == "" { itemLabel = "предмет Foundry" }
+			message := fmt.Sprintf("Подтверди выдачу предмета\n\nПолучатель: %s\nИсточник: %s\nПредмет: %s\nКоличество: %d\nПриключение: %s\n\nПосле подтверждения будет выполнена одна операция Relay и проверен Actor read-back. При неопределённом результате повторно не запускай выдачу.", escapeDiscordMarkdown(chosen.Name), sourceLabel, escapeDiscordMarkdown(itemLabel), flow.quantity, escapeDiscordMarkdown(adventureLabel))
 			components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "Подтвердить выдачу", Style: discordgo.SuccessButton, CustomID: "fm-item-give:" + pendingKey}}}}
 			b.edit(s, i, message, components)
 			return
