@@ -75,8 +75,7 @@ func itemSearchEmbed(query string, result itemSearchResult, filters ...string) *
 					source += " · " + truncateLabel(escapeDiscordMarkdown(item.Package))
 				}
 			}
-			uuid := truncateLabel(item.UUID)
-			lines = append(lines, fmt.Sprintf("%d. **%s** · %s · %s\n   `%s`", firstNumber+index, name, escapeDiscordMarkdown(itemType), source, uuid))
+			lines = append(lines, fmt.Sprintf("%d. **%s** · %s · %s", firstNumber+index, name, escapeDiscordMarkdown(itemType), source))
 		}
 		embed.Description += "\n\n" + strings.Join(lines, "\n")
 	}
