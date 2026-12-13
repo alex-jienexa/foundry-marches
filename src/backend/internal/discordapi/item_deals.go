@@ -17,6 +17,8 @@ type itemDealRequest struct {
 	AdventureID       string `json:"adventure_id"`
 	SourceCharacterID string `json:"source_character_id"`
 	TargetCharacterID string `json:"target_character_id"`
+	SourceCharacterName string `json:"source_character_name,omitempty"`
+	TargetCharacterName string `json:"target_character_name,omitempty"`
 	ItemUUID          string `json:"item_uuid"`
 	ItemName          string `json:"item_name"`
 	Quantity          int    `json:"quantity"`
@@ -250,7 +252,7 @@ func (h *Handler) getItemDealByID(w http.ResponseWriter, r *http.Request, dealID
 		writeError(w, http.StatusInternalServerError, "не удалось получить сделку")
 		return
 	}
-	rows, err := h.db.QueryContext(r.Context(), `SELECT id::text,source_side,COALESCE(source_character_id::text,''),COALESCE(target_character_id::text,''),item_uuid,item_name,quantity,source_kind FROM item_deal_items WHERE deal_id=$1 AND revision=$2 ORDER BY created_at,id`, dealID, revision)
+	rows, err := h.db.QueryContext(r.Context(), `SELECT i.id::text,i.source_side,COALESCE(i.source_character_id::text,''),COALESCE(i.target_character_id::text,''),COALESCE(src.name,''),COALESCE(dst.name,''),i.item_uuid,i.item_name,i.quantity,i.source_kind FROM item_deal_items i LEFT JOIN characters src ON src.id=i.source_character_id LEFT JOIN characters dst ON dst.id=i.target_character_id WHERE i.deal_id=$1 AND i.revision=$2 ORDER BY i.created_at,i.id`, dealID, revision)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "не удалось получить позиции сделки")
 		return
@@ -259,7 +261,7 @@ func (h *Handler) getItemDealByID(w http.ResponseWriter, r *http.Request, dealID
 	lines := []itemDealLine{}
 	for rows.Next() {
 		var l itemDealLine
-		if err := rows.Scan(&l.ID, &l.SourceSide, &l.SourceCharacterID, &l.TargetCharacterID, &l.ItemUUID, &l.ItemName, &l.Quantity, &l.SourceKind); err != nil {
+		if err := rows.Scan(&l.ID, &l.SourceSide, &l.SourceCharacterID, &l.TargetCharacterID, &l.SourceCharacterName, &l.TargetCharacterName, &l.ItemUUID, &l.ItemName, &l.Quantity, &l.SourceKind); err != nil {
 			writeError(w, http.StatusInternalServerError, "не удалось прочитать позиции сделки")
 			return
 		}
@@ -276,7 +278,9 @@ func (h *Handler) getItemDealByID(w http.ResponseWriter, r *http.Request, dealID
 		}
 		ar.Close()
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"deal_id": dealID, "mode": mode, "status": status, "revision": revision, "player_user_id": player, "counterparty_user_id": counterparty, "items": lines, "approved_by": approvals, "items_reserved": false, "remove_to_gm_enabled": false})
+	var initiator, expiresAt string
+	_ = h.db.QueryRowContext(r.Context(), "SELECT initiator_user_id::text,expires_at::text FROM item_deals WHERE id=$1", dealID).Scan(&initiator, &expiresAt)
+	writeJSON(w, http.StatusOK, map[string]any{"deal_id": dealID, "mode": mode, "status": status, "revision": revision, "initiator_user_id": initiator, "expires_at": expiresAt, "player_user_id": player, "counterparty_user_id": counterparty, "items": lines, "approved_by": approvals, "items_reserved": false, "remove_to_gm_enabled": false})
 }
 
 func (h *Handler) changeItemDealLine(w http.ResponseWriter, r *http.Request, req itemDealRequest, userID string, canManage bool, action string) {
