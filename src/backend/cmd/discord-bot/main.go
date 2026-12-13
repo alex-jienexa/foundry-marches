@@ -143,6 +143,10 @@ type selectionFlow struct {
 	page                                                               int
 	dealID, dealLineID                                                  string
 	dealRevision                                                        int
+	dealMode, dealTargetName, dealSourceName, dealItemUUID, dealItemName string
+	dealSourceID, dealTargetID                                           string
+	dealQuantity                                                        int
+	dealTargets                                                         []character
 	expiresAt                                                          time.Time
 }
 type identity struct {
@@ -525,7 +529,7 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 		{Name: "item-search", Description: "Найти предмет в компендиумах и мире Foundry", Options: []*discordgo.ApplicationCommandOption{{Name: "query", Description: "Название или часть названия предмета", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "page", Description: "Страница результатов (по умолчанию 1)", Type: discordgo.ApplicationCommandOptionInteger, Required: false}, {Name: "type", Description: "Тип предмета (weapon, armor и т. п.)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "source", Description: "Источник: compendium, world или имя пака", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "sort", Description: "Сортировка: name или type", Type: discordgo.ApplicationCommandOptionString, Required: false}}},
 		{Name: "item-inventory", Description: "Просмотреть актуальный инвентарь выбранного Actor Foundry"},
 		{Name: "item-give", Description: "Выдать снаряжение персонажу (обычно через кнопку в карточке предмета)", Options: itemGiveCommandOptions()},
-		{Name: "item-deal", Description: "Создать предложение обмена предметами", Options: itemDealCommandOptions()},
+		{Name: "item-deal", Description: "Создать предложение обмена предметами"},
 		{Name: "item-deals", Description: "Показать мои переговорные сделки"},
 		{Name: "item-deal-edit", Description: "Изменить позицию предложения", Options: []*discordgo.ApplicationCommandOption{{Name: "action", Description: "Действие", Type: discordgo.ApplicationCommandOptionString, Required: true, Choices: []*discordgo.ApplicationCommandOptionChoice{{Name: "Добавить", Value: "add"}, {Name: "Изменить количество", Value: "quantity"}, {Name: "Убрать", Value: "remove"}}}, {Name: "deal_id", Description: "UUID сделки", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "revision", Description: "Текущая revision", Type: discordgo.ApplicationCommandOptionInteger, Required: true}, {Name: "line_id", Description: "UUID позиции для изменения/удаления", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "source_character_id", Description: "UUID персонажа-источника для Actor Item", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "target_character_id", Description: "UUID персонажа-получателя (необязательно)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "item_uuid", Description: "UUID нового предмета (для add)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "item_name", Description: "Название нового предмета (для add)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "quantity", Description: "Количество или новое количество", Type: discordgo.ApplicationCommandOptionInteger, Required: false}}},
 		{Name: "adventure-rewards", Description: "Показать историю выдачи наград приключения", Options: []*discordgo.ApplicationCommandOption{{Name: "adventure_id", Description: "Выбери приключение по названию", Type: discordgo.ApplicationCommandOptionString, Required: true, Autocomplete: true}}},
@@ -630,7 +634,7 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		return
 	}
 	if i.Type == discordgo.InteractionModalSubmit {
-		if b.handleItemGiveModalSubmit(s, i) || b.handleItemDealModalSubmit(s, i) {
+		if b.handleItemGiveModalSubmit(s, i) || b.handleItemDealModalSubmit(s, i) || b.handleItemDealWizardModal(s, i) {
 			return
 		}
 		b.handleAdventureModalSubmit(s, i)
@@ -849,7 +853,7 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		}
 		b.startItemGiveFlow(s, i, id, u, o["item_uuid"], quantity, o["source_character_id"], o["adventure_id"])
 	case "item-deal":
-		b.createItemDealCommand(s, i, id, commandOptions(i.ApplicationCommandData().Options))
+		b.startItemDealWizard(s, i, id, u))
 	case "item-deals":
 		b.listItemDealsCommand(s, i, id)
 	case "item-deal-edit":
@@ -1287,6 +1291,10 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 	}
 	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-item-give:") {
 		b.handleItemGiveButton(s, i)
+		return
+	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-wizard:") {
+		b.handleItemDealWizardComponent(s, i)
 		return
 	}
 	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal:") {
