@@ -415,7 +415,7 @@ func (b *bot) handleItemGiveModalSubmit(s *discordgo.Session, i *discordgo.Inter
 	key := parts[1]
 	b.mu.Lock()
 	flow, ok := b.flows[key]
-	valid := ok && flow.mode == "item-give-card" && flow.stage == "modal" &&
+	valid := ok && (flow.mode == "item-give-card" || flow.mode == "item-inventory-transfer") && flow.stage == "modal" &&
 		time.Now().Before(flow.expiresAt) && flow.discordID == u.ID && flow.guildID == i.GuildID
 	if valid {
 		delete(b.flows, key)
