@@ -28,6 +28,7 @@
    - `0023_item_deals.sql` creates revisioned Item deals, approvals, per-operation ledger, append-only audit and the admin notification outbox.
    - `0024_item_deal_history_immutability.sql` blocks UPDATE/DELETE on deal revisions, positions, approvals and audit rows at the database boundary.
    - `0025_item_deal_virtual_gm_recipient.sql` allows player-to-GM offer lines without an Actor recipient and enforces the valid direction for each deal mode.
+   - `0026_optional_adventure_item_transfers.sql` makes the adventure reference optional in the reward ledger so GM grants and transfers can be recorded independently of an adventure.
 7. Применение при старте (как в исходном плане) — одним контролируемым migrator/lock, не одновременно API и worker. Runtime-команды не должны получать повышенные права.
 8. Перед production: резервная копия и проверенное восстановление; для необратимого изменения — согласованный план восстановления, а не фиктивный откат DROP.
 
