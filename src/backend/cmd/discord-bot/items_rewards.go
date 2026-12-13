@@ -36,7 +36,6 @@ func (b *bot) showItemInfo(s *discordgo.Session, i *discordgo.InteractionCreate,
 	}
 	fields := []*discordgo.MessageEmbedField{
 		{Name: "Тип", Value: detail.Type, Inline: true},
-		{Name: "UUID", Value: truncateLabel(detail.UUID), Inline: false},
 	}
 	if detail.Level != nil {
 		fields = append(fields, &discordgo.MessageEmbedField{Name: "Уровень", Value: strconv.Itoa(*detail.Level), Inline: true})
