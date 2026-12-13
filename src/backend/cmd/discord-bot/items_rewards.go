@@ -220,7 +220,7 @@ func (b *bot) handleItemTransferStartButton(s *discordgo.Session, i *discordgo.I
 		Type: discordgo.InteractionResponseModal,
 		Data: &discordgo.InteractionResponseData{
 			CustomID: "fm-item-give-modal:" + key,
-			Title: "Передача предмета",
+			Title:    "Передача предмета",
 			Components: []discordgo.MessageComponent{
 				discordgo.ActionsRow{Components: []discordgo.MessageComponent{
 					discordgo.TextInput{CustomID: "quantity", Label: "Количество (1–999)", Style: discordgo.TextInputShort, Placeholder: "1", Value: "1", Required: true, MaxLength: 3},
