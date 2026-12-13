@@ -28,9 +28,9 @@ func (b *bot) startItemDealWizard(s *discordgo.Session, i *discordgo.Interaction
 			{Label: "Предложение Мастера", Value: "gm", Description: "Выдать предмет из компендиума персонажу игрока"},
 		},
 	}}}}
-	b.edit(s, i, "## Новая сделка
+	b.edit(s, i, `## Новая сделка
 
-Выбери тип предложения. Все дальнейшие шаги будут выполнены в этом приватном окне.", components)
+Выбери тип предложения. Все дальнейшие шаги будут выполнены в этом приватном окне.`, components)
 }
 
 func (b *bot) handleItemDealWizardComponent(s *discordgo.Session, i *discordgo.InteractionCreate) {
@@ -97,9 +97,9 @@ func (b *bot) handleItemDealWizardComponent(s *discordgo.Session, i *discordgo.I
 			flow.characters, flow.dealTargets, flow.stage, flow.page = own.Characters, targets.Characters, "source", 0
 			components := dealCharacterMenu("source", key, flow.characters)
 			b.mu.Unlock()
-			b.edit(s, i, "## Обмен между персонажами
+			b.edit(s, i, `## Обмен между персонажами
 
-Выбери своего персонажа — источник предмета.", components)
+Выбери своего персонажа — источник предмета.`, components)
 			return
 		}
 		var adventures adventureChoiceList
@@ -116,9 +116,9 @@ func (b *bot) handleItemDealWizardComponent(s *discordgo.Session, i *discordgo.I
 		flow.adventures, flow.dealTargets, flow.stage, flow.page = adventures.Adventures, targets.Characters, "adventure", 0
 		components := dealAdventureMenu(key, flow.adventures)
 		b.mu.Unlock()
-		b.edit(s, i, "## Предложение Мастера
+		b.edit(s, i, `## Предложение Мастера
 
-Сначала выбери приключение, к которому будет привязана сделка.", components)
+Сначала выбери приключение, к которому будет привязана сделка.`, components)
 	case "source":
 		var chosen *character
 		b.mu.Lock()
@@ -164,9 +164,9 @@ func (b *bot) handleItemDealWizardComponent(s *discordgo.Session, i *discordgo.I
 		targets := append([]character(nil), flow.dealTargets...)
 		b.mu.Unlock()
 		if chosen == nil { b.reply(s, i, "Приключение отсутствует в списке.", nil); return }
-		b.edit(s, i, "Приключение: **"+escapeDiscordMarkdown(chosen.Title)+"**.
+		b.edit(s, i, `Приключение: **`+escapeDiscordMarkdown(chosen.Title)+`**.
 
-Выбери персонажа-получателя.", dealCharacterMenu("target", key, targets))
+Выбери персонажа-получателя.`, dealCharacterMenu("target", key, targets))
 	case "item":
 		b.mu.Lock()
 		var chosen *inventoryItemChoice
@@ -295,8 +295,8 @@ func (b *bot) handleItemDealWizardModal(s *discordgo.Session, i *discordgo.Inter
 		min:=1; components:=[]discordgo.MessageComponent{discordgo.ActionsRow{Components:[]discordgo.MessageComponent{discordgo.SelectMenu{MenuType:discordgo.StringSelectMenu,CustomID:"fm-deal-wizard:catalog-item:"+key,Placeholder:"Выбери предмет из каталога",MinValues:&min,MaxValues:1,Options:options}}}}
 		b.edit(s,i,"Найденные предметы. Выбери один для предложения.",components); return true
 	}
-	if err:=s.InteractionRespond(i.Interaction,&discordgo.InteractionResponse{Type:discordgo.InteractionResponseDeferredChannelMessageWithSource,Data:&discordgo.InteractionResponseData{Flags:discordgo.MessageFlagsEphemeral}});err!=nil{return true}
 	quantity,err:=strconv.Atoi(strings.TrimSpace(values["quantity"])); if err!=nil||quantity<1||quantity>999 { b.reply(s,i,"Количество должно быть от 1 до 999.",nil); return true }
+	if err:=s.InteractionRespond(i.Interaction,&discordgo.InteractionResponse{Type:discordgo.InteractionResponseDeferredChannelMessageWithSource,Data:&discordgo.InteractionResponseData{Flags:discordgo.MessageFlagsEphemeral}});err!=nil{return true}
 	b.mu.Lock()
 	if flow.dealMode=="exchange" {
 		var available int
@@ -304,7 +304,7 @@ func (b *bot) handleItemDealWizardModal(s *discordgo.Session, i *discordgo.Inter
 		if available>0&&quantity>available { b.mu.Unlock(); b.reply(s,i,fmt.Sprintf("В инвентаре доступно только %d шт. Обнови сделку после проверки инвентаря.",available),nil); return true }
 	}
 	flow.dealQuantity=quantity
-	preview:=fmt.Sprintf("## Проверь предложение
+	preview:=fmt.Sprintf(`## Проверь предложение
 
 **Тип:** %s
 **Приключение:** %s
@@ -313,9 +313,9 @@ func (b *bot) handleItemDealWizardModal(s *discordgo.Session, i *discordgo.Inter
 **Предмет:** %s
 **Количество:** %d
 
-Предметы не резервируются. Перед исполнением наличие и количество будут проверены повторно в Foundry.",itemDealModeLabel(flow.dealMode),flow.adventureTitle,flow.dealSourceName,flow.dealTargetName,flow.dealItemName,quantity)
-	if flow.dealMode=="gm" { preview=strings.Replace(preview,"**Источник:** ","**Источник:** Мастер / каталог
-",1) }
+Предметы не резервируются. Перед исполнением наличие и количество будут проверены повторно в Foundry.`,itemDealModeLabel(flow.dealMode),flow.adventureTitle,flow.dealSourceName,flow.dealTargetName,flow.dealItemName,quantity)
+	if flow.dealMode=="gm" { preview=strings.Replace(preview,"**Источник:** ",`**Источник:** Мастер / каталог
+`,1) }
 	b.mu.Unlock()
 	components:=[]discordgo.MessageComponent{discordgo.ActionsRow{Components:[]discordgo.MessageComponent{discordgo.Button{Label:"Отправить предложение",Style:discordgo.SuccessButton,CustomID:"fm-deal-wizard:publish:"+key},discordgo.Button{Label:"Отменить",Style:discordgo.SecondaryButton,CustomID:"fm-deal-wizard:cancel:"+key}}}}
 	b.edit(s,i,preview,components)
@@ -328,5 +328,5 @@ func (b *bot) notifyItemDealParticipant(s *discordgo.Session, card itemDealCard,
 	if target==""||target==actorID { return }
 	channel,err:=s.UserChannelCreate(target); if err!=nil { log.Printf("item deal DM channel failed deal=%s revision=%d: %v",card.DealID,card.Revision,err); return }
 	content:=message+"\nТип: "+itemDealModeLabel(card.Mode)+" · редакция №"+strconv.Itoa(card.Revision)+". Открой /item-deals, чтобы посмотреть предложение и подтвердить его."
-	if _,err=s.ChannelMessageSendComplex(channel.ID,&discordgo.MessageSend{Content:content,AllowedMentions:&discordgo.MessageAllowedMentions{Parse:[]discordgo.AllowedMentionType{}}});err!=nil { log.Printf("item deal DM delivery failed deal=%s revision=%d: %v",card.DealID,card.Revision,err) }
+	if _,err=s.ChannelMessageSendComplex(channel.ID,&discordgo.MessageSend{Content:content});err!=nil { log.Printf("item deal DM delivery failed deal=%s revision=%d: %v",card.DealID,card.Revision,err) }
 }
