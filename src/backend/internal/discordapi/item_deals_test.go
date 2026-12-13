@@ -59,3 +59,22 @@ func TestItemDealLineTarget(t *testing.T) {
 		})
 	}
 }
+
+func TestItemDealEditAllowed(t *testing.T) {
+	tests := []struct {
+		name, user, initiator string
+		want bool
+	}{
+		{name: "initiator can edit", user: "initiator", initiator: "initiator", want: true},
+		{name: "recipient cannot edit", user: "recipient", initiator: "initiator", want: false},
+		{name: "unrelated user cannot edit", user: "stranger", initiator: "initiator", want: false},
+		{name: "empty identity cannot edit", user: "", initiator: "", want: false},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := itemDealEditAllowed(test.user, test.initiator); got != test.want {
+				t.Fatalf("itemDealEditAllowed() = %t, want %t", got, test.want)
+			}
+		})
+	}
+}
