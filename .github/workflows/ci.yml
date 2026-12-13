@@ -102,6 +102,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0023_item_deals.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0024_item_deal_history_immutability.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0025_item_deal_virtual_gm_recipient.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0026_optional_adventure_item_transfers.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/adventure_rewards_tests.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/item_deals_tests.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/calendar_tests.sql
@@ -135,6 +136,7 @@ jobs:
            psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0019_adventure_gm_panel.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0022_adventure_item_rewards.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0023_item_deals.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0026_optional_adventure_item_transfers.sql
           bash tests/database/character_connect_race_tests.sh
       - name: Verify runtime database role and append-only audit boundary
         env:
