@@ -47,6 +47,7 @@ Copy `TASK_TEMPLATE.md` for new work. Use `created_at`, `updated_at`, `depends_o
 | Исполнение обмена Actor → Actor | [TASK-031](TASK-031-actor-item-deal-execution.md) | in_progress | TASK-019, TASK-030 |
 | Сделки с Мастером и удаление Item | [TASK-032](TASK-032-gm-item-deals.md) | in_progress | TASK-019, TASK-030 |
 | Административный журнал сделок | [TASK-033](TASK-033-item-deal-admin-audit.md) | in_progress | TASK-030, TASK-031, TASK-032 |
+| UX сделок обмена предметами | [TASK-034](TASK-034-item-deals-ux.md) | done (с отложенной межпользовательской приёмкой) | TASK-030, TASK-031, TASK-032, TASK-033 |
 | Production stabilization | [TASK-014](TASK-014-production-stabilization.md) | in_progress | TASK-003 |
 | Foundry Item search (read-only) | [TASK-015](TASK-015-foundry-item-search.md) | in_progress | TASK-002, TASK-004 |
 | NPC Discord webhooks | [TASK-016](TASK-016-npc-discord-webhooks.md) | ready | TASK-003 |
