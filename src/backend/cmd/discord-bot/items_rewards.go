@@ -290,6 +290,19 @@ func (b *bot) startItemGiveFlow(s *discordgo.Session, i *discordgo.InteractionCr
 		b.edit(s, i, "Нет связанных персонажей, которым можно выдать предмет.", nil)
 		return
 	}
+	if sourceCharacterID != "" {
+		eligible := targets.Characters[:0]
+		for _, target := range targets.Characters {
+			if target.ID != sourceCharacterID {
+				eligible = append(eligible, target)
+			}
+		}
+		targets.Characters = eligible
+		if len(targets.Characters) == 0 {
+			b.edit(s, i, "Нет другого связанного персонажа для получения этого предмета.", nil)
+			return
+		}
+	}
 	var detail itemDetailView
 	itemPayload := struct {
 		identity
