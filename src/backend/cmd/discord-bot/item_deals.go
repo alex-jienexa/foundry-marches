@@ -54,24 +54,101 @@ func (b *bot) listItemDealsCommand(s *discordgo.Session, i *discordgo.Interactio
 		return
 	}
 	if len(out.Deals) == 0 {
-		b.edit(s, i, "У тебя пока нет переговорных сделок.", nil)
+		b.edit(s, i, "У тебя пока нет сделок.", nil)
 		return
 	}
-	lines := make([]string, 0, len(out.Deals))
-	components := []discordgo.MessageComponent{}
-	for n, d := range out.Deals {
-		if n == 5 {
-			break
-		}
-		lines = append(lines, fmt.Sprintf("**Сделка %d** · %s · редакция %d · %s", n+1, itemDealModeLabel(d.Mode), d.Revision, itemDealStatusLabel(d.Status)))
-		components = append(components, discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "Открыть " + strconv.Itoa(n+1), Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-deal:view:%s:%d", d.ID, d.Revision)}}})
+	ids := make([]string, 0, len(out.Deals))
+	for _, deal := range out.Deals {
+		ids = append(ids, deal.ID)
 	}
-	embed := &discordgo.MessageEmbed{Title: "Переговорные сделки", Description: strings.Join(lines, "\n"), Color: 0x5865F2}
-	embeds := []*discordgo.MessageEmbed{embed}
-	_, err := s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Embeds: &embeds, Components: &components})
+	key, err := randomKey()
 	if err != nil {
-		b.edit(s, i, "Не удалось показать сделки.", nil)
+		b.edit(s, i, "Не удалось подготовить список сделок.", nil)
+		return
 	}
+	flow := &selectionFlow{mode: "deal-list", stage: "list", discordID: id.DiscordUserID, guildID: id.GuildID, dealIDs: ids, expiresAt: time.Now().Add(10 * time.Minute)}
+	b.mu.Lock()
+	b.pruneFlowsLocked()
+	b.flows[key] = flow
+	components := dealListComponents(key, out.Deals, 0)
+	b.mu.Unlock()
+	b.edit(s, i, "## Твои сделки\n\nВыбери сделку, чтобы открыть карточку. Список отсортирован по последним изменениям.", components)
+}
+
+func dealListComponents(key string, deals []struct {
+	ID string `json:"id"`
+	Mode string `json:"mode"`
+	Revision int `json:"revision"`
+	Status string `json:"status"`
+	CreatedAt string `json:"created_at"`
+	ExpiresAt string `json:"expires_at"`
+}, page int) []discordgo.MessageComponent {
+	start, end := pageBounds(len(deals), page)
+	options := make([]discordgo.SelectMenuOption, 0, end-start)
+	for index, deal := range deals[start:end] {
+		label := fmt.Sprintf("%s · ред. %d · %s", itemDealModeLabel(deal.Mode), deal.Revision, itemDealStatusLabel(deal.Status))
+		options = append(options, discordgo.SelectMenuOption{Label: truncateButtonLabel(label), Value: deal.ID, Description: fmt.Sprintf("Сделка %d", start+index+1)})
+	}
+	min := 1
+	rows := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-deal-list:select:" + key, Placeholder: "Выбери сделку", MinValues: &min, MaxValues: 1, Options: options}}}}
+	if len(deals) > 25 {
+		buttons := make([]discordgo.MessageComponent, 0, 2)
+		if page > 0 { buttons = append(buttons, discordgo.Button{Label: "Назад", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-deal-list:page:%s:%d", key, page-1)}) }
+		if (page+1)*25 < len(deals) { buttons = append(buttons, discordgo.Button{Label: "Далее", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-deal-list:page:%s:%d", key, page+1)}) }
+		rows = append(rows, discordgo.ActionsRow{Components: buttons})
+	}
+	return rows
+}
+
+func (b *bot) handleItemDealListComponent(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	parts := strings.Split(i.MessageComponentData().CustomID, ":")
+	if len(parts) < 3 {
+		b.reply(s, i, "Список сделок устарел. Открой /item-deals заново.", nil)
+		return
+	}
+	u := interactionUser(i)
+	if u == nil { b.reply(s, i, "Не удалось определить пользователя.", nil); return }
+	key := parts[2]
+	b.mu.Lock()
+	flow, ok := b.flows[key]
+	valid := ok && flow.mode == "deal-list" && flow.stage == "list" && time.Now().Before(flow.expiresAt) && flow.discordID == u.ID && flow.guildID == i.GuildID
+	if valid && parts[1] == "page" && len(parts) == 4 {
+		page, err := strconv.Atoi(parts[3])
+		max := (len(flow.dealIDs)-1)/25
+		if err != nil || page < 0 || page > max { valid = false } else { flow.page = page }
+		var deals []struct {
+			ID string `json:"id"`
+			Mode string `json:"mode"`
+			Revision int `json:"revision"`
+			Status string `json:"status"`
+			CreatedAt string `json:"created_at"`
+			ExpiresAt string `json:"expires_at"`
+		}
+		_ = deals
+		b.mu.Unlock()
+		if !valid { b.reply(s, i, "Страница списка устарела.", nil); return }
+		// Refresh the list so the labels reflect current statuses and revisions.
+		var out itemDealList
+		id := b.identity(i, u)
+		if err := b.post(ItemDealsPath, map[string]any{"guild_id":id.GuildID,"discord_user_id":id.DiscordUserID,"discord_role_ids":id.DiscordRoleIDs,"action":"list"}, &out); err != nil { b.reply(s,i,"Не удалось обновить список сделок: "+err.Error(),nil); return }
+		_ = s.InteractionRespond(i.Interaction,&discordgo.InteractionResponse{Type:discordgo.InteractionResponseUpdateMessage,Data:&discordgo.InteractionResponseData{Components:dealListComponents(key,out.Deals,page)}})
+		return
+	}
+	if !valid || parts[1] != "select" || len(parts) != 3 || len(i.MessageComponentData().Values) != 1 {
+		b.mu.Unlock()
+		b.reply(s, i, "Выбор сделки устарел. Открой /item-deals заново.", nil)
+		return
+	}
+	dealID := i.MessageComponentData().Values[0]
+	found := false
+	for _, id := range flow.dealIDs { if id == dealID { found = true; break } }
+	b.mu.Unlock()
+	if !found { b.reply(s,i,"Сделка отсутствует в списке.",nil); return }
+	if err := s.InteractionRespond(i.Interaction,&discordgo.InteractionResponse{Type:discordgo.InteractionResponseDeferredMessageUpdate}); err != nil { return }
+	id := b.identity(i,u)
+	var card itemDealCard
+	if err := b.post(ItemDealsPath,map[string]any{"guild_id":id.GuildID,"discord_user_id":id.DiscordUserID,"discord_role_ids":id.DiscordRoleIDs,"action":"get","deal_id":dealID},&card); err != nil { b.edit(s,i,"Не удалось открыть сделку: "+err.Error(),nil); return }
+	b.renderItemDeal(s,i,id,card,"")
 }
 
 func (b *bot) handleItemDealComponent(s *discordgo.Session, i *discordgo.InteractionCreate) {
