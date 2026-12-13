@@ -199,6 +199,40 @@ func (b *bot) handleItemGiveStartButton(s *discordgo.Session, i *discordgo.Inter
 	}
 }
 
+func (b *bot) handleItemTransferStartButton(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	u := interactionUser(i)
+	if u == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return
+	}
+	key := strings.TrimPrefix(i.MessageComponentData().CustomID, "fm-item-transfer-start:")
+	b.mu.Lock()
+	flow, ok := b.flows[key]
+	valid := ok && key != "" && flow.mode == "item-give-card" && flow.stage == "modal" &&
+		time.Now().Before(flow.expiresAt) && flow.discordID == u.ID && flow.guildID == i.GuildID &&
+		flow.sourceCharacterID != ""
+	b.mu.Unlock()
+	if !valid {
+		b.reply(s, i, "Выбор предмета устарел или принадлежит другому пользователю. Открой инвентарь заново.", nil)
+		return
+	}
+	response := &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseModal,
+		Data: &discordgo.InteractionResponseData{
+			CustomID: "fm-item-give-modal:" + key,
+			Title: "Передача предмета",
+			Components: []discordgo.MessageComponent{
+				discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+					discordgo.TextInput{CustomID: "quantity", Label: "Количество (1–999)", Style: discordgo.TextInputShort, Placeholder: "1", Value: "1", Required: true, MaxLength: 3},
+				}},
+			},
+		},
+	}
+	if err := s.InteractionRespond(i.Interaction, response); err != nil {
+		log.Printf("Discord Item transfer modal: %v", err)
+	}
+}
+
 func (b *bot) handleItemGiveModalSubmit(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
 	data := i.ModalSubmitData()
 	parts := strings.Split(data.CustomID, ":")
@@ -235,7 +269,7 @@ func (b *bot) handleItemGiveModalSubmit(s *discordgo.Session, i *discordgo.Inter
 		b.edit(s, i, "Количество должно быть от 1 до 999.", nil)
 		return true
 	}
-	b.startItemGiveFlow(s, i, b.identity(i, u), u, flow.itemUUID, quantity, "", "")
+	b.startItemGiveFlow(s, i, b.identity(i, u), u, flow.itemUUID, quantity, flow.sourceCharacterID, "")
 
 	return true
 }
