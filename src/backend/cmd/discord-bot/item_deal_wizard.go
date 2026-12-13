@@ -130,7 +130,7 @@ func (b *bot) handleItemDealWizardComponent(s *discordgo.Session, i *discordgo.I
 		targets := append([]character(nil), flow.dealTargets...)
 		b.mu.Unlock()
 		if chosen == nil { b.reply(s, i, "Персонаж отсутствует в списке.", nil); return }
-		b.edit(s, i, "Выбери персонажа-получателя из списка других игроков.", dealCharacterMenu("target", key, targets))
+		b.edit(s, i, "Выбери персонажа-получателя из списка других игроков.", dealCharacterMenuPaged("target", key, targets, 0))
 	case "target":
 		b.mu.Lock()
 		var chosen *character
@@ -156,9 +156,8 @@ func (b *bot) handleItemDealWizardComponent(s *discordgo.Session, i *discordgo.I
 			for _, item := range inventory.Items { items = append(items, inventoryItemChoice{UUID:item.UUID, Name:item.Name, Type:item.Type, Category:item.Category, Quantity:item.Quantity, Level:item.Level}) }
 			if len(items) == 0 { b.edit(s, i, "В актуальном инвентаре персонажа нет предметов категории equipment, доступных для сделки.", nil); return }
 			b.mu.Lock(); flow.inventoryItems, flow.stage, flow.page = items, "item", 0; components := dealInventoryMenu(key, flow); b.mu.Unlock()
-			b.edit(s, i, "Выбраны **"+escapeDiscordMarkdown(flow.dealSourceName)+"** и **"+escapeDiscordMarkdown(flow.dealTargetName)+"**.
-
-Выбери предмет из актуального инвентаря.", components)
+			message := fmt.Sprintf("Выбраны **%s** и **%s**.\n\nВыбери предмет из актуального инвентаря.", escapeDiscordMarkdown(flow.dealSourceName), escapeDiscordMarkdown(flow.dealTargetName))
+			b.edit(s, i, message, components)
 			return
 		}
 		b.openDealCatalogSearch(s, i, key)
@@ -184,8 +183,6 @@ func (b *bot) handleItemDealWizardComponent(s *discordgo.Session, i *discordgo.I
 	case "catalog-item":
 		b.mu.Lock()
 		var chosen *itemSearchEntry
-		for n := range flow.actors { _ = n }
-		for n := range flow.inventoryItems { if flow.inventoryItems[n].UUID == selected { _ = n } }
 		// Catalog results are stored as UUID/name pairs in the inventory projection.
 		for n := range flow.inventoryItems { if flow.inventoryItems[n].UUID == selected { chosen = &itemSearchEntry{UUID:flow.inventoryItems[n].UUID, Name:flow.inventoryItems[n].Name}; break } }
 		if chosen != nil { flow.dealItemUUID, flow.dealItemName, flow.stage = chosen.UUID, chosen.Name, "quantity" }
@@ -263,12 +260,6 @@ func (b *bot) openDealQuantityModal(s *discordgo.Session, i *discordgo.Interacti
 }
 
 
-func dealAdventureMenu(key string, adventures []adventureChoice) []discordgo.MessageComponent {
-	options:=make([]discordgo.SelectMenuOption,0,25)
-	for _,a:=range adventures { options=append(options,discordgo.SelectMenuOption{Label:truncateButtonLabel(a.Title+" · "+adventureStatusLabel(a.Status)),Value:a.ID,Description:"Приключение кампании"}); if len(options)==25 {break} }
-	min:=1
-	return []discordgo.MessageComponent{discordgo.ActionsRow{Components:[]discordgo.MessageComponent{discordgo.SelectMenu{MenuType:discordgo.StringSelectMenu,CustomID:"fm-deal-wizard:adventure:"+key,Placeholder:"Выбери приключение",MinValues:&min,MaxValues:1,Options:options}}}}
-}
 func dealWizardPageButtons(key string,page,total int) discordgo.ActionsRow {
 	buttons:=make([]discordgo.MessageComponent,0,2)
 	if page>0 { buttons=append(buttons,discordgo.Button{Label:"Назад",Style:discordgo.SecondaryButton,CustomID:fmt.Sprintf("fm-deal-wizard:page:%s:%d",key,page-1)}) }
