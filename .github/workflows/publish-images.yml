@@ -1,0 +1,147 @@
+name: Публикация образов и подготовка релиза
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-production-images-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            image: ghcr.io/alex-jienexa/foundry-marches-api
+            dockerfile: src/backend/Dockerfile
+          - name: bot
+            image: ghcr.io/alex-jienexa/foundry-marches-bot
+            dockerfile: src/backend/Dockerfile.bot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Войти в GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Сформировать теги и метки образов
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ matrix.image }}
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=ref,event=tag
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+      - name: Собрать и опубликовать linux/amd64 образ
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  deployment-bundle:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Собрать архив развёртывания без исходного кода
+        run: |
+          mkdir -p deployment-bundle/docs/database/migrations deployment-bundle/docker/init deployment-bundle/scripts deployment-bundle/docs/operations deployment-bundle/deploy/systemd
+          cp compose.yaml compose.production.yaml .env.prod.example deployment-bundle/
+          cp docs/database/schema.sql deployment-bundle/docs/database/
+          cp tests/database/operations_tests.sql deployment-bundle/docs/database/operations_tests.sql
+          cp docs/database/migrations/*.sql deployment-bundle/docs/database/migrations/
+          cp docker/init/20-bootstrap.sql deployment-bundle/docker/init/
+          cp scripts/backup-postgres.sh scripts/verify-backup-restore.sh scripts/production-health-report.sh deployment-bundle/scripts/
+          cp deploy/systemd/foundry-marches-backup.service deploy/systemd/foundry-marches-backup.timer deployment-bundle/deploy/systemd/
+          cp docs/operations/production.md deployment-bundle/docs/operations/
+          tar -czf foundry-marches-deployment-bundle.tar.gz -C deployment-bundle .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: foundry-marches-deployment-bundle-${{ github.sha }}
+          path: foundry-marches-deployment-bundle.tar.gz
+          if-no-files-found: error
+          retention-days: 90
+
+  draft-release:
+    name: Создать черновик GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [publish, deployment-bundle]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Проверить SemVer и принадлежность тега ветке main
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          if ! [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Ожидается тег SemVer, например v0.2.2 или v0.3.0-rc.1; получено: $RELEASE_TAG" >&2
+            exit 1
+          fi
+          git fetch origin main --no-tags
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "Тег $RELEASE_TAG указывает на коммит, не входящий в main." >&2
+            exit 1
+          fi
+      - name: Скачать архив развёртывания
+        uses: actions/download-artifact@v4
+        with:
+          name: foundry-marches-deployment-bundle-${{ github.sha }}
+      - name: Сформировать русскоязычные заметки релиза
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python3 scripts/generate-release-notes.py --tag "$RELEASE_TAG" --output release-notes.md
+          cat >> release-notes.md <<EOF
+
+          ## Образы приложения
+
+          - API: ghcr.io/alex-jienexa/foundry-marches-api:$RELEASE_TAG
+          - Discord-бот: ghcr.io/alex-jienexa/foundry-marches-bot:$RELEASE_TAG
+
+          Команды для загрузки (выполнять в терминале):
+
+          docker pull ghcr.io/alex-jienexa/foundry-marches-api:$RELEASE_TAG
+          docker pull ghcr.io/alex-jienexa/foundry-marches-bot:$RELEASE_TAG
+
+          Архив развёртывания приложен к этому релизу.
+          EOF
+      - name: Создать черновик релиза
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          prerelease_args=()
+          if [[ "$RELEASE_TAG" == *-* ]]; then
+            prerelease_args+=(--prerelease)
+          fi
+          gh release create "$RELEASE_TAG" \
+            --draft \
+            --verify-tag \
+            --title "Релиз $RELEASE_TAG" \
+            "${prerelease_args[@]}" \
+            --notes-file release-notes.md \
+            foundry-marches-deployment-bundle.tar.gz

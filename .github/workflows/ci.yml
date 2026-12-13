@@ -1,0 +1,241 @@
+name: Project checks
+on:
+  push:
+    branches: [main, 'feat/**', 'fix/**']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  documentation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install documentation parser dependencies
+        run: python3 -m pip install -r requirements-docs.txt
+      - name: Verify PAD structure and original artifact integrity
+        run: |
+          test -f AGENTS.md
+          test -f pad.yaml
+          test -f .agent/state/current.yaml
+          test -f .agent/state/HANDOFF.md
+          test -f .agent/protocols/RECOVERY.md
+          python3 scripts/validate_artifacts.py
+          python3 scripts/generate_database_docs.py --check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tools/docs/package-lock.json
+      - name: Parse DBML and all Mermaid diagrams
+        run: |
+          npm ci --prefix tools/docs --no-audit --no-fund
+          npm run check --prefix tools/docs
+  database:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ['15', '16', '18']
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-ephemeral-only
+          POSTGRES_DB: foundry_marches_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d foundry_marches_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: ci-ephemeral-only
+      PGDATABASE: foundry_marches_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply baseline on empty database
+        run: psql -X -v ON_ERROR_STOP=1 -f docs/database/schema.sql
+      - name: Run 166 schema checks
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/database/schema_tests.sql
+      - name: Run 9 concurrency checks
+        run: bash tests/database/schema_race_tests.sh
+      - name: Apply incremental migrations on a fresh baseline
+        env:
+          PGDATABASE: foundry_marches_migration_test
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -d postgres -c "CREATE ROLE foundry_api NOLOGIN"
+          createdb -U postgres --maintenance-db=postgres foundry_marches_migration_test
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/schema.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0002_discord_bot_auth.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0003_discord_character_self_connect.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0004_foundry_sync_runs.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0005_runtime_privilege_hardening.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0006_character_review.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0007_character_npc_owner_history.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0008_character_self_connect_insert_grants.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0009_character_connect_undo_transition.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0010_discord_chat_bridge.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0011_world_calendar_clock.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0012_campaigns.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0013_campaign_world_time_scope.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0014_campaign_calendar_management.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0015_campaign_creation_world_lookup.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0016_adventure_lifecycle.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0017_adventure_signup_queue.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0018_adventure_discord_outbox.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0018_adventure_discord_outbox.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0019_adventure_gm_panel.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0020_adventure_discord_notifications.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0021_adventure_discord_delivery.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0022_adventure_item_rewards.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0023_item_deals.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0024_item_deal_history_immutability.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0025_item_deal_virtual_gm_recipient.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/database/adventure_rewards_tests.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/database/item_deals_tests.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/database/calendar_tests.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/database/campaign_tests.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/database/campaign_calendar_management_tests.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/database/campaign_time_scope_tests.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/database/adventure_lifecycle_tests.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/database/adventure_signup_queue_tests.sql
+          bash tests/database/calendar_clock_race_tests.sh
+      - name: Verify migrations are safe to re-run
+        env:
+          PGDATABASE: foundry_marches_migration_test
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0002_discord_bot_auth.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0003_discord_character_self_connect.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0004_foundry_sync_runs.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0005_runtime_privilege_hardening.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0006_character_review.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0007_character_npc_owner_history.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0008_character_self_connect_insert_grants.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0009_character_connect_undo_transition.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0010_discord_chat_bridge.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0011_world_calendar_clock.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0012_campaigns.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0013_campaign_world_time_scope.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0014_campaign_calendar_management.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0015_campaign_creation_world_lookup.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0016_adventure_lifecycle.sql
+           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0017_adventure_signup_queue.sql
+           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0018_adventure_discord_outbox.sql
+           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0019_adventure_gm_panel.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0022_adventure_item_rewards.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0023_item_deals.sql
+          bash tests/database/character_connect_race_tests.sh
+      - name: Verify runtime database role and append-only audit boundary
+        env:
+          PGDATABASE: foundry_marches_migration_test
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/database/operations_tests.sql
+      - name: Verify Item deal schema and immutable history
+        env:
+          PGDATABASE: foundry_marches_migration_test
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/database/item_deals_tests.sql
+      - name: Rehearse custom-format backup restore in isolated PostgreSQL 18
+        if: matrix.postgres == '18'
+        run: |
+          pg_dump -Fc -h localhost -U postgres -d foundry_marches_test > /tmp/foundry-marches-ci.dump
+          (cd /tmp && sha256sum foundry-marches-ci.dump > foundry-marches-ci.dump.sha256)
+          bash scripts/verify-backup-restore.sh /tmp/foundry-marches-ci.dump
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+          cache: true
+          cache-dependency-path: src/backend/go.mod
+      - name: Run Foundry persistence PostgreSQL integration tests
+        working-directory: src/backend
+        env:
+          FOUNDRY_TEST_DATABASE_URL: postgres://postgres:ci-ephemeral-only@localhost:5432/foundry_marches_migration_test?sslmode=disable
+        run: |
+          go test ./internal/characters -run PostgresIntegration -v
+          go test ./internal/discordapi -run 'CalendarRepositoryPostgresIntegration|ActiveCampaignCalendarRefPostgresIntegration' -v
+      - name: Run Foundry sync coordination PostgreSQL integration tests
+        working-directory: src/backend
+        env:
+          FOUNDRY_SYNC_TEST_DATABASE_URL: postgres://postgres:ci-ephemeral-only@localhost:5432/foundry_marches_migration_test?sslmode=disable
+        run: go test ./cmd/foundry-api -run PostgresIntegration -v
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+          cache: true
+          cache-dependency-path: src/backend/go.mod
+      - name: Verify Go formatting
+        working-directory: src/backend
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            printf 'Go files requiring gofmt:\n%s\n' "$unformatted"
+            gofmt -d $unformatted
+            exit 1
+          fi
+      - name: Run Go tests
+        working-directory: src/backend
+        run: go test ./...
+      - name: Run Go vet
+        working-directory: src/backend
+        run: go vet ./...
+
+  operations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Проверить генератор заметок релиза
+        run: |
+          python3 -m py_compile scripts/generate-release-notes.py
+          python3 tests/test_generate_release_notes.py
+      - name: Validate operational shell scripts
+        run: |
+          bash -n scripts/backup-postgres.sh
+          bash -n scripts/verify-backup-restore.sh
+          bash -n scripts/production-health-report.sh
+      - name: Install ShellCheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - name: Lint operational shell scripts
+        run: shellcheck -S warning scripts/backup-postgres.sh scripts/verify-backup-restore.sh scripts/production-health-report.sh
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate development Compose configuration
+        run: |
+          docker compose --env-file .env.example -p foundry-marches-ci-dev \
+            -f compose.yaml config --quiet
+      - name: Validate production Compose configuration
+        env:
+          DISCORD_ADMIN_USER_IDS: '123456789012345678'
+          FOUNDRY_MARCHES_VERSION: sha-ci-check
+        run: |
+          docker compose --env-file .env.prod.example -p foundry-marches-ci-prod \
+            -f compose.yaml -f compose.production.yaml config --quiet
+      - name: Validate release Compose image configuration
+        env:
+          DISCORD_ADMIN_USER_IDS: '123456789012345678'
+          FOUNDRY_MARCHES_VERSION: sha-ci-check
+        run: |
+          docker compose --env-file .env.prod.example -p foundry-marches-ci-release \
+            -f compose.yaml -f compose.production.yaml config --format json > /tmp/release-compose.json
+          jq -e '.services.api.image == "ghcr.io/alex-jienexa/foundry-marches-api:sha-ci-check" and .services.api.build == null' /tmp/release-compose.json
+          jq -e '.services["discord-bot"].image == "ghcr.io/alex-jienexa/foundry-marches-bot:sha-ci-check" and .services["discord-bot"].build == null' /tmp/release-compose.json
+      - name: Build development service images
+        run: |
+          docker compose --env-file .env.example -p foundry-marches-ci-dev \
+            -f compose.yaml build

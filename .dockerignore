@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+!.env.example
+**/.DS_Store
+**/node_modules
+**/dist
+**/coverage
+backups
+*.dump
+*.sha256
