@@ -474,18 +474,6 @@ func itemGiveCommandOptions() []*discordgo.ApplicationCommandOption {
 	}
 }
 
-func itemDealCommandOptions() []*discordgo.ApplicationCommandOption {
-	return []*discordgo.ApplicationCommandOption{
-		{Name: "mode", Description: "Режим сделки", Type: discordgo.ApplicationCommandOptionString, Required: true, Choices: []*discordgo.ApplicationCommandOptionChoice{{Name: "Обмен персонажей", Value: "exchange"}, {Name: "Предложение Мастера", Value: "gm"}}},
-		{Name: "target_character_id", Description: "UUID персонажа-получателя", Type: discordgo.ApplicationCommandOptionString, Required: true},
-		{Name: "item_uuid", Description: "UUID предмета Foundry", Type: discordgo.ApplicationCommandOptionString, Required: true},
-		{Name: "item_name", Description: "Название предмета", Type: discordgo.ApplicationCommandOptionString, Required: true},
-		{Name: "quantity", Description: "Количество (1–999)", Type: discordgo.ApplicationCommandOptionInteger, Required: true},
-		{Name: "source_character_id", Description: "UUID своего персонажа-источника (для обмена)", Type: discordgo.ApplicationCommandOptionString, Required: false},
-		{Name: "adventure_id", Description: "Приключение мастера (выбор по названию)", Type: discordgo.ApplicationCommandOptionString, Required: false, Autocomplete: true},
-	}
-}
-
 func registerCommands(s *discordgo.Session, appID, guildID string) error {
 	commands := []*discordgo.ApplicationCommand{
 		{Name: "help", Description: "Показать справку по боту"},
