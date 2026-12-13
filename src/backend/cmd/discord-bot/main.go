@@ -1299,6 +1299,10 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		b.handleItemDealComponent(s, i)
 		return
 	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-add:") || strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-add-source:") || strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-add-item:") || strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-add-publish:") || strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-add-cancel:") {
+		b.handleItemDealAddComponent(s, i)
+		return
+	}
 	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-line:") {
 		b.handleItemDealLineSelect(s, i)
 		return
