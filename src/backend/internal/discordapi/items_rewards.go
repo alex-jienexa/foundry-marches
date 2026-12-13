@@ -6,9 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
+	"log"
 	"net/http"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/alex-jienexa/foundry-marches/internal/characters"
 	"github.com/alex-jienexa/foundry-marches/internal/foundrysync/pf2e"
@@ -368,21 +371,29 @@ VALUES ($1,'user',CASE WHEN $3='' THEN 'item.transfer.requested' ELSE 'adventure
 		fromUUID = source.UUID
 	}
 	if err := h.itemWriter.GiveItem(r.Context(), fromUUID, target.UUID, req.ItemUUID, req.Quantity); err != nil {
-		h.finishRewardOperation(r.Context(), req.OperationID, "needs_review", map[string]any{"error": err.Error()}, err.Error())
-		writeJSON(w, http.StatusAccepted, map[string]any{"operation_id": req.OperationID, "status": "needs_review", "message": "исход Relay не подтверждён; повторная выдача заблокирована"})
+		log.Printf("Foundry item operation needs review: operation=%s stage=relay_give error=%q", req.OperationID, err)
+		h.finishRewardOperation(r.Context(), req.OperationID, "needs_review", map[string]any{"error": err.Error(), "stage": "relay_give"}, err.Error())
+		writeJSON(w, http.StatusAccepted, map[string]any{"operation_id": req.OperationID, "status": "needs_review", "reason_code": "relay_give", "message": "Relay не подтвердил команду передачи; проверь оба инвентаря в Foundry"})
 		return
 	}
 
 	targetAfter, err := h.itemGateway.GetActorSnapshot(r.Context(), h.worldID, target.UUID)
 	if err != nil {
-		h.finishRewardOperation(r.Context(), req.OperationID, "needs_review", map[string]any{"error": err.Error()}, "read-back получателя недоступен")
-		writeJSON(w, http.StatusAccepted, map[string]any{"operation_id": req.OperationID, "status": "needs_review", "message": "не удалось подтвердить результат в Foundry"})
+		log.Printf("Foundry item operation needs review: operation=%s stage=target_read_back error=%q", req.OperationID, err)
+		h.finishRewardOperation(r.Context(), req.OperationID, "needs_review", map[string]any{"error": err.Error(), "stage": "target_read_back"}, "read-back получателя недоступен")
+		writeJSON(w, http.StatusAccepted, map[string]any{"operation_id": req.OperationID, "status": "needs_review", "reason_code": "target_read_back", "message": "не удалось прочитать инвентарь получателя после передачи"})
 		return
 	}
 	verified := itemQuantityIncreaseVerified(targetBefore, targetAfter, itemID, req.ItemUUID, req.Quantity)
+	if req.SourceCharacterID != "" {
+		identity, identityOK := itemIdentityFromSnapshot(sourceBefore, itemID)
+		verified = identityOK && itemQuantityIncreaseVerifiedByIdentity(targetBefore, targetAfter, identity, req.Quantity)
+	}
 	if !verified {
-		h.finishRewardOperation(r.Context(), req.OperationID, "needs_review", map[string]any{"read_back": "target_mismatch"}, "read-back не подтвердил ожидаемое количество предмета")
-		writeJSON(w, http.StatusAccepted, map[string]any{"operation_id": req.OperationID, "status": "needs_review", "message": "Foundry не подтвердил ожидаемое количество; требуется проверка мастером"})
+		log.Printf("Foundry item operation needs review: operation=%s stage=target_read_back reason=quantity_delta_mismatch source=%t item_id=%s quantity=%d",
+			req.OperationID, req.SourceCharacterID != "", itemID, req.Quantity)
+		h.finishRewardOperation(r.Context(), req.OperationID, "needs_review", map[string]any{"read_back": "target_mismatch", "stage": "target_read_back"}, "read-back не подтвердил ожидаемое количество предмета")
+		writeJSON(w, http.StatusAccepted, map[string]any{"operation_id": req.OperationID, "status": "needs_review", "reason_code": "target_mismatch", "message": "получатель: Foundry не подтвердил увеличение количества предмета; требуется сверка инвентарей"})
 		return
 	}
 
@@ -390,14 +401,17 @@ VALUES ($1,'user',CASE WHEN $3='' THEN 'item.transfer.requested' ELSE 'adventure
 	if req.SourceCharacterID != "" {
 		sourceAfter, err = h.itemGateway.GetActorSnapshot(r.Context(), h.worldID, source.UUID)
 		if err != nil {
-			h.finishRewardOperation(r.Context(), req.OperationID, "needs_review", map[string]any{"read_back": "source_unavailable"}, "read-back источника недоступен")
-			writeJSON(w, http.StatusAccepted, map[string]any{"operation_id": req.OperationID, "status": "needs_review", "message": "не удалось проверить инвентарь источника"})
+			log.Printf("Foundry item operation needs review: operation=%s stage=source_read_back error=%q", req.OperationID, err)
+			h.finishRewardOperation(r.Context(), req.OperationID, "needs_review", map[string]any{"read_back": "source_unavailable", "stage": "source_read_back"}, "read-back источника недоступен")
+			writeJSON(w, http.StatusAccepted, map[string]any{"operation_id": req.OperationID, "status": "needs_review", "reason_code": "source_read_back", "message": "не удалось прочитать инвентарь источника после передачи"})
 			return
 		}
 		sourceVerified := itemQuantityDecreaseVerified(sourceBefore, sourceAfter, itemID, req.ItemUUID, req.Quantity)
 		if !sourceVerified {
-			h.finishRewardOperation(r.Context(), req.OperationID, "needs_review", map[string]any{"read_back": "source_mismatch"}, "read-back не подтвердил списание у источника")
-			writeJSON(w, http.StatusAccepted, map[string]any{"operation_id": req.OperationID, "status": "needs_review", "message": "передача не подтверждена с обеих сторон"})
+			log.Printf("Foundry item operation needs review: operation=%s stage=source_read_back reason=quantity_delta_mismatch item_id=%s quantity=%d",
+				req.OperationID, itemID, req.Quantity)
+			h.finishRewardOperation(r.Context(), req.OperationID, "needs_review", map[string]any{"read_back": "source_mismatch", "stage": "source_read_back"}, "read-back не подтвердил списание у источника")
+			writeJSON(w, http.StatusAccepted, map[string]any{"operation_id": req.OperationID, "status": "needs_review", "reason_code": "source_mismatch", "message": "источник: Foundry не подтвердил уменьшение количества предмета; требуется сверка инвентарей"})
 			return
 		}
 	}
@@ -423,7 +437,11 @@ VALUES ($1,'user',CASE WHEN $3='' THEN 'item.transfer.requested' ELSE 'adventure
 		writeJSON(w, http.StatusAccepted, map[string]any{"operation_id": req.OperationID, "status": "needs_review", "message": "Foundry read-back подтверждён, но журнал операции не удалось зафиксировать; требуется проверка мастером"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"operation_id": req.OperationID, "status": "delivered", "verified": true, "mirror_sync_errors": syncErrors})
+	chatLogStatus, chatMessageID := h.publishItemOperationChatLog(r.Context(), req, item.Foundry.Name)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"operation_id": req.OperationID, "status": "delivered", "verified": true,
+		"mirror_sync_errors": syncErrors, "chat_log_status": chatLogStatus, "chat_message_id": chatMessageID,
+	})
 }
 
 func (h *Handler) finishRewardOperation(ctx context.Context, operationID, status string, result map[string]any, message string) error {
@@ -580,6 +598,124 @@ func foundryItemDocumentID(uuid string) string {
 		return parts[len(parts)-1]
 	}
 	return ""
+}
+
+type itemTransferIdentity struct {
+	Name string
+	Type string
+	Slug string
+}
+
+func itemIdentityFromSnapshot(snapshot []byte, itemID string) (itemTransferIdentity, bool) {
+	var actor itemSnapshotDocument
+	if err := json.Unmarshal(snapshot, &actor); err != nil {
+		return itemTransferIdentity{}, false
+	}
+	for _, item := range actor.Items {
+		if item.ID != itemID || strings.TrimSpace(item.Name) == "" || strings.TrimSpace(item.Type) == "" {
+			continue
+		}
+		var slug string
+		if raw := item.System["slug"]; len(raw) > 0 {
+			_ = json.Unmarshal(raw, &slug)
+		}
+		return itemTransferIdentity{Name: item.Name, Type: item.Type, Slug: strings.TrimSpace(slug)}, true
+	}
+	return itemTransferIdentity{}, false
+}
+
+func itemQuantityForIdentity(snapshot []byte, identity itemTransferIdentity) (int, bool, bool) {
+	var actor itemSnapshotDocument
+	if err := json.Unmarshal(snapshot, &actor); err != nil || identity.Name == "" || identity.Type == "" {
+		return 0, false, false
+	}
+	total, found := 0, false
+	for _, item := range actor.Items {
+		if item.Type != identity.Type {
+			continue
+		}
+		matches := item.Name == identity.Name
+		if identity.Slug != "" {
+			var slug string
+			if raw := item.System["slug"]; len(raw) > 0 {
+				_ = json.Unmarshal(raw, &slug)
+			}
+			matches = strings.TrimSpace(slug) == identity.Slug
+		}
+		if !matches {
+			continue
+		}
+		found = true
+		raw, exists := item.System["quantity"]
+		if !exists {
+			total++
+			continue
+		}
+		var quantity int
+		if err := json.Unmarshal(raw, &quantity); err != nil {
+			var nested struct {
+				Value int `json:"value"`
+			}
+			if json.Unmarshal(raw, &nested) != nil {
+				return 0, true, false
+			}
+			quantity = nested.Value
+		}
+		total += quantity
+	}
+	return total, found, true
+}
+
+func itemQuantityIncreaseVerifiedByIdentity(before, after []byte, identity itemTransferIdentity, quantity int) bool {
+	if quantity < 1 {
+		return false
+	}
+	beforeQty, beforeExists, beforeKnown := itemQuantityForIdentity(before, identity)
+	afterQty, afterExists, afterKnown := itemQuantityForIdentity(after, identity)
+	if !afterExists || !afterKnown || (beforeExists && !beforeKnown) {
+		return false
+	}
+	if !beforeExists {
+		beforeQty = 0
+	}
+	return afterQty == beforeQty+quantity
+}
+
+func (h *Handler) publishItemOperationChatLog(ctx context.Context, req itemGiveRequest, itemName string) (string, string) {
+	if h.chatSender == nil {
+		return "disabled", ""
+	}
+	var targetName, sourceName, adventureTitle string
+	err := h.db.QueryRowContext(ctx, `
+SELECT target.name, COALESCE(source.name,''), COALESCE(a.title,'')
+FROM characters target
+LEFT JOIN characters source ON source.id=NULLIF($2,'')::uuid
+LEFT JOIN adventures a ON a.id=NULLIF($3,'')::uuid
+WHERE target.id=$1
+`, req.TargetCharacterID, req.SourceCharacterID, req.AdventureID).Scan(&targetName, &sourceName, &adventureTitle)
+	if err != nil {
+		log.Printf("Foundry item operation chat log skipped: operation=%s stage=resolve_names error=%q", req.OperationID, err)
+		return "unknown", ""
+	}
+	content := fmt.Sprintf("<strong>Передача предмета:</strong> %s × %d. Получатель: %s.",
+		html.EscapeString(itemName), req.Quantity, html.EscapeString(targetName))
+	if sourceName != "" {
+		content += " Источник: " + html.EscapeString(sourceName) + "."
+	}
+	if adventureTitle != "" {
+		content += " Приключение: " + html.EscapeString(adventureTitle) + "."
+	} else {
+		content += " Без привязки к приключению."
+	}
+	sendCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	messageID, err := h.chatSender.SendPublicMessage(sendCtx, content)
+	if err != nil {
+		log.Printf("Foundry item operation chat log outcome unknown: operation=%s error=%q", req.OperationID, err)
+		return "unknown", ""
+	}
+	log.Printf("Foundry item operation chat log sent: operation=%s message=%s", req.OperationID, messageID)
+	return "sent", messageID
 }
 
 func itemQuantity(snapshot []byte, itemID, itemUUID string) (int, bool, bool) {

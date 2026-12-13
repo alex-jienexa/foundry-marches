@@ -99,3 +99,32 @@ func TestItemQuantityReadbackRequiresExactDelta(t *testing.T) {
 		t.Fatal("an unstacked source item must not verify a multi-item transfer")
 	}
 }
+
+func TestItemQuantityIncreaseVerifiedByIdentityAllowsNewEmbeddedID(t *testing.T) {
+	identity := itemTransferIdentity{Name: "Healing Potion", Type: "consumable", Slug: "healing-potion"}
+	before := []byte(`{"_id":"target","type":"character","items":[
+		{"_id":"existing","name":"Healing Potion","type":"consumable","system":{"slug":"healing-potion","quantity":2}},
+		{"_id":"other","name":"Healing Potion","type":"consumable","system":{"slug":"lesser-healing-potion","quantity":9}}
+	]}`)
+	after := []byte(`{"_id":"target","type":"character","items":[
+		{"_id":"existing","name":"Healing Potion","type":"consumable","system":{"slug":"healing-potion","quantity":2}},
+		{"_id":"new-embedded-id","name":"Healing Potion","type":"consumable","system":{"slug":"healing-potion","quantity":2}},
+		{"_id":"other","name":"Healing Potion","type":"consumable","system":{"slug":"lesser-healing-potion","quantity":9}}
+	]}`)
+	if !itemQuantityIncreaseVerifiedByIdentity(before, after, identity, 2) {
+		t.Fatal("transfer should be verified when Foundry assigns a new embedded Item ID")
+	}
+	if itemQuantityIncreaseVerifiedByIdentity(before, after, identity, 3) {
+		t.Fatal("transfer must require the exact aggregate quantity increase")
+	}
+}
+
+func TestItemIdentityFromActorSnapshot(t *testing.T) {
+	snapshot := []byte(`{"_id":"source","type":"npc","items":[
+		{"_id":"source-item","name":"Healing Potion","type":"consumable","system":{"slug":"healing-potion","quantity":3}}
+	]}`)
+	identity, ok := itemIdentityFromSnapshot(snapshot, "source-item")
+	if !ok || identity.Name != "Healing Potion" || identity.Type != "consumable" || identity.Slug != "healing-potion" {
+		t.Fatalf("item identity = %+v, %v", identity, ok)
+	}
+}

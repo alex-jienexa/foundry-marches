@@ -644,9 +644,11 @@ func (b *bot) handleItemGiveButton(s *discordgo.Session, i *discordgo.Interactio
 	}
 
 	var result struct {
-		OperationID string `json:"operation_id"`
-		Status      string `json:"status"`
-		Verified    bool   `json:"verified"`
+		OperationID   string `json:"operation_id"`
+		Status        string `json:"status"`
+		Verified      bool   `json:"verified"`
+		Message       string `json:"message"`
+		ChatLogStatus string `json:"chat_log_status"`
 	}
 	if err := b.post(ItemGivePath, payload, &result); err != nil {
 		message := "Не удалось подтвердить результат выдачи: " + err.Error() +
@@ -660,10 +662,23 @@ func (b *bot) handleItemGiveButton(s *discordgo.Session, i *discordgo.Interactio
 
 	switch {
 	case result.Status == "delivered" && result.Verified:
-		b.edit(s, i, "Предмет выдан и подтверждён чтением Actor из Foundry. Операция: "+result.OperationID, nil)
+		message := "Предмет передан и подтверждён чтением Actor из Foundry. Операция: " + result.OperationID + "."
+		switch result.ChatLogStatus {
+		case "sent":
+			message += "\nЛог-сообщение опубликовано в чате Foundry."
+		case "unknown":
+			message += "\nНе удалось подтвердить публикацию лог-сообщения в чате Foundry; проверь чат и логи API."
+		default:
+			message += "\nПубликация лог-сообщений в чате Foundry не настроена."
+		}
+		b.edit(s, i, message, nil)
 	case result.Status == "needs_review":
-		b.edit(s, i, "Foundry не подтвердил однозначный результат. Операция отправлена на проверку мастером: "+
-			result.OperationID+". Не повторяй выдачу.", nil)
+		message := "Foundry не подтвердил однозначный результат. Операция отправлена на проверку мастером: " +
+			result.OperationID + ". Не повторяй выдачу."
+		if result.Message != "" {
+			message += "\nПричина: " + result.Message
+		}
+		b.edit(s, i, message, nil)
 	default:
 		message := "Операция сохранена со статусом «" + result.Status + "». Не повторяй выдачу, пока не проверен результат."
 		if pending.adventureID != "" {
