@@ -243,9 +243,16 @@ func (b *bot) handleItemDealWizardComponent(s *discordgo.Session, i *discordgo.I
 			b.reply(s, i, "Приключение отсутствует в списке.", nil)
 			return
 		}
-		b.edit(s, i, `Приключение: **`+escapeDiscordMarkdown(chosen.Title)+`**.
+		message := `Приключение: **` + escapeDiscordMarkdown(chosen.Title) + `**.
 
-Выбери персонажа-получателя.`, dealCharacterMenu("target", key, targets))
+Выбери персонажа-получателя.`
+		components := dealCharacterMenu("target", key, targets)
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionResponseUpdateMessage,
+			Data: &discordgo.InteractionResponseData{Content: message, Components: components},
+		}); err != nil {
+			log.Printf("Discord deal wizard adventure selection response failed: interaction=%s custom_id=%q: %v", i.ID, data.CustomID, err)
+		}
 	case "item":
 		b.mu.Lock()
 		var chosen *inventoryItemChoice
