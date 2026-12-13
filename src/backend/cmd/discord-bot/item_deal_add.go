@@ -10,10 +10,6 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
-type dealInventoryResponse struct {
-	Items []inventoryItemChoice
-}
-
 func (b *bot) handleItemDealAddComponent(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	parts := strings.Split(i.MessageComponentData().CustomID, ":")
 	if len(parts) != 2 {
