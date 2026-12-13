@@ -303,12 +303,16 @@ func (h *Handler) changeItemDealLine(w http.ResponseWriter, r *http.Request, req
 		return
 	}
 	side := ""
-	if userID == playerUser {
+	if userID != initiator {
+		writeError(w, http.StatusForbidden, "изменять отправленное предложение может только его инициатор")
+		return
+	}
+	if mode == "gm" && canManage && gm.Valid && gm.String == userID {
+		side = "gm"
+	} else if userID == playerUser {
 		side = "player"
 	} else if userID == counterUser {
 		side = "counterparty"
-	} else if mode == "gm" && canManage && userID == initiator && gm.Valid && gm.String == userID {
-		side = "gm"
 	}
 	if side == "" {
 		writeError(w, http.StatusForbidden, "ты не являешься участником сделки")
