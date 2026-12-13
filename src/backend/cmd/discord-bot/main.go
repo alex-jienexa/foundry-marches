@@ -447,6 +447,15 @@ func main() {
 	}
 }
 
+func itemGiveCommandOptions() []*discordgo.ApplicationCommandOption {
+	return []*discordgo.ApplicationCommandOption{
+		{Name: "item_uuid", Description: "UUID предмета (для ручного/тестового режима)", Type: discordgo.ApplicationCommandOptionString, Required: true},
+		{Name: "quantity", Description: "Количество (1–999)", Type: discordgo.ApplicationCommandOptionInteger, Required: true},
+		{Name: "adventure_id", Description: "UUID приключения (необязательно: можно выбрать из списка)", Type: discordgo.ApplicationCommandOptionString, Required: false},
+		{Name: "source_character_id", Description: "UUID персонажа-источника для передачи Actor → Actor", Type: discordgo.ApplicationCommandOptionString, Required: false},
+	}
+}
+
 func itemDealCommandOptions() []*discordgo.ApplicationCommandOption {
 	return []*discordgo.ApplicationCommandOption{
 		{Name: "mode", Description: "Режим сделки", Type: discordgo.ApplicationCommandOptionString, Required: true, Choices: []*discordgo.ApplicationCommandOptionChoice{{Name: "Обмен персонажей", Value: "exchange"}, {Name: "Предложение Мастера", Value: "gm"}}},
@@ -502,7 +511,7 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 		{Name: "item-info", Description: "Показать карточку предмета Foundry по UUID", Options: []*discordgo.ApplicationCommandOption{{Name: "uuid", Description: "UUID предмета Foundry или компендиума", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
 		{Name: "item-search", Description: "Найти предмет в компендиумах и мире Foundry", Options: []*discordgo.ApplicationCommandOption{{Name: "query", Description: "Название или часть названия предмета", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "page", Description: "Страница результатов (по умолчанию 1)", Type: discordgo.ApplicationCommandOptionInteger, Required: false}, {Name: "type", Description: "Тип предмета (weapon, armor и т. п.)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "source", Description: "Источник: compendium, world или имя пака", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "sort", Description: "Сортировка: name или type", Type: discordgo.ApplicationCommandOptionString, Required: false}}},
 		{Name: "item-inventory", Description: "Просмотреть актуальный инвентарь выбранного Actor Foundry"},
-		{Name: "item-give", Description: "Выдать снаряжение персонажу (обычно через кнопку в карточке предмета)", Options: []*discordgo.ApplicationCommandOption{{Name: "item_uuid", Description: "UUID предмета (для ручного/тестового режима)", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "quantity", Description: "Количество (1–999)", Type: discordgo.ApplicationCommandOptionInteger, Required: true}, {Name: "adventure_id", Description: "UUID приключения (необязательно: можно выбрать из списка)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "source_character_id", Description: "UUID персонажа-источника для передачи Actor → Actor", Type: discordgo.ApplicationCommandOptionString, Required: false}}},
+		{Name: "item-give", Description: "Выдать снаряжение персонажу (обычно через кнопку в карточке предмета)", Options: itemGiveCommandOptions()},
 		{Name: "item-deal", Description: "Создать предложение обмена предметами", Options: itemDealCommandOptions()},
 		{Name: "item-deals", Description: "Показать мои переговорные сделки"},
 		{Name: "item-deal-edit", Description: "Изменить позицию предложения", Options: []*discordgo.ApplicationCommandOption{{Name: "action", Description: "Действие", Type: discordgo.ApplicationCommandOptionString, Required: true, Choices: []*discordgo.ApplicationCommandOptionChoice{{Name: "Добавить", Value: "add"}, {Name: "Изменить количество", Value: "quantity"}, {Name: "Убрать", Value: "remove"}}}, {Name: "deal_id", Description: "UUID сделки", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "revision", Description: "Текущая revision", Type: discordgo.ApplicationCommandOptionInteger, Required: true}, {Name: "line_id", Description: "UUID позиции для изменения/удаления", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "source_character_id", Description: "UUID персонажа-источника для Actor Item", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "target_character_id", Description: "UUID персонажа-получателя (необязательно)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "item_uuid", Description: "UUID нового предмета (для add)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "item_name", Description: "Название нового предмета (для add)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "quantity", Description: "Количество или новое количество", Type: discordgo.ApplicationCommandOptionInteger, Required: false}}},
