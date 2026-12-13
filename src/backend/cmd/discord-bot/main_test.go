@@ -931,3 +931,20 @@ func TestItemDealCommandRequiredOptionsPrecedeOptionalOptions(t *testing.T) {
 		}
 	}
 }
+
+func TestItemGiveCommandRequiredOptionsPrecedeOptionalOptions(t *testing.T) {
+	options := itemGiveCommandOptions()
+	if len(options) < 2 || options[0].Name != "item_uuid" || options[1].Name != "quantity" {
+		t.Fatalf("required item-give options = %#v, want item_uuid and quantity first", options)
+	}
+	optionalSeen := false
+	for _, option := range options {
+		if !option.Required {
+			optionalSeen = true
+			continue
+		}
+		if optionalSeen {
+			t.Fatalf("required option %q appears after an optional option", option.Name)
+		}
+	}
+}
