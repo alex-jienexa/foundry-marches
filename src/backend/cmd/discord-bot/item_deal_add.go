@@ -49,8 +49,13 @@ func (b *bot) handleItemDealAddComponent(s *discordgo.Session, i *discordgo.Inte
 			return
 		}
 		var own struct{ Characters []character }
-		if err := b.post(MyCharactersPath, id, &own); err != nil || len(own.Characters) == 0 {
+		if err := b.post(MyCharactersPath, id, &own); err != nil {
 			b.reply(s, i, "Не удалось получить собственные персонажи с подтверждённой привязкой Foundry.", nil)
+			return
+		}
+		own.Characters = filterActiveDealCharacters(own.Characters)
+		if len(own.Characters) == 0 {
+			b.reply(s, i, "Нет активных собственных персонажей с подтверждённой привязкой Foundry.", nil)
 			return
 		}
 		b.mu.Lock()
