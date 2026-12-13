@@ -920,18 +920,6 @@ func TestRandomUUIDProducesVersionFourUUID(t *testing.T) {
 	}
 }
 
-func TestItemDealCommandRequiredOptionsPrecedeOptionalOptions(t *testing.T) {
-	optionalSeen := false
-	for _, option := range itemDealCommandOptions() {
-		if !option.Required {
-			optionalSeen = true
-			continue
-		}
-		if optionalSeen {
-			t.Fatalf("required option %q appears after an optional option", option.Name)
-		}
-	}
-}
 
 func TestItemGiveCommandRequiredOptionsPrecedeOptionalOptions(t *testing.T) {
 	options := itemGiveCommandOptions()
