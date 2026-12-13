@@ -82,7 +82,7 @@ func (h *Handler) itemTargets(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, err := h.db.QueryContext(r.Context(), `
-SELECT c.id::text, c.name, c.status
+SELECT c.id::text, c.name, c.status, fa.actor_uuid
 FROM foundry_actors fa
 JOIN characters c ON c.id = fa.character_id
 WHERE fa.world_id = $1
@@ -97,14 +97,15 @@ LIMIT 200
 	}
 	defer rows.Close()
 	type target struct {
-		ID     string `json:"id"`
-		Name   string `json:"name"`
-		Status string `json:"status"`
+		ID        string `json:"id"`
+		Name      string `json:"name"`
+		Status    string `json:"status"`
+		ActorUUID string `json:"actor_uuid"`
 	}
 	targets := make([]target, 0)
 	for rows.Next() {
 		var item target
-		if err := rows.Scan(&item.ID, &item.Name, &item.Status); err != nil {
+		if err := rows.Scan(&item.ID, &item.Name, &item.Status, &item.ActorUUID); err != nil {
 			writeError(w, http.StatusInternalServerError, "не удалось прочитать список персонажей")
 			return
 		}
