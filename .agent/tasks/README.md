@@ -17,9 +17,9 @@ Copy `TASK_TEMPLATE.md` for new work. Use `created_at`, `updated_at`, `depends_o
 
 [ADR-0003](../decisions/ADR-0003-foundry-authority-and-read-only-relay.md) is binding for every task:
 - Foundry is the only source of truth for Actor sheet data and PF2e mechanics.
-- Relay access is read-only by default. Do not write XP, level, currency, attributes, abilities, ownership, permissions or arbitrary Actor data.
-- The only write exception is GM-authorized add/remove Item on an existing Actor, implemented only through the narrow scope in [TASK-019](TASK-019-gm-item-management.md).
-- Never implement a generic Relay write proxy. Every Item mutation requires authorization, audit, idempotency and read-back verification.
+- Relay access is read-only by default. Item writes are restricted by ADR-0005: fixed POST /give for GM grants and confirmed Actor-to-Actor deals; fixed POST /remove only for confirmed GM deals after exact Relay contract verification. Relay is not modified.
+- Never implement a generic Relay write proxy. Every Item mutation requires Backend authorization, durable audit, idempotency and read-back. Broad Relay entity:write is not a security boundary; Backend code is.
+- Currency, XP, level, attributes, ownership, permissions and arbitrary Actor writes remain forbidden.
 - Application-owned campaign state remains writable in the application DB; this does not grant Foundry write authority.
 
 ## FoundryMarches — задачи реализации
