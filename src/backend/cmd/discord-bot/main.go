@@ -148,6 +148,7 @@ type selectionFlow struct {
 	dealQuantity                                                        int
 	dealEditAction                                                      string
 	dealTargets                                                         []character
+	dealIDs                                                             []string
 	expiresAt                                                          time.Time
 }
 type identity struct {
@@ -1287,6 +1288,10 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 	}
 	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-item-give:") {
 		b.handleItemGiveButton(s, i)
+		return
+	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-list:") {
+		b.handleItemDealListComponent(s, i)
 		return
 	}
 	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-wizard:") {
