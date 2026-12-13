@@ -1589,7 +1589,7 @@ func characterDetailComponents(key, activeSection string) []discordgo.MessageCom
 		{"overview", "Карточка"}, {"abilities", "Способности"}, {"skills", "Навыки"},
 		{"inventory", "Снаряжение"}, {"spells", "Заклинания"}, {"metrics", "Метрики кампании"},
 	}
-	buttons := make([]discordgo.MessageComponent, 0, len(sections))
+	buttons := make([]discordgo.MessageComponent, 0, len(sections)+1)
 	for _, section := range sections {
 		style, disabled := discordgo.SecondaryButton, false
 		if section.id == activeSection {
@@ -1600,9 +1600,14 @@ func characterDetailComponents(key, activeSection string) []discordgo.MessageCom
 			Label:    section.label, Style: style, Disabled: disabled,
 		})
 	}
+	buttons = append(buttons, discordgo.Button{
+		CustomID: "fm-detail:" + key + ":inventory-manage",
+		Label: "Управлять инвентарём", Style: discordgo.SuccessButton,
+	})
 	return []discordgo.MessageComponent{
 		discordgo.ActionsRow{Components: buttons[:3]},
-		discordgo.ActionsRow{Components: buttons[3:]},
+		discordgo.ActionsRow{Components: buttons[3:6]},
+		discordgo.ActionsRow{Components: buttons[6:]},
 	}
 }
 
@@ -1644,6 +1649,23 @@ func (b *bot) handleCharacterDetailButton(s *discordgo.Session, i *discordgo.Int
 		return
 	}
 	id := b.identity(i, u)
+	if section == "inventory-manage" {
+		var targets struct {
+			Characters []character `json:"characters"`
+		}
+		if err := b.post(ItemTargetsPath, id, &targets); err != nil {
+			b.edit(s, i, "Не удалось открыть управление инвентарём: "+err.Error(), nil)
+			return
+		}
+		for _, target := range targets.Characters {
+			if target.ActorUUID == actorUUID {
+				b.showItemInventory(s, i, u, target.ID, target.Name)
+				return
+			}
+		}
+		b.edit(s, i, "Не удалось сопоставить персонажа с актуальным инвентарём Foundry. Обнови список персонажей и попробуй снова.", nil)
+		return
+	}
 	payload := map[string]any{"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs, "actor_uuid": actorUUID}
 	var details characterDetails
 	if err := b.post(CharacterDetailPath, payload, &details); err != nil {
