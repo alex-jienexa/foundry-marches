@@ -330,7 +330,10 @@ func (b *bot) handleItemDealWizardModal(s *discordgo.Session, i *discordgo.Inter
 
 func (b *bot) notifyItemDealParticipant(s *discordgo.Session, card itemDealCard, actorID, message string) {
 	target:=card.PlayerUserID
-	if target==actorID { target=card.CounterpartyUserID }
+	if card.Mode=="gm" {
+		target=card.InitiatorUserID
+		if target==actorID { target=card.PlayerUserID }
+	} else if target==actorID { target=card.CounterpartyUserID }
 	if target==""||target==actorID { return }
 	channel,err:=s.UserChannelCreate(target); if err!=nil { log.Printf("item deal DM channel failed deal=%s revision=%d: %v",card.DealID,card.Revision,err); return }
 	content:=message+"\nТип: "+itemDealModeLabel(card.Mode)+" · редакция №"+strconv.Itoa(card.Revision)+". Открой /item-deals, чтобы посмотреть предложение и подтвердить его."
