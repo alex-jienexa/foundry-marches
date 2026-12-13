@@ -200,6 +200,173 @@ func (b *bot) handleItemGiveStartButton(s *discordgo.Session, i *discordgo.Inter
 	}
 }
 
+func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCreate, u *discordgo.User, characterID, characterName string) {
+	var inventory struct {
+		ActorUUID string `json:"actor_uuid"`
+		Items []struct {
+			UUID string `json:"uuid"`
+			Name string `json:"name"`
+			Type string `json:"type"`
+			Category string `json:"category"`
+			Quantity *int `json:"quantity"`
+			Level *int `json:"level"`
+		} `json:"items"`
+	}
+	if err := b.post(ItemInventoryPath, struct {
+		identity
+		CharacterID string `json:"character_id"`
+	}{b.identity(i, u), characterID}, &inventory); err != nil {
+		b.edit(s, i, "Не удалось загрузить инвентарь Foundry: "+err.Error(), nil)
+		return
+	}
+	fields := make([]*discordgo.MessageEmbedField, 0, len(inventory.Items))
+	transferItems := make([]inventoryItemChoice, 0, len(inventory.Items))
+	for _, item := range inventory.Items {
+		quantity := "?"
+		if item.Quantity != nil {
+			quantity = strconv.Itoa(*item.Quantity)
+		}
+			value := fmt.Sprintf("Тип: %s · Количество: %s", item.Type, quantity)
+		if item.Level != nil {
+			value += " · Уровень: " + strconv.Itoa(*item.Level)
+		}
+		fields = append(fields, &discordgo.MessageEmbedField{Name: truncateLabel(item.Name), Value: value, Inline: false})
+		if item.Category == "equipment" && item.UUID != "" {
+			transferItems = append(transferItems, inventoryItemChoice{
+				UUID: item.UUID, Name: item.Name, Type: item.Type, Category: item.Category,
+				Quantity: item.Quantity, Level: item.Level,
+			})
+		}
+	}
+	if len(fields) > 25 {
+		fields = fields[:25]
+	}
+	if len(fields) == 0 {
+		b.edit(s, i, "Инвентарь персонажа **"+escapeDiscordMarkdown(characterName)+"** пуст.", nil)
+		return
+	}
+	components := []discordgo.MessageComponent{}
+	if len(transferItems) > 0 {
+		key, err := randomKey()
+		if err != nil {
+			b.edit(s, i, "Не удалось подготовить управление инвентарём.", nil)
+			return
+		}
+		flow := &selectionFlow{
+			mode: "item-inventory-transfer", stage: "inventory-ready",
+			discordID: u.ID, guildID: i.GuildID, sourceCharacterID: characterID,
+			itemName: characterName, inventoryItems: transferItems,
+			expiresAt: time.Now().Add(10 * time.Minute),
+		}
+		b.mu.Lock()
+		b.pruneFlowsLocked()
+		b.flows[key] = flow
+		b.mu.Unlock()
+		components = append(components, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.Button{Label: "Передать предмет", Style: discordgo.PrimaryButton, CustomID: "fm-inventory-transfer:" + key},
+		}})
+	}
+	embed := &discordgo.MessageEmbed{
+		Title: truncateLabel(escapeDiscordMarkdown(characterName)) + " · Инвентарь Foundry",
+		Description: "Актуальный инвентарь прочитан напрямую из Foundry. Для передачи нажми «Передать предмет» и выбери снаряжение из списка.",
+		Color: 0x5865F2, Fields: fields,
+	}
+	content := ""
+	embeds := []*discordgo.MessageEmbed{embed}
+	if _, err := s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Content: &content, Embeds: &embeds, Components: &components}); err != nil {
+		log.Printf("Discord item inventory panel update failed: interaction=%s application=%s: %v", i.ID, i.AppID, err)
+	}
+}
+
+func (b *bot) handleInventoryTransferButton(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	u := interactionUser(i)
+	if u == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return
+	}
+	key := strings.TrimPrefix(i.MessageComponentData().CustomID, "fm-inventory-transfer:")
+	b.mu.Lock()
+	flow, ok := b.flows[key]
+	valid := ok && key != "" && flow.mode == "item-inventory-transfer" && flow.stage == "inventory-ready" &&
+		time.Now().Before(flow.expiresAt) && flow.discordID == u.ID && flow.guildID == i.GuildID
+	if !valid {
+		b.mu.Unlock()
+		b.reply(s, i, "Панель инвентаря устарела. Открой /item-inventory заново.", nil)
+		return
+	}
+	options := make([]discordgo.SelectMenuOption, 0, len(flow.inventoryItems))
+	for _, item := range flow.inventoryItems {
+		if len(options) == 25 {
+			break
+		}
+		label := truncateButtonLabel(item.Name)
+		description := item.Type
+		if item.Quantity != nil {
+			description += " · Количество: " + strconv.Itoa(*item.Quantity)
+		}
+		options = append(options, discordgo.SelectMenuOption{Label: label, Value: item.UUID, Description: truncateButtonLabel(description)})
+	}
+	flow.stage = "inventory-item"
+	b.mu.Unlock()
+	minimum := 1
+	components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-inventory-item:" + key,
+			Placeholder: "Выбери предмет для передачи", MinValues: &minimum, MaxValues: 1, Options: options},
+	}}}
+	content := "Выбери снаряжение, которое нужно передать:"
+	if len(flow.inventoryItems) > 25 {
+		content += "\nПоказаны первые 25 позиций. Для выбора остальных потребуется прокрутка списка в следующем обновлении."
+	}
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseUpdateMessage,
+		Data: &discordgo.InteractionResponseData{Content: content, Components: components},
+	}); err != nil {
+		log.Printf("Discord inventory item selector: %v", err)
+	}
+}
+
+func (b *bot) handleInventoryItemSelect(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	u := interactionUser(i)
+	if u == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return
+	}
+	key := strings.TrimPrefix(i.MessageComponentData().CustomID, "fm-inventory-item:")
+	values := i.MessageComponentData().Values
+	b.mu.Lock()
+	flow, ok := b.flows[key]
+	valid := ok && key != "" && flow.mode == "item-inventory-transfer" && flow.stage == "inventory-item" &&
+		time.Now().Before(flow.expiresAt) && flow.discordID == u.ID && flow.guildID == i.GuildID && len(values) == 1
+	if valid {
+		valid = false
+		for _, item := range flow.inventoryItems {
+			if item.UUID == values[0] && item.Category == "equipment" {
+				flow.itemUUID, flow.itemName, flow.stage = item.UUID, item.Name, "modal"
+				valid = true
+				break
+			}
+		}
+	}
+	b.mu.Unlock()
+	if !valid {
+		b.reply(s, i, "Выбранный предмет больше недоступен. Обнови инвентарь и попробуй снова.", nil)
+		return
+	}
+	response := &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseModal,
+		Data: &discordgo.InteractionResponseData{
+			CustomID: "fm-item-give-modal:" + key,
+			Title: "Передача предмета",
+			Components: []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+				discordgo.TextInput{CustomID: "quantity", Label: "Количество (1–999)", Style: discordgo.TextInputShort, Placeholder: "1", Value: "1", Required: true, MaxLength: 3},
+			}}},
+		},
+	}
+	if err := s.InteractionRespond(i.Interaction, response); err != nil {
+		log.Printf("Discord inventory item transfer modal: %v", err)
+	}
+}
+
 func (b *bot) handleItemTransferStartButton(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	u := interactionUser(i)
 	if u == nil {
