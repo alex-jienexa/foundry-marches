@@ -146,6 +146,7 @@ type selectionFlow struct {
 	dealMode, dealTargetName, dealSourceName, dealItemUUID, dealItemName string
 	dealSourceID, dealTargetID                                           string
 	dealQuantity                                                        int
+	dealEditAction                                                      string
 	dealTargets                                                         []character
 	expiresAt                                                          time.Time
 }
@@ -1308,6 +1309,10 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 	}
 	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-remove:") {
 		b.handleItemDealRemove(s, i)
+		return
+	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-edit-publish:") || strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-edit-cancel:") {
+		b.handleItemDealEditPublish(s, i)
 		return
 	}
 	if b.handleAdventureComponent(s, i) {
