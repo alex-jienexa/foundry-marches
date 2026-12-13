@@ -81,6 +81,9 @@ func (h *Handler) adventureSignup(w http.ResponseWriter, r *http.Request) {
 	case "list":
 		h.listPublishedAdventures(w, r, userID)
 		return
+	case "gm_list":
+		h.listRewardAdventures(w, r, req.identityRequest)
+		return
 	case "mine":
 		h.listOwnAdventureSignups(w, r, userID)
 		return
@@ -112,6 +115,56 @@ func (h *Handler) adventureSignup(w http.ResponseWriter, r *http.Request) {
 	default:
 		writeError(w, http.StatusBadRequest, "action должен быть list, details, mine, apply, withdraw, accept или decline")
 	}
+}
+
+func (h *Handler) listRewardAdventures(w http.ResponseWriter, r *http.Request, req identityRequest) {
+	userID, ok := h.authorizeItemGM(w, r.Context(), req)
+	if !ok {
+		return
+	}
+	rows, err := h.db.QueryContext(r.Context(), `
+SELECT a.id::text, a.title, a.description, a.status,
+       a.starts_at::text, a.duration_min, a.min_level, a.max_level, a.seats,
+       count(s.id) FILTER (WHERE s.state IN ('pending_confirmation','confirmed','offered'))::integer
+FROM adventures a
+JOIN application_state st ON st.singleton_id=1 AND st.active_campaign_id=a.campaign_id
+LEFT JOIN adventure_signups s ON s.adventure_id=a.id
+WHERE a.world_id=$1 AND a.gm_user_id=$2
+  AND a.status IN ('published','registration_open','registration_closed','running','completed')
+GROUP BY a.id
+ORDER BY CASE a.status
+  WHEN 'running' THEN 0 WHEN 'registration_open' THEN 1 WHEN 'registration_closed' THEN 2
+  WHEN 'completed' THEN 3 ELSE 4 END, a.starts_at NULLS LAST, a.created_at DESC
+`, h.worldID, userID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "не удалось получить приключения для выдачи наград")
+		return
+	}
+	defer rows.Close()
+	items := make([]adventureListItem, 0)
+	for rows.Next() {
+		var item adventureListItem
+		var starts sql.NullString
+		var duration sql.NullInt64
+		if err := rows.Scan(&item.ID, &item.Title, &item.Description, &item.Status, &starts,
+			&duration, &item.MinLevel, &item.MaxLevel, &item.Seats, &item.Occupied); err != nil {
+			writeError(w, http.StatusInternalServerError, "не удалось прочитать приключения для выдачи наград")
+			return
+		}
+		if starts.Valid {
+			item.StartsAt = &starts.String
+		}
+		if duration.Valid {
+			value := int(duration.Int64)
+			item.DurationMin = &value
+		}
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		writeError(w, http.StatusInternalServerError, "не удалось прочитать приключения для выдачи наград")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"adventures": items})
 }
 
 func (h *Handler) listPublishedAdventures(w http.ResponseWriter, r *http.Request, userID string) {

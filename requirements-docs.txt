@@ -1,2 +1,0 @@
-pglast==8.8
-PyYAML==6.0.3

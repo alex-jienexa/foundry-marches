@@ -1203,6 +1203,10 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		b.handleItemGiveStartButton(s, i)
 		return
 	}
+	if strings.HasPrefix(data.CustomID, "fm-item-no-adventure:") {
+		b.handleItemNoAdventureButton(s, i)
+		return
+	}
 	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-inventory-transfer:") {
 		b.handleInventoryTransferButton(s, i)
 		return

@@ -442,6 +442,34 @@ func (b *bot) handleItemGiveModalSubmit(s *discordgo.Session, i *discordgo.Inter
 	return true
 }
 
+func (b *bot) handleItemNoAdventureButton(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	u := interactionUser(i)
+	if u == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return
+	}
+	key := strings.TrimPrefix(i.MessageComponentData().CustomID, "fm-item-no-adventure:")
+	b.mu.Lock()
+	flow, ok := b.flows[key]
+	valid := ok && key != "" && flow.mode == "item-give" && flow.stage == "adventure" &&
+		time.Now().Before(flow.expiresAt) && flow.discordID == u.ID && flow.guildID == i.GuildID
+	if !valid {
+		b.mu.Unlock()
+		b.reply(s, i, "Выбор устарел или принадлежит другому пользователю. Запусти выдачу заново.", nil)
+		return
+	}
+	flow.adventureID, flow.adventureTitle, flow.stage, flow.page = "", "", "character", 0
+	components := b.characterSelectionComponents(key, flow)
+	b.mu.Unlock()
+	_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseUpdateMessage,
+		Data: &discordgo.InteractionResponseData{
+			Content: "Выдача без привязки к приключению. Выбери персонажа-получателя:",
+			Components: components,
+		},
+	})
+}
+
 func (b *bot) startItemGiveFlow(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, u *discordgo.User, itemUUID string, quantity int, sourceCharacterID, adventureID string) {
 	if strings.TrimSpace(itemUUID) == "" || quantity < 1 || quantity > 999 {
 		b.edit(s, i, "Укажи корректный предмет и количество от 1 до 999.", nil)
@@ -496,16 +524,15 @@ func (b *bot) startItemGiveFlow(s *discordgo.Session, i *discordgo.InteractionCr
 			identity
 			Action string `json:"action"`
 		}{id, "list"}
+		listPayload.Action = "gm_list"
 		if err := b.post(AdventureSignupPath, listPayload, &adventures); err != nil {
 			b.edit(s, i, "Не удалось получить список приключений: "+err.Error(), nil)
 			return
 		}
-		if len(adventures.Adventures) == 0 {
-			b.edit(s, i, "Нет опубликованных приключений активной кампании. Выдача награды доступна только в рамках приключения.", nil)
-			return
-		}
 		flow.adventures = adventures.Adventures
-		flow.stage = "adventure"
+		if len(flow.adventures) > 0 {
+			flow.stage = "adventure"
+		}
 	}
 	key, err := randomKey()
 	if err != nil {
@@ -517,10 +544,10 @@ func (b *bot) startItemGiveFlow(s *discordgo.Session, i *discordgo.InteractionCr
 	b.flows[key] = flow
 	b.mu.Unlock()
 	if flow.stage == "adventure" {
-		b.edit(s, i, "Выбери приключение, в рамках которого выдаётся награда:", adventureSelectionComponents(key, flow))
+		b.edit(s, i, "Выбери приключение для записи награды или нажми «Выдать без приключения» для обычной передачи:", adventureSelectionComponents(key, flow))
 		return
 	}
-	b.edit(s, i, "Выбери персонажа-получателя. Перед выдачей будет показана сводка и отдельное подтверждение:", b.characterSelectionComponents(key, flow))
+	b.edit(s, i, "Выбери персонажа-получателя. Выдача будет оформлена без привязки к приключению. Перед изменением Foundry будет показана сводка и отдельное подтверждение:", b.characterSelectionComponents(key, flow))
 }
 
 func adventureSelectionComponents(key string, flow *selectionFlow) []discordgo.MessageComponent {
@@ -545,6 +572,9 @@ func adventureSelectionComponents(key string, flow *selectionFlow) []discordgo.M
 	if len(flow.adventures) > 25 {
 		rows = append(rows, pageButtons("fm-page:"+key+":"+flow.stage, flow.page, len(flow.adventures)))
 	}
+	rows = append(rows, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{Label: "Выдать без приключения", Style: discordgo.SecondaryButton, CustomID: "fm-item-no-adventure:" + key},
+	}})
 	return rows
 }
 
@@ -619,8 +649,12 @@ func (b *bot) handleItemGiveButton(s *discordgo.Session, i *discordgo.Interactio
 		Verified    bool   `json:"verified"`
 	}
 	if err := b.post(ItemGivePath, payload, &result); err != nil {
-		b.edit(s, i, "Не удалось подтвердить результат выдачи: "+err.Error()+
-			"\nПроверь /adventure-rewards. Не запускай повторную выдачу, пока не установлен результат операции.", nil)
+		message := "Не удалось подтвердить результат выдачи: " + err.Error() +
+			"\nНе запускай повторную выдачу, пока не установлен результат операции."
+		if pending.adventureID != "" {
+			message += "\nПроверь /adventure-rewards."
+		}
+		b.edit(s, i, message, nil)
 		return
 	}
 
@@ -631,7 +665,11 @@ func (b *bot) handleItemGiveButton(s *discordgo.Session, i *discordgo.Interactio
 		b.edit(s, i, "Foundry не подтвердил однозначный результат. Операция отправлена на проверку мастером: "+
 			result.OperationID+". Не повторяй выдачу.", nil)
 	default:
-		b.edit(s, i, "Операция сохранена со статусом «"+result.Status+"». Проверь /adventure-rewards перед дальнейшими действиями.", nil)
+		message := "Операция сохранена со статусом «" + result.Status + "». Не повторяй выдачу, пока не проверен результат."
+		if pending.adventureID != "" {
+			message += " Проверь /adventure-rewards."
+		}
+		b.edit(s, i, message, nil)
 	}
 }
 

@@ -194,7 +194,7 @@ func (h *Handler) giveAdventureItem(w http.ResponseWriter, r *http.Request) {
 	req.TargetCharacterID = strings.TrimSpace(req.TargetCharacterID)
 	req.SourceCharacterID = strings.TrimSpace(req.SourceCharacterID)
 	req.ItemUUID = strings.TrimSpace(req.ItemUUID)
-	if !operationUUIDPattern.MatchString(req.OperationID) || !operationUUIDPattern.MatchString(req.AdventureID) ||
+	if !operationUUIDPattern.MatchString(req.OperationID) || (req.AdventureID != "" && !operationUUIDPattern.MatchString(req.AdventureID)) ||
 		!operationUUIDPattern.MatchString(req.TargetCharacterID) || (req.SourceCharacterID != "" && !operationUUIDPattern.MatchString(req.SourceCharacterID)) ||
 		req.Quantity < 1 || req.Quantity > 999 || len(req.ItemUUID) > 512 {
 		writeError(w, http.StatusBadRequest, "проверь UUID операции, приключения, персонажа, предмет и количество (1–999)")
@@ -205,24 +205,26 @@ func (h *Handler) giveAdventureItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var adventureGM string
-	err := h.db.QueryRowContext(r.Context(), `
+	if req.AdventureID != "" {
+		var adventureGM string
+		err := h.db.QueryRowContext(r.Context(), `
 SELECT COALESCE(a.gm_user_id::text,'')
 FROM adventures a
 JOIN application_state st ON st.singleton_id = 1 AND st.active_campaign_id = a.campaign_id
 WHERE a.id = $1 AND a.world_id = $2
 `, req.AdventureID, h.worldID).Scan(&adventureGM)
-	if errors.Is(err, sql.ErrNoRows) {
-		writeError(w, http.StatusNotFound, "приключение не найдено в активной кампании")
-		return
-	}
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, "не удалось проверить приключение")
-		return
-	}
-	if adventureGM != userID {
-		writeError(w, http.StatusForbidden, "выдавать награды может только мастер этого приключения")
-		return
+		if errors.Is(err, sql.ErrNoRows) {
+			writeError(w, http.StatusNotFound, "приключение не найдено в активной кампании")
+			return
+		}
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "не удалось проверить приключение")
+			return
+		}
+		if adventureGM != userID {
+			writeError(w, http.StatusForbidden, "выдавать награды может только мастер этого приключения")
+			return
+		}
 	}
 
 	target, err := h.resolveItemActor(r.Context(), req.TargetCharacterID)
@@ -230,7 +232,7 @@ WHERE a.id = $1 AND a.world_id = $2
 		writeItemActorError(w, err)
 		return
 	}
-	if target.Type == "character" {
+	if req.AdventureID != "" && target.Type == "character" {
 		var confirmed bool
 		err := h.db.QueryRowContext(r.Context(), "SELECT EXISTS (SELECT 1 FROM adventure_signups WHERE adventure_id=$1 AND character_id=$2 AND state='confirmed')", req.AdventureID, req.TargetCharacterID).Scan(&confirmed)
 		if err != nil {
@@ -313,15 +315,15 @@ WHERE a.id = $1 AND a.world_id = $2
 INSERT INTO adventure_reward_operations (
   operation_id, adventure_id, target_character_id, source_character_id,
   target_actor_uuid, source_actor_uuid, item_uuid, item_name, quantity, initiated_by, status
-) VALUES ($1,$2,$3,NULLIF($4,'')::uuid,$5,NULLIF($6,''),$7,$8,$9,$10,'processing')
+) VALUES ($1,NULLIF($2,'')::uuid,$3,NULLIF($4,'')::uuid,$5,NULLIF($6,''),$7,$8,$9,$10,'processing')
 ON CONFLICT (operation_id) DO NOTHING
-RETURNING adventure_id::text, target_character_id::text, COALESCE(source_character_id::text,''), item_uuid, status, initiated_by::text, quantity
+RETURNING COALESCE(adventure_id::text,''), target_character_id::text, COALESCE(source_character_id::text,''), item_uuid, status, initiated_by::text, quantity
 `, req.OperationID, req.AdventureID, req.TargetCharacterID, req.SourceCharacterID,
 		target.UUID, source.UUID, req.ItemUUID, item.Foundry.Name, req.Quantity, userID).
 		Scan(&existing.AdventureID, &existing.TargetID, &existing.SourceID, &existing.ItemUUID, &existing.Status, &existing.InitiatedBy, &existing.Quantity)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = tx.QueryRowContext(r.Context(), `
-SELECT adventure_id::text, target_character_id::text, COALESCE(source_character_id::text,''), item_uuid, status, initiated_by::text, quantity
+SELECT COALESCE(adventure_id::text,''), target_character_id::text, COALESCE(source_character_id::text,''), item_uuid, status, initiated_by::text, quantity
 FROM adventure_reward_operations WHERE operation_id = $1 FOR UPDATE
 `, req.OperationID).Scan(&existing.AdventureID, &existing.TargetID, &existing.SourceID, &existing.ItemUUID, &existing.Status, &existing.InitiatedBy, &existing.Quantity)
 		if err != nil {
@@ -347,8 +349,8 @@ FROM adventure_reward_operations WHERE operation_id = $1 FOR UPDATE
 	}
 	if _, err := tx.ExecContext(r.Context(), `
 INSERT INTO audit_log (actor_user_id, actor_kind, action, entity_type, entity_id, new_value, result)
-VALUES ($1,'user','adventure.reward.requested','adventure_reward_operation',$2,
-        jsonb_build_object('adventure_id',$3::text,'target_character_id',$4::text,'source_character_id',NULLIF($5,''),
+VALUES ($1,'user',CASE WHEN $3='' THEN 'item.transfer.requested' ELSE 'adventure.reward.requested' END,'adventure_reward_operation',$2,
+        jsonb_build_object('adventure_id',NULLIF($3,''),'target_character_id',$4::text,'source_character_id',NULLIF($5,''),
                           'target_actor_uuid',$6::text,'source_actor_uuid',NULLIF($7,''),'item_uuid',$8::text,
                           'quantity',$9::integer,'status','processing'),'pending')
 `, userID, req.OperationID, req.AdventureID, req.TargetCharacterID, req.SourceCharacterID,
@@ -442,7 +444,11 @@ func (h *Handler) finishRewardOperation(ctx context.Context, operationID, status
 	if err != nil || affected != 1 {
 		return fmt.Errorf("reward operation finalization affected %d rows: %v", affected, err)
 	}
-	_, err = tx.ExecContext(ctx, "INSERT INTO audit_log (actor_user_id, actor_kind, action, entity_type, entity_id, new_value, result) SELECT initiated_by, 'user', 'adventure.reward.result', 'adventure_reward_operation', operation_id::text, $2::jsonb, $3 FROM adventure_reward_operations WHERE operation_id=$1", operationID, string(encoded), status)
+	_, err = tx.ExecContext(ctx, "INSERT INTO audit_log (actor_user_id, actor_kind, action, entity_type, entity_id, new_value, result)
+SELECT initiated_by, 'user',
+       CASE WHEN adventure_id IS NULL THEN 'item.transfer.result' ELSE 'adventure.reward.result' END,
+       'adventure_reward_operation', operation_id::text, $2::jsonb, $3
+FROM adventure_reward_operations WHERE operation_id=$1", operationID, string(encoded), status)
 	if err != nil {
 		return fmt.Errorf("write reward operation result audit: %w", err)
 	}
