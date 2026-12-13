@@ -37,7 +37,7 @@ func (b *bot) handleItemDealAddComponent(s *discordgo.Session, i *discordgo.Inte
 	id := b.identity(i, u)
 	switch action {
 	case "fm-deal-add":
-		if flow.stage != "line" {
+		if flow.stage != "line" && flow.stage != "edit-actions" {
 			b.reply(s, i, "Редактор уже перешёл к другому шагу.", nil)
 			return
 		}
