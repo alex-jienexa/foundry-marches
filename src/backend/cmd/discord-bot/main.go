@@ -3348,7 +3348,8 @@ func (b *bot) reply(s *discordgo.Session, i *discordgo.InteractionCreate, conten
 func (b *bot) edit(s *discordgo.Session, i *discordgo.InteractionCreate, content string, components []discordgo.MessageComponent) {
 	_, err := s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Content: &content, Components: &components})
 	if err != nil {
-		log.Printf("Discord response edit: %v", err)
+		log.Printf("Discord response edit failed: interaction=%s application=%s type=%d token_present=%t: %v",
+			i.ID, i.AppID, i.Type, i.Token != "", err)
 	}
 }
 func randomKey() (string, error) {
