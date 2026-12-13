@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"log"
 	"strconv"
 	"strings"
 	"time"
@@ -35,6 +36,12 @@ func (b *bot) startItemDealWizard(s *discordgo.Session, i *discordgo.Interaction
 func (b *bot) handleItemDealWizardComponent(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	data := i.MessageComponentData()
 	parts := strings.Split(data.CustomID, ":")
+	if len(parts) == 4 && parts[1] == "page" {
+		page, err := strconv.Atoi(parts[3])
+		if err != nil { b.reply(s, i, "Некорректная страница.", nil); return }
+		b.handleItemDealWizardPage(s, i, parts[2], page)
+		return
+	}
 	if len(parts) != 3 {
 		b.reply(s, i, "Этот шаг создания сделки устарел. Запусти /item-deal заново.", nil)
 		return
@@ -47,7 +54,9 @@ func (b *bot) handleItemDealWizardComponent(s *discordgo.Session, i *discordgo.I
 	key, stage := parts[2], parts[1]
 	b.mu.Lock()
 	flow, ok := b.flows[key]
-	valid := ok && flow.mode == "deal-create" && flow.stage == stage &&
+	expectedStage := stage
+	if stage == "publish" || stage == "cancel" { expectedStage = "preview" }
+	valid := ok && flow.mode == "deal-create" && flow.stage == expectedStage &&
 		time.Now().Before(flow.expiresAt) && flow.discordID == u.ID && flow.guildID == i.GuildID
 	b.mu.Unlock()
 	if !valid {
@@ -286,6 +295,7 @@ func (b *bot) handleItemDealWizardModal(s *discordgo.Session, i *discordgo.Inter
 		min:=1; components:=[]discordgo.MessageComponent{discordgo.ActionsRow{Components:[]discordgo.MessageComponent{discordgo.SelectMenu{MenuType:discordgo.StringSelectMenu,CustomID:"fm-deal-wizard:catalog-item:"+key,Placeholder:"Выбери предмет из каталога",MinValues:&min,MaxValues:1,Options:options}}}}
 		b.edit(s,i,"Найденные предметы. Выбери один для предложения.",components); return true
 	}
+	if err:=s.InteractionRespond(i.Interaction,&discordgo.InteractionResponse{Type:discordgo.InteractionResponseDeferredChannelMessageWithSource,Data:&discordgo.InteractionResponseData{Flags:discordgo.MessageFlagsEphemeral}});err!=nil{return true}
 	quantity,err:=strconv.Atoi(strings.TrimSpace(values["quantity"])); if err!=nil||quantity<1||quantity>999 { b.reply(s,i,"Количество должно быть от 1 до 999.",nil); return true }
 	b.mu.Lock()
 	if flow.dealMode=="exchange" {
