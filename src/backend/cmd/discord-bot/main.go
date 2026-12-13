@@ -141,6 +141,8 @@ type selectionFlow struct {
 	adventures                                                         []adventureChoice
 	inventoryItems                                                     []inventoryItemChoice
 	page                                                               int
+	dealID, dealLineID                                                  string
+	dealRevision                                                        int
 	expiresAt                                                          time.Time
 }
 type identity struct {
@@ -628,7 +630,7 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		return
 	}
 	if i.Type == discordgo.InteractionModalSubmit {
-		if b.handleItemGiveModalSubmit(s, i) {
+		if b.handleItemGiveModalSubmit(s, i) || b.handleItemDealModalSubmit(s, i) {
 			return
 		}
 		b.handleAdventureModalSubmit(s, i)
@@ -1289,6 +1291,18 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 	}
 	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal:") {
 		b.handleItemDealComponent(s, i)
+		return
+	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-line:") {
+		b.handleItemDealLineSelect(s, i)
+		return
+	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-edit-quantity:") {
+		b.handleItemDealEditQuantity(s, i)
+		return
+	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-remove:") {
+		b.handleItemDealRemove(s, i)
 		return
 	}
 	if b.handleAdventureComponent(s, i) {
