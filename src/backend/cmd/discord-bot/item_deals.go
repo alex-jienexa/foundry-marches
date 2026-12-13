@@ -36,15 +36,17 @@ type itemDealCard struct {
 	RemoveToGMEnabled bool     `json:"remove_to_gm_enabled"`
 }
 
+type itemDealSummary struct {
+	ID        string `json:"id"`
+	Mode      string `json:"mode"`
+	Revision  int    `json:"revision"`
+	Status    string `json:"status"`
+	CreatedAt string `json:"created_at"`
+	ExpiresAt string `json:"expires_at"`
+}
+
 type itemDealList struct {
-	Deals []struct {
-		ID        string `json:"id"`
-		Mode      string `json:"mode"`
-		Revision  int    `json:"revision"`
-		Status    string `json:"status"`
-		CreatedAt string `json:"created_at"`
-		ExpiresAt string `json:"expires_at"`
-	} `json:"deals"`
+	Deals []itemDealSummary `json:"deals"`
 }
 
 func (b *bot) listItemDealsCommand(s *discordgo.Session, i *discordgo.InteractionCreate, id identity) {
@@ -75,14 +77,7 @@ func (b *bot) listItemDealsCommand(s *discordgo.Session, i *discordgo.Interactio
 	b.edit(s, i, "## Твои сделки\n\nВыбери сделку, чтобы открыть карточку. Список отсортирован по последним изменениям.", components)
 }
 
-func dealListComponents(key string, deals []struct {
-	ID string `json:"id"`
-	Mode string `json:"mode"`
-	Revision int `json:"revision"`
-	Status string `json:"status"`
-	CreatedAt string `json:"created_at"`
-	ExpiresAt string `json:"expires_at"`
-}, page int) []discordgo.MessageComponent {
+func dealListComponents(key string, deals []itemDealSummary, page int) []discordgo.MessageComponent {
 	start, end := pageBounds(len(deals), page)
 	options := make([]discordgo.SelectMenuOption, 0, end-start)
 	for index, deal := range deals[start:end] {
@@ -116,15 +111,6 @@ func (b *bot) handleItemDealListComponent(s *discordgo.Session, i *discordgo.Int
 		page, err := strconv.Atoi(parts[3])
 		max := (len(flow.dealIDs)-1)/25
 		if err != nil || page < 0 || page > max { valid = false } else { flow.page = page }
-		var deals []struct {
-			ID string `json:"id"`
-			Mode string `json:"mode"`
-			Revision int `json:"revision"`
-			Status string `json:"status"`
-			CreatedAt string `json:"created_at"`
-			ExpiresAt string `json:"expires_at"`
-		}
-		_ = deals
 		b.mu.Unlock()
 		if !valid { b.reply(s, i, "Страница списка устарела.", nil); return }
 		// Refresh the list so the labels reflect current statuses and revisions.
