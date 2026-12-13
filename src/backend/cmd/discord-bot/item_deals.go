@@ -189,6 +189,11 @@ func (b *bot) handleItemDealComponent(s *discordgo.Session, i *discordgo.Interac
 		return
 	}
 	b.renderItemDeal(s, i, id, card, "Действие сохранено.")
+	notice := "Вторая сторона обновила состояние сделки."
+	if parts[1] == "approve" { notice = "Участник подтвердил текущую редакцию сделки." }
+	if parts[1] == "reject" { notice = "Участник отклонил предложение." }
+	if parts[1] == "cancel" { notice = "Сделка отменена участником." }
+	b.notifyItemDealParticipant(s, card, id.DiscordUserID, notice)
 }
 
 func (b *bot) renderItemDeal(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, card itemDealCard, notice string) {
