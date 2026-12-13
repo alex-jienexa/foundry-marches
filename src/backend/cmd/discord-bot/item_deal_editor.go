@@ -99,6 +99,7 @@ func (b *bot) handleItemDealRemove(s *discordgo.Session, i *discordgo.Interactio
 		return
 	}
 	b.renderItemDeal(s, i, id, card, fmt.Sprintf("Опубликована редакция №%d. Предыдущие подтверждения сброшены.", card.Revision))
+	b.notifyItemDealParticipant(s, card, id.DiscordUserID, fmt.Sprintf("Инициатор опубликовал новую редакцию №%d сделки.", card.Revision))
 }
 
 func (b *bot) handleItemDealModalSubmit(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
@@ -144,5 +145,6 @@ func (b *bot) handleItemDealModalSubmit(s *discordgo.Session, i *discordgo.Inter
 		return true
 	}
 	b.renderItemDeal(s, i, id, card, fmt.Sprintf("Опубликована редакция №%d. Предыдущие подтверждения сброшены.", card.Revision))
+	b.notifyItemDealParticipant(s, card, id.DiscordUserID, fmt.Sprintf("Инициатор опубликовал новую редакцию №%d сделки.", card.Revision))
 	return true
 }
