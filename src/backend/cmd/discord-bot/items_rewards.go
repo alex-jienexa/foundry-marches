@@ -146,7 +146,6 @@ func itemSearchComponents(result itemSearchResult) []discordgo.MessageComponent 
 	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: buttons}}
 }
 
-
 func itemGiveCardComponents(uuid string) []discordgo.MessageComponent {
 	// Card-origin grants are supported for Compendium and standalone World Items.
 	// Actor-embedded Items require an explicit source character and use /item-give.
@@ -186,7 +185,7 @@ func (b *bot) handleItemGiveStartButton(s *discordgo.Session, i *discordgo.Inter
 		Type: discordgo.InteractionResponseModal,
 		Data: &discordgo.InteractionResponseData{
 			CustomID: "fm-item-give-modal:" + key,
-			Title: "Выдача предмета",
+			Title:    "Выдача предмета",
 			Components: []discordgo.MessageComponent{
 				discordgo.ActionsRow{Components: []discordgo.MessageComponent{
 					discordgo.TextInput{CustomID: "adventure_id", Label: "UUID приключения", Style: discordgo.TextInputShort, Placeholder: "UUID активного приключения", Required: true, MaxLength: 36},

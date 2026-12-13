@@ -215,7 +215,6 @@ func TestItemSearchEmbedContinuesNumberingOnNextPage(t *testing.T) {
 	}
 }
 
-
 func TestItemGiveCardComponents(t *testing.T) {
 	if got := itemGiveCardComponents("Compendium.pf2e-equipment-srd.Item.abc"); len(got) != 1 {
 		t.Fatalf("Compendium Item should expose grant action, got %#v", got)
