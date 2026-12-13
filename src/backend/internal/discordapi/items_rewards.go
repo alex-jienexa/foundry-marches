@@ -139,7 +139,7 @@ func (h *Handler) itemInventory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var owner string
-	if err := h.db.QueryRowContext(r.Context(), "SELECT owner_user_id::text FROM characters WHERE id=$1 AND status='active'", req.CharacterID).Scan(&owner); err != nil {
+	if err := h.db.QueryRowContext(r.Context(), "SELECT COALESCE(owner_user_id::text, '') FROM characters WHERE id=$1 AND status='active'", req.CharacterID).Scan(&owner); err != nil {
 		writeError(w, http.StatusNotFound, "персонаж не найден")
 		return
 	}
