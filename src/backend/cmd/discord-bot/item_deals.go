@@ -194,7 +194,13 @@ func (b *bot) handleItemDealComponent(s *discordgo.Session, i *discordgo.Interac
 func (b *bot) renderItemDeal(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, card itemDealCard, notice string) {
 	fields := make([]*discordgo.MessageEmbedField, 0, len(card.Items)+3)
 	fields = append(fields, &discordgo.MessageEmbedField{Name: "Сделка", Value: "Редакция №" + strconv.Itoa(card.Revision) + "\nСтатус: " + itemDealStatusLabel(card.Status), Inline: false})
-	fields = append(fields, &discordgo.MessageEmbedField{Name: "Участники", Value: "Игрок: <@" + card.PlayerUserID + ">\nВторая сторона: <@" + card.CounterpartyUserID + ">", Inline: false})
+	participants := "Игрок: <@" + card.PlayerUserID + ">"
+	if card.Mode == "gm" {
+		participants += "\nМастер: <@" + card.InitiatorUserID + ">"
+	} else {
+		participants += "\nВторая сторона: <@" + card.CounterpartyUserID + ">"
+	}
+	fields = append(fields, &discordgo.MessageEmbedField{Name: "Участники", Value: participants, Inline: false})
 	for _, line := range card.Items {
 		direction := "Игрок → персонаж"
 		if card.Mode == "gm" && line.SourceSide == "player" {
@@ -209,7 +215,18 @@ func (b *bot) renderItemDeal(s *discordgo.Session, i *discordgo.InteractionCreat
 		if line.SourceCharacterName != "" { value += "\nИсточник: " + line.SourceCharacterName }
 		fields = append(fields, &discordgo.MessageEmbedField{Name: truncateLabel(line.ItemName), Value: value, Inline: false})
 	}
-	fields = append(fields, &discordgo.MessageEmbedField{Name: "Подтверждения", Value: fmt.Sprintf("%d из 2", len(card.ApprovedBy)), Inline: true})
+	approvalState := func(userID string) string {
+		if userID == "" { return "не требуется" }
+		for _, approvedID := range card.ApprovedBy { if approvedID == userID { return "подтверждено" } }
+		return "ожидается"
+	}
+	approvalText := "Игрок: " + approvalState(card.PlayerUserID)
+	if card.Mode == "gm" {
+		approvalText += "\nМастер: " + approvalState(card.InitiatorUserID)
+	} else {
+		approvalText += "\nВторая сторона: " + approvalState(card.CounterpartyUserID)
+	}
+	fields = append(fields, &discordgo.MessageEmbedField{Name: "Подтверждения", Value: approvalText, Inline: true})
 		nextAction := "Ожидается подтверждение участника."
 		approved := false
 		for _, userID := range card.ApprovedBy { if userID == id.DiscordUserID { approved = true; break } }
