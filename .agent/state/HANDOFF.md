@@ -1,3 +1,12 @@
+## Latest checkpoint — TASK-030–033 implementation started (2026-12-13)
+
+- Added first code slice for negotiated Item deals: migration 0023, server-side deal/revision/line/approval/audit/outbox tables, participant-authorized Backend API, and Discord commands/cards for creating, listing, editing, approving, rejecting and cancelling offers.
+- Any position edit creates a new revision; approvals are keyed by deal+revision. Offers do not reserve or mutate Foundry Items.
+- GM virtual-side flow currently supports catalog/world Item offers to a player's character. Player-to-GM Item removal remains disabled until the Relay 3.4.1 POST /remove contract is verified.
+- This is not completion of TASK-030–033: Actor→Actor execution, GM grant execution through the deal approval lifecycle, durable outbox claim/ack delivery to DISCORD_ADMIN_CHANNEL_ID, API/Discord tests, gofmt and full CI remain to be completed/verified.
+- No Relay API calls; revoked credential remains unused. No Production changes.
+- Next: verify/fix code with gofmt and CI, add operation execution and admin outbox worker, then test Discord interactions on DEV without Foundry mutation until a new credential and explicit owner approval are available.
+
 ## Latest checkpoint — PR #7: выдача из карточки и архитектура сделок (2026-12-13)
 
 - PR Draft #7 в feat/v0.3; последние изменения: ADR-0005/FM-REQ-015 и задачи TASK-030–033.

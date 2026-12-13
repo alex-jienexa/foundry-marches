@@ -48,6 +48,7 @@ const (
 	ItemInventoryPath      = "/api/internal/discord/items/inventory"
 	ItemGivePath           = "/api/internal/discord/items/give"
 	AdventureRewardsPath   = "/api/internal/discord/adventure/rewards"
+	ItemDealsPath          = "/api/internal/discord/item-deals"
 	FoundrySyncPath        = "/api/internal/discord/foundry-sync"
 	CalendarConvertPath    = "/api/internal/discord/calendar/convert"
 	CalendarStatePath      = "/api/internal/discord/calendar/state"
@@ -178,6 +179,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.giveAdventureItem(w, r)
 	case AdventureRewardsPath:
 		h.adventureRewards(w, r)
+	case ItemDealsPath:
+		h.itemDeals(w, r)
 	case CharacterDetailPath:
 		h.foundryCharacterDetails(w, r)
 	case FoundrySyncPath:

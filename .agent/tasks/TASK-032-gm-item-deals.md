@@ -1,7 +1,7 @@
 ---
 id: TASK-032
 title: Сделки с Мастером и ограниченное удаление Item
-status: ready
+status: in_progress
 priority: high
 assignee: unassigned
 created_at: '2026-12-13'

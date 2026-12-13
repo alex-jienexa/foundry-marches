@@ -43,10 +43,10 @@ Copy `TASK_TEMPLATE.md` for new work. Use `created_at`, `updated_at`, `depends_o
 | Расширенное управление приключениями | [TASK-025](TASK-025-adventure-gm-panel.md) | ready | TASK-005 |
 | v0.2.6 — предметы Foundry и награды | [TASK-026](TASK-026-v026-foundry-items-rewards.md) | in_progress | TASK-006, TASK-015, TASK-019, TASK-025 |
 | Выдача предметов персонажам приключения | [TASK-027](TASK-027-item-give-to-character.md) | in_progress | TASK-015, TASK-019, TASK-025, TASK-026 |
-| Переговорные сделки и версии предложений | [TASK-030](TASK-030-item-deal-negotiation.md) | ready | TASK-027 |
-| Исполнение обмена Actor → Actor | [TASK-031](TASK-031-actor-item-deal-execution.md) | ready | TASK-019, TASK-030 |
-| Сделки с Мастером и удаление Item | [TASK-032](TASK-032-gm-item-deals.md) | ready | TASK-019, TASK-030 |
-| Административный журнал сделок | [TASK-033](TASK-033-item-deal-admin-audit.md) | ready | TASK-030, TASK-031, TASK-032 |
+| Переговорные сделки и версии предложений | [TASK-030](TASK-030-item-deal-negotiation.md) | in_progress | TASK-027 |
+| Исполнение обмена Actor → Actor | [TASK-031](TASK-031-actor-item-deal-execution.md) | in_progress | TASK-019, TASK-030 |
+| Сделки с Мастером и удаление Item | [TASK-032](TASK-032-gm-item-deals.md) | in_progress | TASK-019, TASK-030 |
+| Административный журнал сделок | [TASK-033](TASK-033-item-deal-admin-audit.md) | in_progress | TASK-030, TASK-031, TASK-032 |
 | Production stabilization | [TASK-014](TASK-014-production-stabilization.md) | in_progress | TASK-003 |
 | Foundry Item search (read-only) | [TASK-015](TASK-015-foundry-item-search.md) | in_progress | TASK-002, TASK-004 |
 | NPC Discord webhooks | [TASK-016](TASK-016-npc-discord-webhooks.md) | ready | TASK-003 |
