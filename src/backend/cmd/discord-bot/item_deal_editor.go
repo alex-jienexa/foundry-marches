@@ -34,6 +34,7 @@ func (b *bot) handleItemDealLineSelect(s *discordgo.Session, i *discordgo.Intera
 	components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
 		discordgo.Button{Label: "Изменить количество", Style: discordgo.PrimaryButton, CustomID: "fm-deal-edit-quantity:" + key},
 		discordgo.Button{Label: "Удалить позицию", Style: discordgo.DangerButton, CustomID: "fm-deal-remove:" + key},
+		discordgo.Button{Label: "Добавить предмет", Style: discordgo.SecondaryButton, CustomID: "fm-deal-add:" + key},
 	}}}
 	_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseUpdateMessage, Data: &discordgo.InteractionResponseData{
 		Content: "Позиция выбрана. Изменение создаст новую редакцию; участникам потребуется подтвердить её заново.",
