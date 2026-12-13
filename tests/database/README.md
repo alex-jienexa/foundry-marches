@@ -49,3 +49,14 @@ psql -X -v ON_ERROR_STOP=1 -f tests/database/campaign_tests.sql
 ```
 
 Fixture проверяет seed Северного Королевства, одну активную кампанию приложения, many-to-many membership (общий мир и несколько миров в кампании), единственный default world, защищённое переключение кампании и неизменность игровых часов при переключении. Дополнительные миры существуют только в транзакционном CI fixture и откатываются.
+
+
+## Сделки с предметами
+
+После baseline и последовательных миграций 0002–0025 на отдельной DEV/test БД:
+
+```bash
+psql -X -v ON_ERROR_STOP=1 -f tests/database/item_deals_tests.sql
+```
+
+Проверка подтверждает наличие таблиц сделок, активных триггеров неизменяемости истории и границы runtime-привилегий. Ручной Discord/Foundry сценарий описан в [item-deals-dev-acceptance.md](../../docs/testing/item-deals-dev-acceptance.md). Этот SQL smoke test не является тестом исполнения Relay операций или доставки Discord outbox.

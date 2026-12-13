@@ -25,6 +25,9 @@
    - `0018_adventure_discord_outbox.sql` добавляет leased delivery уведомлений о предложении места.
    - `0019_adventure_gm_panel.sql` добавляет безопасное перемещение заявок в очереди и ограниченное снятие только queued/offered заявок; confirmed участников нельзя принудительно снимать.
    - `0022_adventure_item_rewards.sql` creates the durable idempotency/audit ledger for adventure Item rewards and grants `foundry_api` only SELECT/INSERT/UPDATE (no DELETE).
+   - `0023_item_deals.sql` creates revisioned Item deals, approvals, per-operation ledger, append-only audit and the admin notification outbox.
+   - `0024_item_deal_history_immutability.sql` blocks UPDATE/DELETE on deal revisions, positions, approvals and audit rows at the database boundary.
+   - `0025_item_deal_virtual_gm_recipient.sql` allows player-to-GM offer lines without an Actor recipient and enforces the valid direction for each deal mode.
 7. Применение при старте (как в исходном плане) — одним контролируемым migrator/lock, не одновременно API и worker. Runtime-команды не должны получать повышенные права.
 8. Перед production: резервная копия и проверенное восстановление; для необратимого изменения — согласованный план восстановления, а не фиктивный откат DROP.
 
