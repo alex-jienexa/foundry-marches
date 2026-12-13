@@ -47,23 +47,6 @@ type itemDealList struct {
 	} `json:"deals"`
 }
 
-func (b *bot) createItemDealCommand(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, opts map[string]string) {
-	quantity, err := strconv.Atoi(opts["quantity"])
-	if err != nil || quantity < 1 || quantity > 999 {
-		b.edit(s, i, "Количество должно быть от 1 до 999.", nil)
-		return
-	}
-	payload := map[string]any{"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs,
-		"action": "create", "mode": opts["mode"], "adventure_id": opts["adventure_id"], "source_character_id": opts["source_character_id"],
-		"target_character_id": opts["target_character_id"], "item_uuid": opts["item_uuid"], "item_name": opts["item_name"], "quantity": quantity}
-	var card itemDealCard
-	if err := b.post(ItemDealsPath, payload, &card); err != nil {
-		b.edit(s, i, "Не удалось создать сделку: "+err.Error(), nil)
-		return
-	}
-	b.renderItemDeal(s, i, id, card, "Предложение создано. Предметы остаются в инвентарях до согласия обеих сторон.")
-}
-
 func (b *bot) listItemDealsCommand(s *discordgo.Session, i *discordgo.InteractionCreate, id identity) {
 	var out itemDealList
 	if err := b.post(ItemDealsPath, map[string]any{"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs, "action": "list"}, &out); err != nil {
@@ -90,30 +73,6 @@ func (b *bot) listItemDealsCommand(s *discordgo.Session, i *discordgo.Interactio
 		b.edit(s, i, "Не удалось показать сделки.", nil)
 	}
 }
-
-func (b *bot) editItemDealCommand(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, opts map[string]string) {
-	quantity := 0
-	if raw := opts["quantity"]; raw != "" {
-		parsed, err := strconv.Atoi(raw)
-		if err != nil {
-			b.edit(s, i, "Количество должно быть числом.", nil)
-			return
-		}
-		quantity = parsed
-	}
-	payload := map[string]any{"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs,
-		"action": opts["action"], "deal_id": opts["deal_id"], "revision": mustInt(opts["revision"]), "line_id": opts["line_id"],
-		"source_character_id": opts["source_character_id"], "target_character_id": opts["target_character_id"],
-		"item_uuid": opts["item_uuid"], "item_name": opts["item_name"], "quantity": quantity}
-	var card itemDealCard
-	if err := b.post(ItemDealsPath, payload, &card); err != nil {
-		b.edit(s, i, "Не удалось изменить предложение: "+err.Error(), nil)
-		return
-	}
-	b.renderItemDeal(s, i, id, card, "Создана новая revision. Все предыдущие подтверждения сброшены.")
-}
-
-func mustInt(value string) int { parsed, _ := strconv.Atoi(value); return parsed }
 
 func (b *bot) handleItemDealComponent(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	parts := strings.Split(i.MessageComponentData().CustomID, ":")
