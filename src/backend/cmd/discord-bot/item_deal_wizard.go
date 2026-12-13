@@ -21,9 +21,9 @@ func (b *bot) startItemDealWizard(s *discordgo.Session, i *discordgo.Interaction
 	b.pruneFlowsLocked()
 	b.flows[key] = flow
 	b.mu.Unlock()
-	maxValues := 1
+	minValues := 1
 	components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{
-		MenuType: discordgo.StringSelectMenu, CustomID: "fm-deal-wizard:mode:" + key, Placeholder: "Выбери тип сделки", MinValues: 1, MaxValues: &maxValues,
+		MenuType: discordgo.StringSelectMenu, CustomID: "fm-deal-wizard:mode:" + key, Placeholder: "Выбери тип сделки", MinValues: &minValues, MaxValues: 1,
 		Options: []discordgo.SelectMenuOption{
 			{Label: "Обмен между персонажами", Value: "exchange", Description: "Предложить предмет из своего персонажа другому игроку"},
 			{Label: "Предложение Мастера", Value: "gm", Description: "Выдать предмет из компендиума персонажу игрока"},
