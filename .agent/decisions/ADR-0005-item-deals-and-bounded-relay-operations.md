@@ -1,3 +1,21 @@
+---
+id: ADR-0005
+title: Ограниченные операции с предметами и сделки через существующий Relay
+status: accepted
+date: "2026-12-13"
+deciders:
+  - project-owner
+related_requirements:
+  - FM-REQ-014
+  - FM-REQ-015
+related_tasks:
+  - TASK-027
+  - TASK-030
+  - TASK-031
+  - TASK-032
+  - TASK-033
+---
+
 # ADR-0005: Ограниченные операции с предметами и сделки через существующий Relay
 
 Статус: принято владельцем, 2026-12-13.
