@@ -167,6 +167,7 @@ type character struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
 	Status    string `json:"status"`
+	ActorUUID string `json:"actor_uuid,omitempty"`
 	OwnerName string `json:"owner_name,omitempty"`
 }
 
@@ -1225,7 +1226,7 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 	if b.handleAdventureComponent(s, i) {
 		return
 	}
-	data := i.MessageComponentData()
+	data = i.MessageComponentData()
 	if strings.HasPrefix(data.CustomID, "fm-link:") || strings.HasPrefix(data.CustomID, "fm-unlink-confirm:") || strings.HasPrefix(data.CustomID, "fm-connect-undo:") || strings.HasPrefix(data.CustomID, "fm-character-review:") {
 		b.handleButton(s, i)
 		return
