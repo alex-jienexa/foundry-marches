@@ -63,7 +63,7 @@ func (b *bot) handleItemDealAddComponent(s *discordgo.Session, i *discordgo.Inte
 		}
 		b.mu.Lock()
 		flow.characters, flow.stage = own.Characters, "add-source"
-		components := dealCharacterMenu("add-source", key, own.Characters)
+		components := dealAddSourceMenu(key, own.Characters)
 		b.mu.Unlock()
 		_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseUpdateMessage, Data: &discordgo.InteractionResponseData{Content: "Выбери своего персонажа, из инвентаря которого добавить предмет.", Components: components}})
 	case "fm-deal-add-source":
@@ -128,6 +128,18 @@ func (b *bot) handleItemDealAddComponent(s *discordgo.Session, i *discordgo.Inte
 	default:
 		b.reply(s, i, "Неизвестное действие редактора.", nil)
 	}
+}
+
+func dealAddSourceMenu(key string, characters []character) []discordgo.MessageComponent {
+	options := make([]discordgo.SelectMenuOption, 0, 25)
+	for _, item := range characters {
+		options = append(options, discordgo.SelectMenuOption{Label: truncateButtonLabel(item.Name), Value: item.ID, Description: "Твой активный персонаж"})
+		if len(options) == 25 {
+			break
+		}
+	}
+	min := 1
+	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-deal-add-source:" + key, Placeholder: "Выбери персонажа-источник", MinValues: &min, MaxValues: 1, Options: options}}}}
 }
 
 func dealAddItemMenu(key string, items []inventoryItemChoice) []discordgo.MessageComponent {
