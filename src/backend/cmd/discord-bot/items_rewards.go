@@ -77,7 +77,7 @@ func (b *bot) showItemInfo(s *discordgo.Session, i *discordgo.InteractionCreate,
 	}
 	embed := &discordgo.MessageEmbed{
 		Title: truncateLabel(escapeDiscordMarkdown(detail.Name)), Description: cardDescription,
-		Color: 0x5865F2, Fields: fields,
+		Color:       0x5865F2, Fields: fields,
 	}
 	if detail.Image != "" {
 		if imageURL := resolveFoundryImageURL(&detail.Image, b.foundryPublicBaseURL); imageURL != nil {
@@ -203,13 +203,13 @@ func (b *bot) handleItemGiveStartButton(s *discordgo.Session, i *discordgo.Inter
 func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCreate, u *discordgo.User, characterID, characterName string) {
 	var inventory struct {
 		ActorUUID string `json:"actor_uuid"`
-		Items []struct {
-			UUID string `json:"uuid"`
-			Name string `json:"name"`
-			Type string `json:"type"`
+		Items     []struct {
+			UUID     string `json:"uuid"`
+			Name     string `json:"name"`
+			Type     string `json:"type"`
 			Category string `json:"category"`
-			Quantity *int `json:"quantity"`
-			Level *int `json:"level"`
+			Quantity *int   `json:"quantity"`
+			Level    *int   `json:"level"`
 		} `json:"items"`
 	}
 	if err := b.post(ItemInventoryPath, struct {
@@ -226,7 +226,7 @@ func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCr
 		if item.Quantity != nil {
 			quantity = strconv.Itoa(*item.Quantity)
 		}
-			value := fmt.Sprintf("Тип: %s · Количество: %s", item.Type, quantity)
+		value := fmt.Sprintf("Тип: %s · Количество: %s", item.Type, quantity)
 		if item.Level != nil {
 			value += " · Уровень: " + strconv.Itoa(*item.Level)
 		}
@@ -267,9 +267,9 @@ func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCr
 		}})
 	}
 	embed := &discordgo.MessageEmbed{
-		Title: truncateLabel(escapeDiscordMarkdown(characterName)) + " · Инвентарь Foundry",
+		Title:       truncateLabel(escapeDiscordMarkdown(characterName)) + " · Инвентарь Foundry",
 		Description: "Актуальный инвентарь прочитан напрямую из Foundry. Для передачи нажми «Передать предмет» и выбери снаряжение из списка.",
-		Color: 0x5865F2, Fields: fields,
+		Color:       0x5865F2, Fields: fields,
 	}
 	content := ""
 	embeds := []*discordgo.MessageEmbed{embed}
@@ -356,7 +356,7 @@ func (b *bot) handleInventoryItemSelect(s *discordgo.Session, i *discordgo.Inter
 		Type: discordgo.InteractionResponseModal,
 		Data: &discordgo.InteractionResponseData{
 			CustomID: "fm-item-give-modal:" + key,
-			Title: "Передача предмета",
+			Title:    "Передача предмета",
 			Components: []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
 				discordgo.TextInput{CustomID: "quantity", Label: "Количество (1–999)", Style: discordgo.TextInputShort, Placeholder: "1", Value: "1", Required: true, MaxLength: 3},
 			}}},
