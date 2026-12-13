@@ -135,6 +135,44 @@ func (b *bot) handleItemDealComponent(s *discordgo.Session, i *discordgo.Interac
 		return
 	}
 	id := b.identity(i, user)
+	if parts[1] == "edit" {
+		var card itemDealCard
+		if err := b.post(ItemDealsPath, map[string]any{"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs, "action": "get", "deal_id": parts[2]}, &card); err != nil {
+			b.edit(s, i, "Не удалось открыть редактор: "+err.Error(), nil)
+			return
+		}
+		if card.Status != "negotiating" || card.Revision != revision || card.InitiatorUserID != id.DiscordUserID {
+			b.edit(s, i, "Редактировать можно только своё актуальное предложение в статусе переговоров. Обнови карточку сделки.", nil)
+			return
+		}
+		if len(card.Items) == 0 {
+			b.edit(s, i, "В сделке нет позиций для изменения.", nil)
+			return
+		}
+		key, keyErr := randomKey()
+		if keyErr != nil {
+			b.edit(s, i, "Не удалось открыть редактор сделки.", nil)
+			return
+		}
+		flow := &selectionFlow{mode: "deal-edit", stage: "line", discordID: id.DiscordUserID, guildID: id.GuildID, dealID: card.DealID, dealRevision: card.Revision, expiresAt: time.Now().Add(10 * time.Minute)}
+		b.mu.Lock()
+		b.pruneFlowsLocked()
+		b.flows[key] = flow
+		b.mu.Unlock()
+		options := make([]discordgo.SelectMenuOption, 0, len(card.Items))
+		for _, line := range card.Items {
+			label := truncateLabel(fmt.Sprintf("%s · %d шт.", line.ItemName, line.Quantity))
+			options = append(options, discordgo.SelectMenuOption{Label: label, Value: line.ID, Description: "Выбери позицию для изменения"})
+		}
+		minValues := 1
+		components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-deal-line:" + key, Placeholder: "Выбери позицию сделки", MinValues: &minValues, MaxValues: 1, Options: options}}}}
+		embeds := []*discordgo.MessageEmbed{{Title: "Редактирование предложения", Description: "Выбери позицию. Затем можно изменить количество или удалить её. Изменения будут опубликованы отдельной новой редакцией.", Color: 0x5865F2}}
+		_, editErr := s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Embeds: &embeds, Components: &components})
+		if editErr != nil {
+			b.edit(s, i, "Не удалось открыть редактор сделки.", nil)
+		}
+		return
+	}
 	if parts[1] == "view" {
 		var card itemDealCard
 		if err := b.post(ItemDealsPath, map[string]any{"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs, "action": "get", "deal_id": parts[2]}, &card); err != nil {
@@ -182,6 +220,9 @@ func (b *bot) renderItemDeal(s *discordgo.Session, i *discordgo.InteractionCreat
 	embed := &discordgo.MessageEmbed{Title: "Переговоры по предметам", Description: notice, Color: 0x5865F2, Fields: fields}
 	buttons := []discordgo.MessageComponent{}
 	if card.Status == "negotiating" {
+		if id.DiscordUserID == card.InitiatorUserID {
+			buttons = append(buttons, discordgo.Button{Label: "Изменить предложение", Style: discordgo.PrimaryButton, CustomID: fmt.Sprintf("fm-deal:edit:%s:%d", card.DealID, card.Revision)})
+		}
 		buttons = append(buttons, discordgo.Button{Label: "Подтвердить редакцию", Style: discordgo.SuccessButton, CustomID: fmt.Sprintf("fm-deal:approve:%s:%d", card.DealID, card.Revision)})
 		buttons = append(buttons, discordgo.Button{Label: "Отклонить", Style: discordgo.DangerButton, CustomID: fmt.Sprintf("fm-deal:reject:%s:%d", card.DealID, card.Revision)})
 		buttons = append(buttons, discordgo.Button{Label: "Отменить", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-deal:cancel:%s:%d", card.DealID, card.Revision)})
