@@ -133,23 +133,23 @@ type inventoryItemChoice struct {
 }
 
 type selectionFlow struct {
-	mode, stage, discordID, guildID, actorUUID, ownerDiscordID         string
-	adventureID, adventureTitle, itemUUID, itemName, sourceCharacterID string
-	quantity                                                           int
-	actors                                                             []actor
-	characters                                                         []character
-	adventures                                                         []adventureChoice
-	inventoryItems                                                     []inventoryItemChoice
-	page                                                               int
-	dealID, dealLineID                                                  string
-	dealRevision                                                        int
+	mode, stage, discordID, guildID, actorUUID, ownerDiscordID           string
+	adventureID, adventureTitle, itemUUID, itemName, sourceCharacterID   string
+	quantity                                                             int
+	actors                                                               []actor
+	characters                                                           []character
+	adventures                                                           []adventureChoice
+	inventoryItems                                                       []inventoryItemChoice
+	page                                                                 int
+	dealID, dealLineID                                                   string
+	dealRevision                                                         int
 	dealMode, dealTargetName, dealSourceName, dealItemUUID, dealItemName string
 	dealSourceID, dealTargetID                                           string
-	dealQuantity                                                        int
-	dealEditAction                                                      string
-	dealTargets                                                         []character
-	dealIDs                                                             []string
-	expiresAt                                                          time.Time
+	dealQuantity                                                         int
+	dealEditAction                                                       string
+	dealTargets                                                          []character
+	dealIDs                                                              []string
+	expiresAt                                                            time.Time
 }
 type identity struct {
 	GuildID        string   `json:"guild_id"`

@@ -11,19 +11,19 @@ import (
 
 type itemDealRequest struct {
 	identityRequest
-	Action            string `json:"action"`
-	DealID            string `json:"deal_id"`
-	Mode              string `json:"mode"`
-	AdventureID       string `json:"adventure_id"`
-	SourceCharacterID string `json:"source_character_id"`
-	TargetCharacterID string `json:"target_character_id"`
+	Action              string `json:"action"`
+	DealID              string `json:"deal_id"`
+	Mode                string `json:"mode"`
+	AdventureID         string `json:"adventure_id"`
+	SourceCharacterID   string `json:"source_character_id"`
+	TargetCharacterID   string `json:"target_character_id"`
 	SourceCharacterName string `json:"source_character_name,omitempty"`
 	TargetCharacterName string `json:"target_character_name,omitempty"`
-	ItemUUID          string `json:"item_uuid"`
-	ItemName          string `json:"item_name"`
-	Quantity          int    `json:"quantity"`
-	LineID            string `json:"line_id"`
-	Revision          int    `json:"revision"`
+	ItemUUID            string `json:"item_uuid"`
+	ItemName            string `json:"item_name"`
+	Quantity            int    `json:"quantity"`
+	LineID              string `json:"line_id"`
+	Revision            int    `json:"revision"`
 }
 
 type itemDealLine struct {
@@ -33,10 +33,10 @@ type itemDealLine struct {
 	TargetCharacterID   string `json:"target_character_id"`
 	SourceCharacterName string `json:"source_character_name,omitempty"`
 	TargetCharacterName string `json:"target_character_name,omitempty"`
-	ItemUUID          string `json:"item_uuid"`
-	ItemName          string `json:"item_name"`
-	Quantity          int    `json:"quantity"`
-	SourceKind        string `json:"source_kind"`
+	ItemUUID            string `json:"item_uuid"`
+	ItemName            string `json:"item_name"`
+	Quantity            int    `json:"quantity"`
+	SourceKind          string `json:"source_kind"`
 }
 
 func (h *Handler) itemDeals(w http.ResponseWriter, r *http.Request) {
@@ -74,7 +74,6 @@ func (h *Handler) itemDeals(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-
 func (h *Handler) listItemDealTargets(w http.ResponseWriter, r *http.Request, userID string) {
 	rows, err := h.db.QueryContext(r.Context(), `
 SELECT c.id::text, c.name, COALESCE(u.display_name, 'Игрок'),
@@ -102,10 +101,10 @@ LIMIT 100
 	}
 	defer rows.Close()
 	type target struct {
-		ID string `json:"id"`
-		Name string `json:"name"`
+		ID        string `json:"id"`
+		Name      string `json:"name"`
 		OwnerName string `json:"owner_name"`
-		Status string `json:"status"`
+		Status    string `json:"status"`
 	}
 	targets := make([]target, 0)
 	for rows.Next() {

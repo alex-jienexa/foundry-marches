@@ -18,19 +18,19 @@ type itemDealCard struct {
 	Revision           int    `json:"revision"`
 	PlayerUserID       string `json:"player_user_id"`
 	CounterpartyUserID string `json:"counterparty_user_id"`
-	InitiatorUserID string `json:"initiator_user_id"`
-	ExpiresAt string `json:"expires_at"`
+	InitiatorUserID    string `json:"initiator_user_id"`
+	ExpiresAt          string `json:"expires_at"`
 	Items              []struct {
-		ID                string `json:"id"`
-		SourceSide        string `json:"source_side"`
-		SourceCharacterID string `json:"source_character_id"`
-		TargetCharacterID string `json:"target_character_id"`
+		ID                  string `json:"id"`
+		SourceSide          string `json:"source_side"`
+		SourceCharacterID   string `json:"source_character_id"`
+		TargetCharacterID   string `json:"target_character_id"`
 		SourceCharacterName string `json:"source_character_name"`
 		TargetCharacterName string `json:"target_character_name"`
-		ItemUUID          string `json:"item_uuid"`
-		ItemName          string `json:"item_name"`
-		Quantity          int    `json:"quantity"`
-		SourceKind        string `json:"source_kind"`
+		ItemUUID            string `json:"item_uuid"`
+		ItemName            string `json:"item_name"`
+		Quantity            int    `json:"quantity"`
+		SourceKind          string `json:"source_kind"`
 	} `json:"items"`
 	ApprovedBy        []string `json:"approved_by"`
 	ItemsReserved     bool     `json:"items_reserved"`
@@ -89,8 +89,12 @@ func dealListComponents(key string, deals []itemDealSummary, page int) []discord
 	rows := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-deal-list:select:" + key, Placeholder: "Выбери сделку", MinValues: &min, MaxValues: 1, Options: options}}}}
 	if len(deals) > 25 {
 		buttons := make([]discordgo.MessageComponent, 0, 2)
-		if page > 0 { buttons = append(buttons, discordgo.Button{Label: "Назад", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-deal-list:page:%s:%d", key, page-1)}) }
-		if (page+1)*25 < len(deals) { buttons = append(buttons, discordgo.Button{Label: "Далее", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-deal-list:page:%s:%d", key, page+1)}) }
+		if page > 0 {
+			buttons = append(buttons, discordgo.Button{Label: "Назад", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-deal-list:page:%s:%d", key, page-1)})
+		}
+		if (page+1)*25 < len(deals) {
+			buttons = append(buttons, discordgo.Button{Label: "Далее", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-deal-list:page:%s:%d", key, page+1)})
+		}
 		rows = append(rows, discordgo.ActionsRow{Components: buttons})
 	}
 	return rows
@@ -103,17 +107,27 @@ func (b *bot) handleItemDealListComponent(s *discordgo.Session, i *discordgo.Int
 		return
 	}
 	u := interactionUser(i)
-	if u == nil { b.reply(s, i, "Не удалось определить пользователя.", nil); return }
+	if u == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return
+	}
 	key := parts[2]
 	b.mu.Lock()
 	flow, ok := b.flows[key]
 	valid := ok && flow.mode == "deal-list" && flow.stage == "list" && time.Now().Before(flow.expiresAt) && flow.discordID == u.ID && flow.guildID == i.GuildID
 	if valid && parts[1] == "page" && len(parts) == 4 {
 		page, err := strconv.Atoi(parts[3])
-		max := (len(flow.dealIDs)-1)/25
-		if err != nil || page < 0 || page > max { valid = false } else { flow.page = page }
+		max := (len(flow.dealIDs) - 1) / 25
+		if err != nil || page < 0 || page > max {
+			valid = false
+		} else {
+			flow.page = page
+		}
 		b.mu.Unlock()
-		if !valid { b.reply(s, i, "Страница списка устарела.", nil); return }
+		if !valid {
+			b.reply(s, i, "Страница списка устарела.", nil)
+			return
+		}
 		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
 			return
 		}
@@ -143,14 +157,27 @@ func (b *bot) handleItemDealListComponent(s *discordgo.Session, i *discordgo.Int
 	}
 	dealID := i.MessageComponentData().Values[0]
 	found := false
-	for _, id := range flow.dealIDs { if id == dealID { found = true; break } }
+	for _, id := range flow.dealIDs {
+		if id == dealID {
+			found = true
+			break
+		}
+	}
 	b.mu.Unlock()
-	if !found { b.reply(s,i,"Сделка отсутствует в списке.",nil); return }
-	if err := s.InteractionRespond(i.Interaction,&discordgo.InteractionResponse{Type:discordgo.InteractionResponseDeferredMessageUpdate}); err != nil { return }
-	id := b.identity(i,u)
+	if !found {
+		b.reply(s, i, "Сделка отсутствует в списке.", nil)
+		return
+	}
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+		return
+	}
+	id := b.identity(i, u)
 	var card itemDealCard
-	if err := b.post(ItemDealsPath,map[string]any{"guild_id":id.GuildID,"discord_user_id":id.DiscordUserID,"discord_role_ids":id.DiscordRoleIDs,"action":"get","deal_id":dealID},&card); err != nil { b.edit(s,i,"Не удалось открыть сделку: "+err.Error(),nil); return }
-	b.renderItemDeal(s,i,id,card,"")
+	if err := b.post(ItemDealsPath, map[string]any{"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs, "action": "get", "deal_id": dealID}, &card); err != nil {
+		b.edit(s, i, "Не удалось открыть сделку: "+err.Error(), nil)
+		return
+	}
+	b.renderItemDeal(s, i, id, card, "")
 }
 
 func (b *bot) handleItemDealComponent(s *discordgo.Session, i *discordgo.InteractionCreate) {
@@ -231,9 +258,15 @@ func (b *bot) handleItemDealComponent(s *discordgo.Session, i *discordgo.Interac
 	}
 	b.renderItemDeal(s, i, id, card, "Действие сохранено.")
 	notice := "Вторая сторона обновила состояние сделки."
-	if parts[1] == "approve" { notice = "Участник подтвердил текущую редакцию сделки." }
-	if parts[1] == "reject" { notice = "Участник отклонил предложение." }
-	if parts[1] == "cancel" { notice = "Сделка отменена участником." }
+	if parts[1] == "approve" {
+		notice = "Участник подтвердил текущую редакцию сделки."
+	}
+	if parts[1] == "reject" {
+		notice = "Участник отклонил предложение."
+	}
+	if parts[1] == "cancel" {
+		notice = "Сделка отменена участником."
+	}
 	b.notifyItemDealParticipant(s, card, id.DiscordUserID, notice)
 }
 
@@ -261,13 +294,23 @@ func (b *bot) renderItemDeal(s *discordgo.Session, i *discordgo.InteractionCreat
 			direction = "Мастер → персонаж"
 		}
 		value := fmt.Sprintf("%s\nКоличество: %d", direction, line.Quantity)
-		if line.TargetCharacterName != "" { value += "\nПолучатель: " + line.TargetCharacterName }
-		if line.SourceCharacterName != "" { value += "\nИсточник: " + line.SourceCharacterName }
+		if line.TargetCharacterName != "" {
+			value += "\nПолучатель: " + line.TargetCharacterName
+		}
+		if line.SourceCharacterName != "" {
+			value += "\nИсточник: " + line.SourceCharacterName
+		}
 		fields = append(fields, &discordgo.MessageEmbedField{Name: truncateLabel(line.ItemName), Value: value, Inline: false})
 	}
 	approvalState := func(userID string) string {
-		if userID == "" { return "не требуется" }
-		for _, approvedID := range card.ApprovedBy { if approvedID == userID { return "подтверждено" } }
+		if userID == "" {
+			return "не требуется"
+		}
+		for _, approvedID := range card.ApprovedBy {
+			if approvedID == userID {
+				return "подтверждено"
+			}
+		}
 		return "ожидается"
 	}
 	approvalText := "Игрок: " + approvalState(card.PlayerUserID)
@@ -277,34 +320,37 @@ func (b *bot) renderItemDeal(s *discordgo.Session, i *discordgo.InteractionCreat
 		approvalText += "\nВторая сторона: " + approvalState(card.CounterpartyUserID)
 	}
 	fields = append(fields, &discordgo.MessageEmbedField{Name: "Подтверждения", Value: approvalText, Inline: true})
-		nextAction := "Открой список сделок и проверь актуальный статус."
-		approved := false
-		for _, userID := range card.ApprovedBy {
-			if userID == id.DiscordUserID { approved = true; break }
+	nextAction := "Открой список сделок и проверь актуальный статус."
+	approved := false
+	for _, userID := range card.ApprovedBy {
+		if userID == id.DiscordUserID {
+			approved = true
+			break
 		}
-		switch card.Status {
-		case "negotiating":
-			if approved {
-				nextAction = "Твоё подтверждение получено. Ожидается решение второго участника."
-			} else if id.DiscordUserID == card.InitiatorUserID {
-				nextAction = "Проверь состав предложения и подтверди текущую редакцию. Получатель также должен её подтвердить."
-			} else {
-				nextAction = "Проверь предметы и количество, затем подтверди или отклони предложение."
-			}
-		case "agreed":
-			nextAction = "Все участники подтвердили текущую редакцию. Сделка ожидает исполнения."
-		case "processing":
-			nextAction = "Сделка исполняется в Foundry. Не повторяй передачу вручную."
-		case "needs_review":
-			nextAction = "Требуется проверка Мастера. Не повторяй операцию выдачи."
-		case "completed":
-			nextAction = "Сделка завершена."
-		case "rejected":
-			nextAction = "Предложение отклонено."
-		case "cancelled":
-			nextAction = "Сделка отменена."
+	}
+	switch card.Status {
+	case "negotiating":
+		if approved {
+			nextAction = "Твоё подтверждение получено. Ожидается решение второго участника."
+		} else if id.DiscordUserID == card.InitiatorUserID {
+			nextAction = "Проверь состав предложения и подтверди текущую редакцию. Получатель также должен её подтвердить."
+		} else {
+			nextAction = "Проверь предметы и количество, затем подтверди или отклони предложение."
 		}
-		fields = append(fields, &discordgo.MessageEmbedField{Name: "Следующий шаг", Value: nextAction, Inline: false})
+	case "agreed":
+		nextAction = "Все участники подтвердили текущую редакцию. Сделка ожидает исполнения."
+	case "processing":
+		nextAction = "Сделка исполняется в Foundry. Не повторяй передачу вручную."
+	case "needs_review":
+		nextAction = "Требуется проверка Мастера. Не повторяй операцию выдачи."
+	case "completed":
+		nextAction = "Сделка завершена."
+	case "rejected":
+		nextAction = "Предложение отклонено."
+	case "cancelled":
+		nextAction = "Сделка отменена."
+	}
+	fields = append(fields, &discordgo.MessageEmbedField{Name: "Следующий шаг", Value: nextAction, Inline: false})
 	fields = append(fields, &discordgo.MessageEmbedField{Name: "Состояние", Value: "Предметы не резервируются. Удаление предметов игрока в пользу Мастера выключено до проверки Relay POST /remove.", Inline: false})
 	embed := &discordgo.MessageEmbed{Title: "Переговоры по предметам", Description: notice, Color: 0x5865F2, Fields: fields}
 	buttons := []discordgo.MessageComponent{}

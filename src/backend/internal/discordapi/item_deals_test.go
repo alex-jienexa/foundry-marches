@@ -63,7 +63,7 @@ func TestItemDealLineTarget(t *testing.T) {
 func TestItemDealEditAllowed(t *testing.T) {
 	tests := []struct {
 		name, user, initiator string
-		want bool
+		want                  bool
 	}{
 		{name: "initiator can edit", user: "initiator", initiator: "initiator", want: true},
 		{name: "recipient cannot edit", user: "recipient", initiator: "initiator", want: false},

@@ -37,7 +37,7 @@ func (b *bot) handleItemDealLineSelect(s *discordgo.Session, i *discordgo.Intera
 		discordgo.Button{Label: "Добавить предмет", Style: discordgo.SecondaryButton, CustomID: "fm-deal-add:" + key},
 	}}}
 	_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseUpdateMessage, Data: &discordgo.InteractionResponseData{
-		Content: "Позиция выбрана. Изменение создаст новую редакцию; участникам потребуется подтвердить её заново.",
+		Content:    "Позиция выбрана. Изменение создаст новую редакцию; участникам потребуется подтвердить её заново.",
 		Components: components,
 	}})
 }
@@ -90,7 +90,7 @@ func (b *bot) handleItemDealRemove(s *discordgo.Session, i *discordgo.Interactio
 		return
 	}
 	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseUpdateMessage, Data: &discordgo.InteractionResponseData{
-		Content: "## Предпросмотр новой редакции\n\nВыбранная позиция будет удалена. После публикации все участники должны подтвердить новую редакцию заново. Продолжить?",
+		Content:    "## Предпросмотр новой редакции\n\nВыбранная позиция будет удалена. После публикации все участники должны подтвердить новую редакцию заново. Продолжить?",
 		Components: dealEditPreviewComponents(key),
 	}}); err != nil {
 		return
@@ -155,23 +155,36 @@ func (b *bot) handleItemDealEditPublish(s *discordgo.Session, i *discordgo.Inter
 	publish := strings.HasPrefix(customID, "fm-deal-edit-publish:")
 	key := strings.TrimPrefix(strings.TrimPrefix(customID, "fm-deal-edit-publish:"), "fm-deal-edit-cancel:")
 	u := interactionUser(i)
-	if u == nil { b.reply(s, i, "Не удалось определить пользователя.", nil); return }
+	if u == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return
+	}
 	b.mu.Lock()
 	flow, ok := b.flows[key]
 	valid := ok && flow.mode == "deal-edit" && flow.stage == "edit-preview" && time.Now().Before(flow.expiresAt) && flow.discordID == u.ID && flow.guildID == i.GuildID
-	if valid { delete(b.flows, key) }
+	if valid {
+		delete(b.flows, key)
+	}
 	b.mu.Unlock()
-	if !valid { b.reply(s, i, "Предпросмотр устарел. Открой карточку сделки заново.", nil); return }
+	if !valid {
+		b.reply(s, i, "Предпросмотр устарел. Открой карточку сделки заново.", nil)
+		return
+	}
 	if !publish {
 		_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseUpdateMessage, Data: &discordgo.InteractionResponseData{Content: "Изменение отменено. Текущая редакция сделки не затронута.", Components: []discordgo.MessageComponent{}}})
 		return
 	}
-	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil { return }
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+		return
+	}
 	id := b.identity(i, u)
 	var card itemDealCard
 	payload := map[string]any{"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs,
 		"action": flow.dealEditAction, "deal_id": flow.dealID, "revision": flow.dealRevision, "line_id": flow.dealLineID, "quantity": flow.dealQuantity}
-	if err := b.post(ItemDealsPath, payload, &card); err != nil { b.edit(s, i, "Не удалось опубликовать новую редакцию: "+err.Error(), nil); return }
+	if err := b.post(ItemDealsPath, payload, &card); err != nil {
+		b.edit(s, i, "Не удалось опубликовать новую редакцию: "+err.Error(), nil)
+		return
+	}
 	b.renderItemDeal(s, i, id, card, fmt.Sprintf("Опубликована редакция №%d. Предыдущие подтверждения сброшены.", card.Revision))
 	b.notifyItemDealParticipant(s, card, id.DiscordUserID, fmt.Sprintf("Инициатор опубликовал новую редакцию №%d сделки.", card.Revision))
 }
