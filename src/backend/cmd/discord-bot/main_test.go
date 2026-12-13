@@ -920,7 +920,6 @@ func TestRandomUUIDProducesVersionFourUUID(t *testing.T) {
 	}
 }
 
-
 func TestItemGiveCommandRequiredOptionsPrecedeOptionalOptions(t *testing.T) {
 	options := itemGiveCommandOptions()
 	if len(options) < 2 || options[0].Name != "item_uuid" || options[1].Name != "quantity" {
