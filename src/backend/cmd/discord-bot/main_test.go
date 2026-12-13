@@ -260,14 +260,15 @@ func TestCharacterNavigationHighlightsAndDisablesActivePage(t *testing.T) {
 		t.Fatalf("initial card button should be first, highlighted and disabled: %+v", initialCard)
 	}
 	components := characterDetailComponents("flow", "skills")
-	if len(components) != 2 {
-		t.Fatalf("navigation rows = %d, want 2", len(components))
+	if len(components) != 3 {
+		t.Fatalf("navigation rows = %d, want 3", len(components))
 	}
 	first := components[0].(discordgo.ActionsRow)
 	second := components[1].(discordgo.ActionsRow)
-	buttons := append(append([]discordgo.MessageComponent{}, first.Components...), second.Components...)
-	if len(buttons) != 6 {
-		t.Fatalf("navigation buttons = %d, want 6", len(buttons))
+	third := components[2].(discordgo.ActionsRow)
+	buttons := append(append(append([]discordgo.MessageComponent{}, first.Components...), second.Components...), third.Components...)
+	if len(buttons) != 7 {
+		t.Fatalf("navigation buttons = %d, want 7", len(buttons))
 	}
 	labels := make([]string, 0, len(buttons))
 	activeFound := false
@@ -760,8 +761,8 @@ func TestInventoryStateDoesNotTreatEveryWornItemAsWorn(t *testing.T) {
 func TestCharacterDetailButtonsStayOnOneMessage(t *testing.T) {
 	for _, section := range []string{"overview", "abilities", "skills", "inventory", "spells", "metrics"} {
 		rows := characterDetailComponents("abc123", section)
-		if len(rows) != 2 {
-			t.Fatalf("%s navigation rows = %d, want 2", section, len(rows))
+		if len(rows) != 3 {
+			t.Fatalf("%s navigation rows = %d, want 3", section, len(rows))
 		}
 		total := 0
 		for _, component := range rows {
@@ -771,8 +772,8 @@ func TestCharacterDetailButtonsStayOnOneMessage(t *testing.T) {
 			}
 			total += len(row.Components)
 		}
-		if total != 6 {
-			t.Fatalf("%s navigation buttons = %d, want 6", section, total)
+		if total != 7 {
+			t.Fatalf("%s navigation buttons = %d, want 7", section, total)
 		}
 	}
 }
