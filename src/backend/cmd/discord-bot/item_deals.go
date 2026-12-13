@@ -154,7 +154,7 @@ func (b *bot) handleItemDealComponent(s *discordgo.Session, i *discordgo.Interac
 			b.edit(s, i, "Не удалось открыть редактор сделки.", nil)
 			return
 		}
-		flow := &selectionFlow{mode: "deal-edit", stage: "line", discordID: id.DiscordUserID, guildID: id.GuildID, dealID: card.DealID, dealRevision: card.Revision, expiresAt: time.Now().Add(10 * time.Minute)}
+		flow := &selectionFlow{mode: "deal-edit", stage: "line", discordID: id.DiscordUserID, guildID: id.GuildID, dealID: card.DealID, dealRevision: card.Revision, dealMode: card.Mode, expiresAt: time.Now().Add(10 * time.Minute)}
 		b.mu.Lock()
 		b.pruneFlowsLocked()
 		b.flows[key] = flow
