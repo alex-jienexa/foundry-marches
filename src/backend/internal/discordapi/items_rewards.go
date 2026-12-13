@@ -126,7 +126,8 @@ func (h *Handler) itemInventory(w http.ResponseWriter, r *http.Request) {
 	if !decodeRequest(w, r, &req) {
 		return
 	}
-	if _, ok := h.authorizeItemGM(w, r.Context(), req.identityRequest); !ok {
+	userID, canManage, ok := h.authorizeCharacterRead(w, r.Context(), req.identityRequest)
+	if !ok {
 		return
 	}
 	if strings.TrimSpace(req.CharacterID) == "" {
@@ -135,6 +136,15 @@ func (h *Handler) itemInventory(w http.ResponseWriter, r *http.Request) {
 	}
 	if h.itemGateway == nil {
 		writeError(w, http.StatusServiceUnavailable, "чтение инвентаря Foundry временно недоступно")
+		return
+	}
+	var owner string
+	if err := h.db.QueryRowContext(r.Context(), "SELECT owner_user_id::text FROM characters WHERE id=$1 AND status='active'", req.CharacterID).Scan(&owner); err != nil {
+		writeError(w, http.StatusNotFound, "персонаж не найден")
+		return
+	}
+	if owner != userID && !canManage {
+		writeError(w, http.StatusForbidden, "просматривать инвентарь можно только своего персонажа")
 		return
 	}
 	actor, err := h.resolveItemActor(r.Context(), req.CharacterID)
