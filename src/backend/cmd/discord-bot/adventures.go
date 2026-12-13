@@ -124,7 +124,7 @@ type adventureDiscordNotification struct {
 
 func adventureCommands() []*discordgo.ApplicationCommand {
 	str := func(name, description string, required bool) *discordgo.ApplicationCommandOption {
-		return &discordgo.ApplicationCommandOption{Name: name, Description: description, Type: discordgo.ApplicationCommandOptionString, Required: required}
+		return &discordgo.ApplicationCommandOption{Name: name, Description: description, Type: discordgo.ApplicationCommandOptionString, Required: required, Autocomplete: name == "adventure_id"}
 	}
 	integer := func(name, description string, required bool) *discordgo.ApplicationCommandOption {
 		return &discordgo.ApplicationCommandOption{Name: name, Description: description, Type: discordgo.ApplicationCommandOptionInteger, Required: required}
@@ -132,10 +132,10 @@ func adventureCommands() []*discordgo.ApplicationCommand {
 	return []*discordgo.ApplicationCommand{
 		{Name: "adventures", Description: "Показать опубликованные приключения активной кампании"},
 		{Name: "adventure-info", Description: "Подробная информация о доступном приключении", Options: []*discordgo.ApplicationCommandOption{
-			str("adventure_id", "ID приключения из /adventures", true),
+			str("adventure_id", "Выбери приключение по названию", true),
 		}},
 		{Name: "adventure-apply", Description: "Подать заявку персонажем на приключение", Options: []*discordgo.ApplicationCommandOption{
-			str("adventure_id", "ID приключения из /adventures", true), str("character_id", "ID персонажа из /my-characters", true),
+			str("adventure_id", "Выбери приключение по названию", true), str("character_id", "ID персонажа из /my-characters", true),
 		}},
 		{Name: "adventure-mine", Description: "Показать ваши заявки и активные предложения"},
 		{Name: "adventure-withdraw", Description: "Отозвать собственную заявку", Options: []*discordgo.ApplicationCommandOption{
@@ -154,7 +154,7 @@ func adventureCommands() []*discordgo.ApplicationCommand {
 			integer("duration_min", "Длительность в минутах (необязательно)", false), str("world_slug", "Код игрового мира (необязательно)", false),
 		}},
 		{Name: "adventure-manage", Description: "Изменить состояние или расписание приключения (мастер)", Options: []*discordgo.ApplicationCommandOption{
-			str("adventure_id", "ID приключения", true),
+			str("adventure_id", "Выбери приключение по названию", true),
 			{Name: "action", Description: "Операция мастера", Type: discordgo.ApplicationCommandOptionString, Required: true,
 				Choices: []*discordgo.ApplicationCommandOptionChoice{
 					{Name: "Отправить на одобрение", Value: "submit"}, {Name: "Одобрить", Value: "approve"},
@@ -167,22 +167,22 @@ func adventureCommands() []*discordgo.ApplicationCommand {
 			str("starts_at", "Новое время RFC3339 (для переноса)", false), integer("duration_min", "Длительность в минутах", false),
 		}},
 		{Name: "adventure-reserve", Description: "Заранее закрепить персонажа за приключением (мастер)", Options: []*discordgo.ApplicationCommandOption{
-			str("adventure_id", "ID приключения", true), str("character_id", "ID персонажа из /characters", true),
+			str("adventure_id", "Выбери приключение по названию", true), str("character_id", "ID персонажа из /characters", true),
 			str("reason", "Причина предварительного резерва", true),
 		}},
 		{Name: "adventure-edit", Description: "Изменить параметры черновика приключения (мастер)", Options: []*discordgo.ApplicationCommandOption{
-			str("adventure_id", "ID приключения", true), str("title", "Новое название", false),
+			str("adventure_id", "Выбери приключение по названию", true), str("title", "Новое название", false),
 			str("description", "Описание", false), str("hook", "Завязка", false), str("meeting_place", "Место встречи", false),
 			integer("min_level", "Минимальный уровень", false), integer("max_level", "Максимальный уровень", false),
 			integer("seats", "Количество мест", false),
 			{Name: "clear_schedule", Description: "Очистить дату и длительность", Type: discordgo.ApplicationCommandOptionBoolean, Required: false},
 		}},
 		{Name: "adventure-announce", Description: "Опубликовать Embed-анонс с кнопкой записи (мастер)", Options: []*discordgo.ApplicationCommandOption{
-			str("adventure_id", "ID опубликованного приключения", true),
+			str("adventure_id", "Выбери приключение по названию", true),
 			{Name: "channel", Description: "Канал публикации (по умолчанию текущий)", Type: discordgo.ApplicationCommandOptionChannel, Required: false, ChannelTypes: []discordgo.ChannelType{discordgo.ChannelTypeGuildText, discordgo.ChannelTypeGuildNews}},
 		}},
 		{Name: "adventure-panel", Description: "Открыть карточку управления приключением без изменения состояния (мастер)", Options: []*discordgo.ApplicationCommandOption{
-			str("adventure_id", "ID приключения", true),
+			str("adventure_id", "Выбери приключение по названию", true),
 		}},
 	}
 }

@@ -306,16 +306,16 @@ Dice-roll rendering/execution, Item/spell cards, attachments and message edit/de
 | Команда | Назначение |
 |---|---|
 | `/adventures` | Опубликованные приключения активной кампании; UUID, расписание и занятость мест |
-| `/adventure-apply` | Заявка с UUID приключения и UUID персонажа из `/my-characters` |
+| `/adventure-apply` | Приключение выбирается по названию из подсказок; персонаж — из `/my-characters` |
 | `/adventure-mine` | Собственные активные заявки, состояние, срок предложения и UUID заявки |
 | `/adventure-withdraw` | Отзыв только собственной заявки |
 | `/adventure-offer` | Принять или отклонить только собственное действующее предложение |
 | `/adventure-create` | Создать черновик (GM); опциональные дата/длительность и world slug |
-| `/adventure-manage` | Переход lifecycle, перенос, отмена готовности или полная отмена (GM) |
-| `/adventure-reserve` | Предварительно закрепить персонажа (GM); UUID персонажа доступен в `/characters` |
-| `/adventure-edit` | Изменить поля черновика до отправки на одобрение (GM) |
-| `/adventure-announce` | Опубликовать Embed-анонс в текущем канале с кнопкой выбора персонажа (GM) |
-| `/adventure-panel` | Открыть приватную карточку управления без изменения состояния (GM) |
+| `/adventure-manage` | Приключение выбирается по названию; переход lifecycle, перенос, отмена готовности или полная отмена (GM) |
+| `/adventure-reserve` | Приключение выбирается по названию; предварительно закрепить персонажа (GM) |
+| `/adventure-edit` | Приключение выбирается по названию; изменить поля черновика до отправки на одобрение (GM) |
+| `/adventure-announce` | Приключение выбирается по названию; опубликовать Embed-анонс в текущем канале (GM) |
+| `/adventure-panel` | Приключение выбирается по названию; открыть приватную карточку управления без изменения состояния (GM) |
 
 Все ответы slash-команд ephemeral. Игрок получает личное DM только при появлении предложения места; решение выполняется slash-командой на сервере. Backend повторно проверяет Discord identity, guild allow-list, регистрацию, RBAC и принадлежность заявки пользователю. Discord role IDs поступают только из authenticated Gateway interaction.
 
@@ -324,7 +324,7 @@ Dice-roll rendering/execution, Item/spell cards, attachments and message edit/de
 
 ### Управление и публикация анонса
 
-После `/adventure-create` и каждого успешного `/adventure-manage` бот показывает приватную Embed-карточку мастера. Для уже созданного приключения открыть её без изменения состояния можно командой `/adventure-panel adventure_id:<UUID>`. Карточка объясняет текущее состояние, следующий допустимый шаг и содержит только применимые кнопки lifecycle. Backend всё равно повторно проверяет RBAC и переход; кнопка не обходит state machine. Ошибка недопустимого перехода сообщает текущее состояние и допустимые операции.
+После `/adventure-create` и каждого успешного `/adventure-manage` бот показывает приватную Embed-карточку мастера. В командах, которым нужно приключение, начни вводить его название и выбери подсказку Discord; внутренний UUID передаётся автоматически. Подсказки мастера включают все состояния, в том числе черновики и завершённые приключения; список ограничен текущей кампанией и правами пользователя. Карточка объясняет текущее состояние, следующий допустимый шаг и содержит только применимые кнопки lifecycle. Backend всё равно повторно проверяет RBAC и переход; кнопка не обходит state machine. Ошибка недопустимого перехода сообщает текущее состояние и допустимые операции.
 
 - `/adventure-edit` меняет название, описание, завязку, место встречи, диапазон уровней, места и может очистить расписание. Редактирование разрешено только в состоянии `draft`.
 - Перенос, возврат на доработку, отмена готовности и полная отмена выполняются через `/adventure-manage`, поскольку требуют дополнительных полей/причины.
@@ -356,7 +356,7 @@ Dice-roll rendering/execution, Item/spell cards, attachments and message edit/de
 | `/item-info uuid:` | Show Item detail, traits, rarity, level, price and available description; search results include detail buttons | Registered user for Compendium; `foundry.manage` for World/Actor Items |
 | `/item-inventory` | Select a linked character and read only PF2e equipment from its current Foundry Actor snapshot | `foundry.manage` |
 | `/item-give adventure_id: item_uuid: quantity:` | Select a recipient, confirm once, then add a Compendium/World Item; optional `source_character_id` enables Actor-to-Actor transfer | Adventure GM and `foundry.manage` |
-| `/adventure-rewards adventure_id:` | Show durable reward operation history | Adventure GM and `foundry.manage` |
+| `/adventure-rewards adventure_id:` | Select an adventure by title (including completed adventures) and show durable reward operation history | Adventure GM and `foundry.manage` |
 
 The backend is authoritative for authorization. The bot's dropdown and confirmation are UX only. A reward is marked delivered only after Foundry Actor read-back verifies the target Item quantity; Actor-to-Actor transfers also verify source decrement. Ambiguous Relay outcomes become `needs_review`; the same operation ID is never replayed as a new write. Party Actor is intentionally not a selectable target pending DEV Party Sheet research and owner approval.
 

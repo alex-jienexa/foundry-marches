@@ -371,3 +371,20 @@ func TestCommandOptionsReadsChannelSnowflake(t *testing.T) {
 		t.Fatalf("channel option = %q", got)
 	}
 }
+
+func TestAdventureIDOptionsUseTitleAutocomplete(t *testing.T) {
+	for _, command := range adventureCommands() {
+		for _, option := range command.Options {
+			if option.Name != "adventure_id" {
+				continue
+			}
+			if !option.Autocomplete {
+				t.Errorf("/%s adventure_id must use autocomplete", command.Name)
+			}
+			if strings.Contains(strings.ToLower(option.Description), "uuid") ||
+				strings.Contains(strings.ToLower(option.Description), "id приключения") {
+				t.Errorf("/%s still exposes internal adventure ID wording: %q", command.Name, option.Description)
+			}
+		}
+	}
+}

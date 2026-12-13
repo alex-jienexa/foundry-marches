@@ -72,8 +72,20 @@ func (h *Handler) adventureSignup(w http.ResponseWriter, r *http.Request) {
 	req.CharacterID = strings.TrimSpace(req.CharacterID)
 	req.Reason = strings.TrimSpace(req.Reason)
 
-	if req.Action == "gm_list" {
-		h.listRewardAdventures(w, r, req.identityRequest)
+	switch req.Action {
+	case "gm_list":
+		h.listGMAdventures(w, r, req.identityRequest)
+		return
+	case "manage_list", "edit_list", "reserve_list":
+		permission := map[string]string{
+			"manage_list":  "adventures.publish",
+			"edit_list":    "adventures.edit_others",
+			"reserve_list": "adventures.approve_signups",
+		}[req.Action]
+		userID, ok := h.authorize(w, r.Context(), req.identityRequest, permission)
+		if ok {
+			h.listGMAdventuresForUser(w, r, userID)
+		}
 		return
 	}
 	userID, ok := h.authorize(w, r.Context(), req.identityRequest, "adventures.signup")
@@ -118,11 +130,15 @@ func (h *Handler) adventureSignup(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h *Handler) listRewardAdventures(w http.ResponseWriter, r *http.Request, req identityRequest) {
+func (h *Handler) listGMAdventures(w http.ResponseWriter, r *http.Request, req identityRequest) {
 	userID, ok := h.authorizeItemGM(w, r.Context(), req)
 	if !ok {
 		return
 	}
+	h.listGMAdventuresForUser(w, r, userID)
+}
+
+func (h *Handler) listGMAdventuresForUser(w http.ResponseWriter, r *http.Request, userID string) {
 	rows, err := h.db.QueryContext(r.Context(), `
 SELECT a.id::text, a.title, a.description, a.status,
        a.starts_at::text, a.duration_min, a.min_level, a.max_level, a.seats,
@@ -131,14 +147,14 @@ FROM adventures a
 JOIN application_state st ON st.singleton_id=1 AND st.active_campaign_id=a.campaign_id
 LEFT JOIN adventure_signups s ON s.adventure_id=a.id
 WHERE a.world_id=$1 AND a.gm_user_id=$2
-  AND a.status IN ('published','registration_open','registration_closed','running','completed')
+  -- Include every lifecycle state: GMs need to reopen drafts and inspect completed adventures.
 GROUP BY a.id
 ORDER BY CASE a.status
   WHEN 'running' THEN 0 WHEN 'registration_open' THEN 1 WHEN 'registration_closed' THEN 2
   WHEN 'completed' THEN 3 ELSE 4 END, a.starts_at NULLS LAST, a.created_at DESC
 `, h.worldID, userID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "не удалось получить приключения для выдачи наград")
+		writeError(w, http.StatusInternalServerError, "не удалось получить приключения мастера")
 		return
 	}
 	defer rows.Close()
@@ -149,7 +165,7 @@ ORDER BY CASE a.status
 		var duration sql.NullInt64
 		if err := rows.Scan(&item.ID, &item.Title, &item.Description, &item.Status, &starts,
 			&duration, &item.MinLevel, &item.MaxLevel, &item.Seats, &item.Occupied); err != nil {
-			writeError(w, http.StatusInternalServerError, "не удалось прочитать приключения для выдачи наград")
+			writeError(w, http.StatusInternalServerError, "не удалось прочитать приключения мастера")
 			return
 		}
 		if starts.Valid {
@@ -162,7 +178,7 @@ ORDER BY CASE a.status
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {
-		writeError(w, http.StatusInternalServerError, "не удалось прочитать приключения для выдачи наград")
+		writeError(w, http.StatusInternalServerError, "не удалось прочитать приключения мастера")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"adventures": items})

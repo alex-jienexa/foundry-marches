@@ -462,7 +462,7 @@ func itemGiveCommandOptions() []*discordgo.ApplicationCommandOption {
 	return []*discordgo.ApplicationCommandOption{
 		{Name: "item_uuid", Description: "UUID предмета (для ручного/тестового режима)", Type: discordgo.ApplicationCommandOptionString, Required: true},
 		{Name: "quantity", Description: "Количество (1–999)", Type: discordgo.ApplicationCommandOptionInteger, Required: true},
-		{Name: "adventure_id", Description: "UUID приключения (необязательно: можно выбрать из списка)", Type: discordgo.ApplicationCommandOptionString, Required: false},
+		{Name: "adventure_id", Description: "Найти приключение по названию", Type: discordgo.ApplicationCommandOptionString, Required: false, Autocomplete: true},
 		{Name: "source_character_id", Description: "UUID персонажа-источника для передачи Actor → Actor", Type: discordgo.ApplicationCommandOptionString, Required: false},
 	}
 }
@@ -475,7 +475,7 @@ func itemDealCommandOptions() []*discordgo.ApplicationCommandOption {
 		{Name: "item_name", Description: "Название предмета", Type: discordgo.ApplicationCommandOptionString, Required: true},
 		{Name: "quantity", Description: "Количество (1–999)", Type: discordgo.ApplicationCommandOptionInteger, Required: true},
 		{Name: "source_character_id", Description: "UUID своего персонажа-источника (для обмена)", Type: discordgo.ApplicationCommandOptionString, Required: false},
-		{Name: "adventure_id", Description: "UUID приключения (обязательно для Мастера)", Type: discordgo.ApplicationCommandOptionString, Required: false},
+		{Name: "adventure_id", Description: "Приключение мастера (выбор по названию)", Type: discordgo.ApplicationCommandOptionString, Required: false, Autocomplete: true},
 	}
 }
 
@@ -526,7 +526,7 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 		{Name: "item-deal", Description: "Создать предложение обмена предметами", Options: itemDealCommandOptions()},
 		{Name: "item-deals", Description: "Показать мои переговорные сделки"},
 		{Name: "item-deal-edit", Description: "Изменить позицию предложения", Options: []*discordgo.ApplicationCommandOption{{Name: "action", Description: "Действие", Type: discordgo.ApplicationCommandOptionString, Required: true, Choices: []*discordgo.ApplicationCommandOptionChoice{{Name: "Добавить", Value: "add"}, {Name: "Изменить количество", Value: "quantity"}, {Name: "Убрать", Value: "remove"}}}, {Name: "deal_id", Description: "UUID сделки", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "revision", Description: "Текущая revision", Type: discordgo.ApplicationCommandOptionInteger, Required: true}, {Name: "line_id", Description: "UUID позиции для изменения/удаления", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "source_character_id", Description: "UUID персонажа-источника для Actor Item", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "target_character_id", Description: "UUID персонажа-получателя (необязательно)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "item_uuid", Description: "UUID нового предмета (для add)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "item_name", Description: "Название нового предмета (для add)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "quantity", Description: "Количество или новое количество", Type: discordgo.ApplicationCommandOptionInteger, Required: false}}},
-		{Name: "adventure-rewards", Description: "Показать историю выдачи наград приключения", Options: []*discordgo.ApplicationCommandOption{{Name: "adventure_id", Description: "UUID приключения", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
+		{Name: "adventure-rewards", Description: "Показать историю выдачи наград приключения", Options: []*discordgo.ApplicationCommandOption{{Name: "adventure_id", Description: "Выбери приключение по названию", Type: discordgo.ApplicationCommandOptionString, Required: true, Autocomplete: true}}},
 		{Name: "integration-status", Description: "Проверить доступность API, Relay и Foundry"},
 		{Name: "role-grant", Description: "Назначить роль зарегистрированному участнику",
 			Options: []*discordgo.ApplicationCommandOption{
@@ -558,6 +558,65 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 	return nil
 }
 
+func (b *bot) handleAdventureAutocomplete(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	data := i.ApplicationCommandData()
+	focused := ""
+	for _, option := range data.Options {
+		if option.Focused {
+			focused = option.StringValue()
+			break
+		}
+	}
+	action := "gm_list"
+	switch data.Name {
+	case "adventure-info", "adventure-apply":
+		action = "list"
+	case "adventure-manage", "adventure-panel", "adventure-announce":
+		action = "manage_list"
+	case "adventure-edit":
+		action = "edit_list"
+	case "adventure-reserve":
+		action = "reserve_list"
+	}
+	u := interactionUser(i)
+	if u == nil {
+		_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionApplicationCommandAutocompleteResult,
+			Data: &discordgo.InteractionResponseData{},
+		})
+		return
+	}
+	var result adventureChoiceList
+	payload := struct {
+		identity
+		Action string `json:"action"`
+	}{b.identity(i, u), action}
+	if err := b.post(AdventureSignupPath, payload, &result); err != nil {
+		log.Printf("Discord adventure autocomplete failed command=%s: %v", data.Name, err)
+		_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionApplicationCommandAutocompleteResult,
+			Data: &discordgo.InteractionResponseData{},
+		})
+		return
+	}
+	query := strings.ToLower(strings.TrimSpace(focused))
+	choices := make([]*discordgo.ApplicationCommandOptionChoice, 0, 25)
+	for _, adventure := range result.Adventures {
+		if query != "" && !strings.Contains(strings.ToLower(adventure.Title), query) {
+			continue
+		}
+		label := truncateButtonLabel(adventure.Title + " · " + adventureStatusLabel(adventure.Status))
+		choices = append(choices, &discordgo.ApplicationCommandOptionChoice{Name: label, Value: adventure.ID})
+		if len(choices) == 25 {
+			break
+		}
+	}
+	_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionApplicationCommandAutocompleteResult,
+		Data: &discordgo.InteractionResponseData{Choices: choices},
+	})
+}
+
 func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	if i.GuildID != b.guildID {
 		b.reply(s, i, "Бот работает только на настроенном сервере.", nil)
@@ -572,6 +631,10 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			return
 		}
 		b.handleAdventureModalSubmit(s, i)
+		return
+	}
+	if i.Type == discordgo.InteractionApplicationCommandAutocomplete {
+		b.handleAdventureAutocomplete(s, i)
 		return
 	}
 	if i.Type != discordgo.InteractionApplicationCommand {
