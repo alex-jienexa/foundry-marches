@@ -444,11 +444,11 @@ func (h *Handler) finishRewardOperation(ctx context.Context, operationID, status
 	if err != nil || affected != 1 {
 		return fmt.Errorf("reward operation finalization affected %d rows: %v", affected, err)
 	}
-	_, err = tx.ExecContext(ctx, "INSERT INTO audit_log (actor_user_id, actor_kind, action, entity_type, entity_id, new_value, result)
+	_, err = tx.ExecContext(ctx, `INSERT INTO audit_log (actor_user_id, actor_kind, action, entity_type, entity_id, new_value, result)
 SELECT initiated_by, 'user',
        CASE WHEN adventure_id IS NULL THEN 'item.transfer.result' ELSE 'adventure.reward.result' END,
        'adventure_reward_operation', operation_id::text, $2::jsonb, $3
-FROM adventure_reward_operations WHERE operation_id=$1", operationID, string(encoded), status)
+FROM adventure_reward_operations WHERE operation_id=$1`, operationID, string(encoded), status)
 	if err != nil {
 		return fmt.Errorf("write reward operation result audit: %w", err)
 	}

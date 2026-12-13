@@ -72,6 +72,10 @@ func (h *Handler) adventureSignup(w http.ResponseWriter, r *http.Request) {
 	req.CharacterID = strings.TrimSpace(req.CharacterID)
 	req.Reason = strings.TrimSpace(req.Reason)
 
+	if req.Action == "gm_list" {
+		h.listRewardAdventures(w, r, req.identityRequest)
+		return
+	}
 	userID, ok := h.authorize(w, r.Context(), req.identityRequest, "adventures.signup")
 	if !ok {
 		return
@@ -80,9 +84,6 @@ func (h *Handler) adventureSignup(w http.ResponseWriter, r *http.Request) {
 	switch req.Action {
 	case "list":
 		h.listPublishedAdventures(w, r, userID)
-		return
-	case "gm_list":
-		h.listRewardAdventures(w, r, req.identityRequest)
 		return
 	case "mine":
 		h.listOwnAdventureSignups(w, r, userID)
@@ -113,7 +114,7 @@ func (h *Handler) adventureSignup(w http.ResponseWriter, r *http.Request) {
 		}
 		h.decideAdventureSignup(w, r, userID, req)
 	default:
-		writeError(w, http.StatusBadRequest, "action должен быть list, details, mine, apply, withdraw, accept или decline")
+		writeError(w, http.StatusBadRequest, "action должен быть list, gm_list, details, mine, apply, withdraw, accept или decline")
 	}
 }
 
