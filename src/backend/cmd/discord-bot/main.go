@@ -531,7 +531,6 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 		{Name: "item-give", Description: "Выдать снаряжение персонажу (обычно через кнопку в карточке предмета)", Options: itemGiveCommandOptions()},
 		{Name: "item-deal", Description: "Создать предложение обмена предметами"},
 		{Name: "item-deals", Description: "Показать мои переговорные сделки"},
-		{Name: "item-deal-edit", Description: "Изменить позицию предложения", Options: []*discordgo.ApplicationCommandOption{{Name: "action", Description: "Действие", Type: discordgo.ApplicationCommandOptionString, Required: true, Choices: []*discordgo.ApplicationCommandOptionChoice{{Name: "Добавить", Value: "add"}, {Name: "Изменить количество", Value: "quantity"}, {Name: "Убрать", Value: "remove"}}}, {Name: "deal_id", Description: "UUID сделки", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "revision", Description: "Текущая revision", Type: discordgo.ApplicationCommandOptionInteger, Required: true}, {Name: "line_id", Description: "UUID позиции для изменения/удаления", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "source_character_id", Description: "UUID персонажа-источника для Actor Item", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "target_character_id", Description: "UUID персонажа-получателя (необязательно)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "item_uuid", Description: "UUID нового предмета (для add)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "item_name", Description: "Название нового предмета (для add)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "quantity", Description: "Количество или новое количество", Type: discordgo.ApplicationCommandOptionInteger, Required: false}}},
 		{Name: "adventure-rewards", Description: "Показать историю выдачи наград приключения", Options: []*discordgo.ApplicationCommandOption{{Name: "adventure_id", Description: "Выбери приключение по названию", Type: discordgo.ApplicationCommandOptionString, Required: true, Autocomplete: true}}},
 		{Name: "integration-status", Description: "Проверить доступность API, Relay и Foundry"},
 		{Name: "role-grant", Description: "Назначить роль зарегистрированному участнику",
@@ -856,8 +855,6 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		b.startItemDealWizard(s, i, id, u))
 	case "item-deals":
 		b.listItemDealsCommand(s, i, id)
-	case "item-deal-edit":
-		b.editItemDealCommand(s, i, id, commandOptions(i.ApplicationCommandData().Options))
 	case "adventure-rewards":
 		o := commandOptions(i.ApplicationCommandData().Options)
 		var history struct {
