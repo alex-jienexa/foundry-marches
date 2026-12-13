@@ -309,7 +309,7 @@ func (h *Handler) changeItemDealLine(w http.ResponseWriter, r *http.Request, req
 		return
 	}
 	side := ""
-	if userID != initiator {
+	if !itemDealEditAllowed(userID, initiator) {
 		writeError(w, http.StatusForbidden, "изменять отправленное предложение может только его инициатор")
 		return
 	}
@@ -568,4 +568,8 @@ func (h *Handler) writeItemDealEvent(ctx context.Context, tx *sql.Tx, dealID str
 	}
 	_, err = tx.ExecContext(ctx, `INSERT INTO item_deal_outbox(deal_id,revision,event_type,payload) VALUES($1,$2,$3,$4::jsonb)`, dealID, revision, event, string(raw))
 	return err
+}
+
+func itemDealEditAllowed(userID, initiatorUserID string) bool {
+	return userID != "" && userID == initiatorUserID
 }
