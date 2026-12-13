@@ -214,8 +214,8 @@ func (h *Handler) giveAdventureItem(w http.ResponseWriter, r *http.Request) {
 SELECT COALESCE(a.gm_user_id::text,'')
 FROM adventures a
 JOIN application_state st ON st.singleton_id = 1 AND st.active_campaign_id = a.campaign_id
-WHERE a.id = $1 AND a.world_id = $2
-`, req.AdventureID, h.worldID).Scan(&adventureGM)
+WHERE a.id = $1
+`, req.AdventureID).Scan(&adventureGM)
 		if errors.Is(err, sql.ErrNoRows) {
 			writeError(w, http.StatusNotFound, "приключение не найдено в активной кампании")
 			return
@@ -495,8 +495,8 @@ func (h *Handler) adventureRewards(w http.ResponseWriter, r *http.Request) {
 	err := h.db.QueryRowContext(r.Context(), `
 SELECT a.id::text
 FROM adventures a JOIN application_state st ON st.singleton_id=1 AND st.active_campaign_id=a.campaign_id
-WHERE a.id=$1 AND a.world_id=$2
-`, req.AdventureID, h.worldID).Scan(new(string))
+WHERE a.id=$1
+`, req.AdventureID).Scan(new(string))
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "приключение не найдено в активной кампании")
 		return

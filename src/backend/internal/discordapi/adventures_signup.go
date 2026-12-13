@@ -146,13 +146,15 @@ SELECT a.id::text, a.title, a.description, a.status,
 FROM adventures a
 JOIN application_state st ON st.singleton_id=1 AND st.active_campaign_id=a.campaign_id
 LEFT JOIN adventure_signups s ON s.adventure_id=a.id
-WHERE a.world_id=$1
+-- Adventure worlds are game_worlds IDs; h.worldID is a Foundry integration ID.
+-- Scope by the active campaign, which may contain multiple game worlds.
+WHERE a.campaign_id=st.active_campaign_id
   -- Include every lifecycle state: GMs need to reopen drafts and inspect completed adventures.
 GROUP BY a.id
 ORDER BY CASE a.status
   WHEN 'running' THEN 0 WHEN 'registration_open' THEN 1 WHEN 'registration_closed' THEN 2
   WHEN 'completed' THEN 3 ELSE 4 END, a.starts_at NULLS LAST, a.created_at DESC
-`, h.worldID)
+`)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "не удалось получить приключения мастера")
 		return
