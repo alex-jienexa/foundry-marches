@@ -173,6 +173,7 @@ func (b *bot) consumeFoundryChatStream(ctx context.Context, session *discordgo.S
 	if response.StatusCode != http.StatusOK {
 		return fmt.Errorf("Foundry chat event stream returned HTTP %d", response.StatusCode)
 	}
+	log.Printf("Foundry chat event stream connected clientId=%s userId=%s", b.relayClientID, b.relayChatReadUserID)
 
 	scanner := bufio.NewScanner(response.Body)
 	scanner.Buffer(make([]byte, 4096), 1<<20)
@@ -217,7 +218,8 @@ func (b *bot) forwardFoundryChatEvent(session *discordgo.Session, raw []byte, se
 		log.Printf("Ignoring malformed Foundry chat event")
 		return
 	}
-	if !b.isPublicFoundryChatEvent(message) {
+	if reason := foundryChatEventRejectionReason(b, message); reason != "" {
+		log.Printf("Ignoring Foundry chat event message=%s reason=%s", message.ID, reason)
 		return
 	}
 	if _, exists := seen[message.ID]; exists {
@@ -238,6 +240,7 @@ func (b *bot) forwardFoundryChatEvent(session *discordgo.Session, raw []byte, se
 	}
 	content, ok := foundryChatText(message.Content)
 	if !ok || author == "" {
+		log.Printf("Ignoring Foundry chat event message=%s reason=empty-or-unsupported-content", message.ID)
 		return
 	}
 	formatted := "**[" + escapeDiscordMarkdown(author) + "]**: " + escapeDiscordMarkdown(content)
@@ -250,20 +253,46 @@ func (b *bot) forwardFoundryChatEvent(session *discordgo.Session, raw []byte, se
 	})
 	if err != nil {
 		log.Printf("Could not forward Foundry chat message=%s to Discord: %v", message.ID, err)
+		return
 	}
+	log.Printf("Forwarded Foundry chat message=%s to Discord", message.ID)
 }
 
 // Relay user scoping limits the stream to messages visible to the configured
 // non-GM integration user. That user may still receive whispers addressed to it,
 // so these client-side checks are the final privacy boundary and fail closed.
 func (b *bot) isPublicFoundryChatEvent(message foundryChatEvent) bool {
-	return message.ID != "" &&
-		message.Type == "base" &&
-		message.IsRoll != nil && !*message.IsRoll &&
-		message.Whisper != nil && len(message.Whisper) == 0 &&
-		message.Blind != nil && !*message.Blind &&
-		message.Author.ID != "" && message.Author.ID != b.headlessUserID &&
-		message.Author.ID != b.chatWriteUserID
+	return foundryChatEventRejectionReason(b, message) == ""
+}
+
+func foundryChatEventRejectionReason(b *bot, message foundryChatEvent) string {
+	switch {
+	case message.ID == "":
+		return "missing-message-id"
+	case message.Type != "base":
+		return "non-base-message"
+	case message.IsRoll == nil:
+		return "missing-roll-metadata"
+	case *message.IsRoll:
+		return "roll"
+	case message.Whisper == nil:
+		return "missing-whisper-metadata"
+	case len(message.Whisper) != 0:
+		return "whisper"
+	case message.Blind != nil && *message.Blind:
+		// Relay 4.0 documented ChatMessage payload omits `blind` for ordinary
+		// messages. Missing is not evidence of a blind message; the non-GM
+		// user-scoped subscription remains the primary visibility gate.
+		return "blind"
+	case message.Author.ID == "":
+		return "missing-author-id"
+	case message.Author.ID == b.headlessUserID:
+		return "headless-echo"
+	case message.Author.ID == b.chatWriteUserID:
+		return "chat-write-echo"
+	default:
+		return ""
+	}
 }
 
 var (

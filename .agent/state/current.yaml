@@ -1,14 +1,14 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-12-14T19:00:00+03:00'
-current_focus: "TASK-035 — адаптация приложения к upstream Foundry REST API Relay 4.0.0"
+updated_at: '2026-12-14T20:00:00+03:00'
+current_focus: "Исправление Foundry → Discord для upstream Relay 4.0.0"
 active_task: TASK-035
 active_branch: feat/relay-v4-adaptation
-last_checkpoint: '2026-12-14: TASK-035 implementation in Draft PR #8; changes consolidated into one commit over latest main. Project CI passed on prior identical working tree; rerun for consolidated commit is pending. Owner DEV acceptance remains pending; no credentials, pairing, deployment or Production changes.'
+last_checkpoint: '2026-12-14: обнаружено, что upstream Relay 4.0 SSE ChatMessage не содержит blind; фильтр блокировал все публичные сообщения без поля. Исправление подготовлено в fix/foundry-chat-bridge-blind-field; CI и DEV acceptance ожидаются; Production не затрагивается.'
 last_verified_commit: 9b3dc5445fafc555bbd863ee54c6229419e5bce0
 open_blockers:
-- 'TASK-035: implementation is ready for review; Project CI rerun for consolidated commit is pending; owner DEV acceptance on clean upstream Relay 4.0.0 remains pending; no deployment/credentials used'
+- 'TASK-035: owner DEV acceptance on clean upstream Relay 4.0.0 remains pending; текущий баг Foundry → Discord исправляется отдельным fix branch; CI и DEV acceptance ожидаются'
 - 'TASK-030–033 implementation is in progress; current slice includes negotiation schema/API/Discord commands only; execution and admin outbox delivery remain to be completed/verified'
 - 'TASK-030–033: DB/API/Discord implementation for negotiated deals remains outstanding'
 - 'CI PostgreSQL 15/16/18 jobs for HEAD 278525a are still running at checkpoint'
@@ -60,6 +60,7 @@ next_actions:
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
 - TASK-019: Item removal remains unimplemented; any future Item write requires a new active credential and explicit owner authorization
 recent_changes:
+- '2026-12-14: выявлен и исправляется блокирующий дефект Foundry → Discord: Relay 4.0 не отдаёт blind в документированном ChatMessage payload, а фильтр требовал blind=false'
 - '2026-12-14: TASK-035 changes consolidated into one commit over latest main; previous Project CI passed on identical working tree, consolidated commit CI rerun pending; PR #8 remains Draft pending owner DEV acceptance'
 - '2026-12-13: Начата реализация TASK-030–033: revisioned deal schema, participant-authorized negotiation API and Discord commands; GM-side removal remains disabled pending verified Relay /remove contract'
 - '2026-12-13: Added card-origin Compendium/World Item grant modal and reused existing ItemTargetsPath/ItemGivePath flow; regression tests added; backend/docs/compose/operations checks passed; DB matrix pending'

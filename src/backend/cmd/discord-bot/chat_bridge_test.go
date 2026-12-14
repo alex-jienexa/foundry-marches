@@ -133,6 +133,14 @@ func TestPublicFoundryChatEventRequiresExplicitPublicMetadata(t *testing.T) {
 	if !b.isPublicFoundryChatEvent(base) {
 		t.Fatal("explicit public base text message should pass")
 	}
+	// Relay 4.0 documented ChatMessage/SSE payload does not include `blind`
+	// for ordinary messages. The non-GM scoped subscription provides the
+	// visibility boundary; an explicit blind=true value is still rejected.
+	withoutBlind := base
+	withoutBlind.Blind = nil
+	if !b.isPublicFoundryChatEvent(withoutBlind) {
+		t.Fatal("public base text message without the undocumented blind field should pass")
+	}
 
 	tests := []struct {
 		name   string
@@ -142,7 +150,6 @@ func TestPublicFoundryChatEventRequiresExplicitPublicMetadata(t *testing.T) {
 		{name: "whisper recipient", mutate: func(m *foundryChatEvent) { m.Whisper = []string{"gm-user"} }},
 		{name: "missing roll marker", mutate: func(m *foundryChatEvent) { m.IsRoll = nil }},
 		{name: "roll", mutate: func(m *foundryChatEvent) { m.IsRoll = &trueValue }},
-		{name: "missing blind marker", mutate: func(m *foundryChatEvent) { m.Blind = nil }},
 		{name: "blind", mutate: func(m *foundryChatEvent) { m.Blind = &trueValue }},
 		{name: "non-base type", mutate: func(m *foundryChatEvent) { m.Type = "ic" }},
 		{name: "missing author", mutate: func(m *foundryChatEvent) { m.Author.ID = "" }},
