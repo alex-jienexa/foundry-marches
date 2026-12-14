@@ -18,6 +18,11 @@ func TestFoundryChatEventVisibilityIsFailClosed(t *testing.T) {
 	if !b.isPublicFoundryChatEvent(public) {
 		t.Fatal("ordinary public text event was rejected")
 	}
+	withoutBlind := public
+	withoutBlind.Blind = nil
+	if !b.isPublicFoundryChatEvent(withoutBlind) {
+		t.Fatal("public event without the undocumented blind field was rejected")
+	}
 	tests := []struct {
 		name   string
 		mutate func(*foundryChatEvent)
@@ -27,7 +32,6 @@ func TestFoundryChatEventVisibilityIsFailClosed(t *testing.T) {
 		{name: "roll", mutate: func(m *foundryChatEvent) { m.IsRoll = boolPointer(true) }},
 		{name: "missing whisper metadata", mutate: func(m *foundryChatEvent) { m.Whisper = nil }},
 		{name: "whisper", mutate: func(m *foundryChatEvent) { m.Whisper = []string{"recipient"} }},
-		{name: "missing blind metadata", mutate: func(m *foundryChatEvent) { m.Blind = nil }},
 		{name: "blind", mutate: func(m *foundryChatEvent) { m.Blind = boolPointer(true) }},
 		{name: "missing author", mutate: func(m *foundryChatEvent) { m.Author.ID = "" }},
 		{name: "headless echo", mutate: func(m *foundryChatEvent) { m.Author.ID = "puffy-user" }},
