@@ -334,6 +334,10 @@ WHERE a.id = $1
 		writeError(w, http.StatusUnprocessableEntity, "выдавать можно только предметы категории equipment")
 		return
 	}
+	if req.SourceCharacterID == "" && item.Character.Quantity == nil && req.Quantity != 1 {
+		writeError(w, http.StatusUnprocessableEntity, "для предмета без подтверждённого поля количества безопасно поддерживается только 1 экземпляр")
+		return
+	}
 	itemID := foundryItemDocumentID(req.ItemUUID)
 	if itemID == "" {
 		writeError(w, http.StatusBadRequest, "неподдерживаемый UUID предмета")
