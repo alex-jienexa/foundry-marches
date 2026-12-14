@@ -27,6 +27,11 @@ type itemWriter interface {
 	GiveItem(context.Context, string, string, string, int) error
 }
 
+type itemTargetsRequest struct {
+	identityRequest
+	AdventureID string `json:"adventure_id,omitempty"`
+}
+
 type itemInventoryRequest struct {
 	identityRequest
 	CharacterID string `json:"character_id"`
@@ -77,13 +82,42 @@ func (h *Handler) authorizeItemGM(w http.ResponseWriter, ctx context.Context, re
 }
 
 func (h *Handler) itemTargets(w http.ResponseWriter, r *http.Request) {
-	var req identityRequest
+	var req itemTargetsRequest
 	if !decodeRequest(w, r, &req) {
 		return
 	}
-	if _, ok := h.authorizeItemGM(w, r.Context(), req); !ok {
+	userID, ok := h.authorizeItemGM(w, r.Context(), req.identityRequest)
+	if !ok {
 		return
 	}
+
+	req.AdventureID = strings.TrimSpace(req.AdventureID)
+	if req.AdventureID != "" {
+		if !operationUUIDPattern.MatchString(req.AdventureID) {
+			writeError(w, http.StatusBadRequest, "некорректный UUID приключения")
+			return
+		}
+		var adventureGM string
+		err := h.db.QueryRowContext(r.Context(), `
+SELECT COALESCE(a.gm_user_id::text,'')
+FROM adventures a
+JOIN application_state st ON st.singleton_id = 1 AND st.active_campaign_id = a.campaign_id
+WHERE a.id = $1
+`, req.AdventureID).Scan(&adventureGM)
+		if errors.Is(err, sql.ErrNoRows) {
+			writeError(w, http.StatusNotFound, "приключение не найдено в активной кампании")
+			return
+		}
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "не удалось проверить приключение")
+			return
+		}
+		if adventureGM != userID {
+			writeError(w, http.StatusForbidden, "получателей награды может выбирать только мастер этого приключения")
+			return
+		}
+	}
+
 	rows, err := h.db.QueryContext(r.Context(), `
 SELECT c.id::text, c.name, c.status, fa.actor_uuid
 FROM foundry_actors fa
@@ -91,9 +125,20 @@ JOIN characters c ON c.id = fa.character_id
 WHERE fa.world_id = $1
   AND c.status <> 'archived'
   AND fa.snapshot->>'type' IN ('character','npc')
+  AND (
+    $2 = ''
+    OR fa.snapshot->>'type' = 'npc'
+    OR EXISTS (
+      SELECT 1
+      FROM adventure_signups s
+      WHERE s.adventure_id = $2::uuid
+        AND s.character_id = c.id
+        AND s.state = 'confirmed'
+    )
+  )
 ORDER BY c.name
 LIMIT 200
-`, h.worldID)
+`, h.worldID, req.AdventureID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "не удалось получить список персонажей с привязанными Actor")
 		return
