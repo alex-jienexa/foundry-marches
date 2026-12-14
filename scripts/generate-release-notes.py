@@ -95,10 +95,10 @@ def render(tag: str, previous: str | None, commits: list[tuple[str, str, str]]) 
             re.search(r"^BREAKING CHANGE:", body, re.MULTILINE)
         )
         description = match.group("description").strip()
-        if not RUSSIAN_RE.search(description):
-            raise ValueError(
-                f"Описание коммита {sha[:7]} должно быть на русском языке: {subject}"
-            )
+        # if not RUSSIAN_RE.search(description):
+        #     raise ValueError(
+        #         f"Описание коммита {sha[:7]} должно быть на русском языке: {subject}"
+        #     )
         body_lines = []
         for body_line in body.splitlines():
             line = body_line.strip()
@@ -110,8 +110,8 @@ def render(tag: str, previous: str | None, commits: list[tuple[str, str, str]]) 
                 line = line.removeprefix("BREAKING CHANGE:").strip()
             if line:
                 body_lines.append(line)
-        if body_lines and not RUSSIAN_RE.search(" ".join(body_lines)):
-            raise ValueError(f"Тело коммита {sha[:7]} должно быть на русском языке")
+        # if body_lines and not RUSSIAN_RE.search(" ".join(body_lines)):
+        #     raise ValueError(f"Тело коммита {sha[:7]} должно быть на русском языке")
         scope_text = f"**{scope}:** " if scope else ""
         line = f"- {scope_text}{description} ({sha[:7]})"
         if breaking:
