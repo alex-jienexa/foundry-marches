@@ -1,111 +1,244 @@
-# Замена Foundry Relay с выпуском новых ключей для Production и Development
+# Переход Foundry Marches на оригинальный Foundry REST API Relay 4.0.0
 
-> Статус: согласованная стратегия и runbook; production-операция ещё не выполнялась. План — новый Relay deployment и новая чистая база, выпуск двух независимых API credentials (Production и Development), затем переключение relay.jiene.ru. Старый Relay и его данные сохраняются для rollback до приёмки.
+> Статус: аудит приложения выполнен; инструкция подготовлена. **Миграция не выполнялась**, production не переключался. Аудит сделан по ветке `feat/v0.3`, commit `7cfebfb996f618cde8e14de965eaebb6bc775637` (14.12.2026).
+>
+> Целевая версия — официальный релиз [ThreeHats Relay 4.0.0](https://github.com/ThreeHats/foundryvtt-rest-api-relay/releases/tag/4.0.0), образ `threehats/foundryvtt-rest-api-relay:4.0.0`. Не использовать `latest` для production.
 
-## Цель и границы
+## 1. Результат аудита приложения
 
-Заменить текущий self-hosted ThreeHats Foundry REST API Relay на обновлённую сборку с поддержкой headless-авторизации Foundry v14. На новом Relay создать два независимых API credentials: отдельный для Production API и отдельный для Development API. Старые API keys не переносить и не использовать на новом Relay; старый Relay, его БД и конфигурацию сохранить нетронутыми на период rollback. Foundry world/module pairing переключить на новый Relay только в согласованном cutover.
+Приложение обращается к Relay из двух Go-процессов:
 
-Проверенная тестовая конфигурация:
-- Foundry 14.367, world westmarches, system pf2e.
-- Тестовый Relay 3.4.1, отдельный контейнер foundry-relay-v14-headless-test, порт 3012.
-- Headless username Puffy, Foundry user ID задаётся через FOUNDRY_USER_ID.
-- Успешный POST /join, загрузка #ui-left, регистрация клиента и активная сессия подтверждены логами 2026-11-27.
-- Тестовая SQLite: /app/data/relay-v14-test.db; это отдельная БД, не production.
+- **Backend API** — пакет `internal/foundrysync/relay`, конфигурация `FOUNDRY_RELAY_BASE_URL`, `FOUNDRY_RELAY_CLIENT_ID`, `FOUNDRY_RELAY_API_KEY`.
+- **Discord bot** — SSE-подписка Foundry → Discord через `FOUNDRY_RELAY_CHAT_READ_API_KEY`, `FOUNDRY_RELAY_CHAT_READ_USER_ID` и `FOUNDRY_RELAY_HEADLESS_USER_ID`.
+- Дополнительно Backend API отправляет Discord → Foundry сообщения через `FOUNDRY_RELAY_CHAT_API_KEY`.
 
-Тестовая сборка и её SQLite не являются production replacement bundle и не должны подключаться к production volume.
+### Используемые Relay API
 
-## Какие данные и токены различать
+| Метод | Где используется | Назначение | Статус в Relay 4.0.0 |
+|---|---|---|---|
+| `GET /search` | `actors.go`, `items.go` | Поиск Actor, World Items и Compendium Items | Совместим |
+| `GET /get` | `client.go`, `items.go` | Чтение Actor и Item по UUID | Совместим |
+| `POST /give` | `items.go` | Выдача/перемещение Item между Actor | Совместим по контракту; требуется `entity:write` |
+| `POST /chat` | `chat.go` | Отправка обычного публичного OOC-сообщения из Discord | Требует изменения прав/архитектуры |
+| `GET /chat/subscribe` | `discord-bot/chat_bridge.go` | SSE-поток новых сообщений Foundry | Требует адаптации клиента и прав |
 
-1. **Новые Relay API credentials.** Выпустить в новом Relay два разных client ID/API key pair: один для Production, другой для Development. Каждый ключ — только с необходимыми read scopes; не копировать один ключ в оба окружения.
-2. **Foundry module pairing / Relay connection settings.** Relay URL и pairing в Foundry module переключаются на новый Relay во время cutover. Сохранить старые настройки/URL для быстрого rollback; не удалять старые записи и не выполнять unpair до момента переключения.
-3. **Production приложение.** На сервере обновить только FOUNDRY_RELAY_CLIENT_ID и FOUNDRY_RELAY_API_KEY в защищённом .env.prod. FOUNDRY_RELAY_BASE_URL остаётся https://relay.jiene.ru после переключения DNS/TLS/reverse-proxy upstream.
-4. **Development приложение.** На рабочей станции обновить только FOUNDRY_RELAY_CLIENT_ID и FOUNDRY_RELAY_API_KEY в локальном .env.dev. Development запускается локально; его ключ нельзя помещать на production сервер или коммитить.
-5. **Токены приложения.** FOUNDRY_SYNC_API_TOKEN — отдельный Bearer token административного sync endpoint, не Relay API key. Для этой миграции его не менять. Аналогично не менять Discord и PostgreSQL credentials.
-6. **Headless user ID.** FOUNDRY_USER_ID — Foundry user ID Puffy (gkYizCRHVPCjt0Xe в проверенном тесте), не Relay API key и не Relay client ID. Настроить в окружении нового Relay.
+Других прямых Relay HTTP endpoints, WebSocket API `/ws/api` или вызовов `/proxy-asset/*` в проверенной интеграции не обнаружено.
 
-Секреты вводятся непосредственно в защищённые env files/secret store; не публиковать их в Git, логах или чате. Новые API keys показывать только один раз при создании и сразу сохранять в соответствующие секретные хранилища.
+### Что совместимо без изменения Go-кода
 
-## Предварительные условия — ничего не переключая
+- Поиск Actor и Item через `GET /search`: приложение использует `filter=Actor`, `filter=documentType:Item`, `excludeCompendiums`, `minified`, `limit`. Эти параметры поддерживаются Relay 4.0.0.
+- Чтение Actor/Item через `GET /get?uuid=...`.
+- Выдача предмета через `POST /give`: приложение передаёт `fromUuid`, `toUuid`, `itemUuid`, `quantity`; эти поля есть в API 4.0.0.
+- Ответы Relay для этих операций остаются совместимы с текущими декодерами приложения. Тем не менее перед production cutover обязательна проверка на реальном Foundry world.
 
-1. Подтвердить точные права двух ключей: минимум необходимые read scopes для Actor listing/search/get и нужных Compendium read endpoints. Не выдавать entity:write, chat:write, roll:execute, file:write или structure:write.
-2. Подтвердить, что Development и Production API могут обращаться к одному Relay URL и одному Foundry world, но используют разные credentials и отдельные API/DB. Проверить, что Relay quotas позволяют два клиента.
-3. Подготовить новый Relay параллельно на loopback-порту 3011 (или другом свободном порту), сохранив текущий Relay на 127.0.0.1:3010. Новый deployment получает отдельный Compose project, env file и data directory/SQLite. Не использовать старую или тестовую DB.
-4. Старый Relay не выключать до успешной проверки нового и согласованного cutover.
+### Что НЕ совместимо без изменений
 
-## Предварительные условия — аудит и backup
+**Discord → Foundry.** В нашем Relay есть отдельный узкий scope `chat:send`, который разрешает только `POST /chat`. В оригинальном Relay 4.0.0 такого scope нет: есть общий `chat:write`, разрешающий:
+- `POST /chat` — отправка сообщения;
+- `DELETE /chat` — очистка всей истории чата;
+- `DELETE /chat/{messageId}` — удаление отдельного сообщения.
 
-1. Получить согласованное окно обслуживания и подтвердить владельцу, что на время cutover headless-соединение и Relay API могут быть недоступны.
-2. Зафиксировать текущее состояние: версия и image digest старого Relay, Compose project/service/container, hostname/reverse proxy, host paths/volumes, SQLite path, config files, secrets source, Foundry module version/settings, client ID, scopes, список имён/ID ключей (без значений ключей), текущий world/client status.
-3. Изучить код новой сборки и release notes: схема SQLite, migrations, способ хранения API keys и pairing, формат config, совместимость с существующей версией. Если нет гарантированной обратной совместимости — миграция данных отдельным проверяемым шагом, а не запуск новой версии на старой БД.
-4. Убедиться, что новая сборка использует тот же Relay API contract, который ожидает Foundry Marches. Проверить read-only методы /healthz или фактический health endpoint, /clients, /search, /get и scopes на staging.
-5. Уточнить, какие секреты нужны новой сборке для сохранения ключей (например, signing/encryption secret). Перенести их из secret store без вывода значений; не генерировать новые при переносе существующей базы, пока не выяснено их назначение.
-6. Подготовить независимое место для staging: другой Compose project, container name, host port, SQLite/volume и reverse-proxy hostname. Не монтировать production DB в staging и не допускать подключения staging к production world module.
-7. Подготовить и проверить backup/restore для Relay DB, конфигурации, secrets и текущего deployment definition. Резервная копия должна быть вне каталога, который может перезаписать deployment.
+Endpoint allowlist в 4.0.0 ограничивает URL path, но не HTTP method. Поэтому allowlist `/chat` **не отделяет POST от DELETE /chat**. Выдавать приложению `chat:write` вместо `chat:send` нельзя считать эквивалентной безопасной заменой: ключ получает право очищать историю чата. До появления отдельного узкого scope в upstream или отдельной проверенной method-фильтрации на reverse proxy направление Discord → Foundry следует отключить.
 
-## Рекомендуемая последовательность cutover
+**Foundry → Discord.** В нашем Relay есть кастомный `chat:subscribe` и серверный `publicOnly=true`, который перед отправкой SSE фильтрует сообщения и выдаёт нормализованный payload. В оригинальном Relay 4.0.0:
+- требуется `events:subscribe`, а не `chat:subscribe`;
+- `publicOnly=true` не реализован и не является границей безопасности;
+- серверная фильтрация приватности работает через Foundry user binding (`scopedUserId`) и параметр `userId`;
+- SSE отдаёт исходный envelope события модуля Foundry, а не нормализованное плоское сообщение, которое сейчас ожидает `foundryChatEvent` в Discord bot.
 
-### A. Подготовить резервную копию старого Relay
+Следовательно, текущий Discord bot не должен подключаться к этому потоку без изменения парсера и повторной проверки privacy-фильтра. Для будущего включения потребуется:
+1. Перевести ключ на `events:subscribe`, ограничить его `endpointAllowlist: ["/chat/subscribe"]`, привязать к одному Relay client и к отдельному **не-GM** Foundry user через `scopedUserId`.
+2. Передавать тот же Foundry user ID в `userId`. Не использовать GM ID: в 4.0.0 нет кастомной серверной логики `publicOnly`, а GM видит приватные сообщения.
+3. Удалить зависимость от `publicOnly=true` и разобрать upstream envelope: событие содержит вложенные `data.eventType` и `data.data.message`; текущий код ожидает поля сообщения на верхнем уровне.
+4. Сохранить fail-closed правила: только `chat-create`, обычный текст, пустой `whisper`, без roll/rich content, без сообщений от Headless пользователя. Учесть, что Foundry v14 может опускать некоторые поля со значением false; трактовку отсутствующих полей нужно определить тестами, не ослабляя проверку приватности.
+5. Добавить тесты на публичное сообщение, whisper другому пользователю, whisper service-user, blind message, roll, rich content, malformed envelope и сообщение от Headless пользователя.
 
-1. Сохранить Compose/config/deployment files и точные image references старой версии.
-2. Сделать согласованный SQLite backup. Предпочтительно использовать SQLite online backup/API или остановить только Relay service и затем скопировать DB вместе с нужными sidecar/WAL файлами. Не копировать активный SQLite-файл обычным cp, если не обеспечена консистентность.
-3. Сохранить все persistent data directories, конфиги, сертификаты/секреты и reverse-proxy config. Архив зашифровать, ограничить права и проверить checksum.
-4. Проверить backup на отдельной копии: SQLite integrity check, чтение таблиц клиентов/ключей/scopes/pairing. Секреты не выводить.
-5. Зафиксировать rollback: старый image digest, старый Compose config, старый DB backup и прежний маршрут reverse proxy.
+Поскольку Backend API сейчас требует, чтобы `DISCORD_CHAT_CHANNEL_ID` и `FOUNDRY_RELAY_CHAT_API_KEY` были заданы или пусты одновременно, на время перехода следует отключить **весь двусторонний chat bridge**. Одного выключения write key при сохранённом channel ID недостаточно.
 
-### B. Поднять новый Relay и выпустить credentials
+### Разделение прав основного Backend API
 
-1. Развернуть новую сборку под отдельным Compose project, контейнером и loopback-портом 3011; использовать отдельную чистую SQLite и отдельный data directory.
-2. Настроить admin/encryption/JWT secrets и FOUNDRY_USER_ID через отдельный защищённый env file. Не использовать test DB relay-v14-test.db и не подключать новый Relay к старой production DB.
-3. Создать два credentials в admin UI нового Relay: Foundry Marches Production и Foundry Marches Development. Ограничить scopes минимально необходимыми read-only правами. Если Relay поддерживает client/world restriction — ограничить каждый credential нужным client/world.
-4. Сохранить Production client ID + API key только в серверном secret store/.env.prod; Development client ID + API key — только в локальном .env.dev разработчика. Не пересылать ключи через чат.
-5. На новом Relay проверить оба ключа независимо: успешная аутентификация, ожидаемый client ID, нужные read endpoints, отказ write endpoints. Проверить quotas/usage для обоих ключей.
-6. Проверить headless login Foundry v14 на отдельной тестовой сессии с FOUNDRY_USER_ID; подтвердить POST /join, загрузку игрового интерфейса и регистрацию одного headless client.
-7. Запустить Foundry Marches Development локально с новым Development key и проверить /integration-status, read-only Actor sync и отсутствие 401/403. Затем на новом Relay проверить Production key без переключения production hostname, используя временный test hostname или защищённый локальный tunnel.
+Текущий DEV-код использует `GiveItem` через фиксированный `POST /give`. Для этого ранее была одобрена DEV-оговорка: использовать `entity:write`, но не выдавать её Production.
 
-Новые credentials должны быть проверены до изменения .env.prod, .env.dev и Foundry module URL.
+В Relay 4.0.0 есть endpoint allowlist. Поэтому DEV-ключ можно ограничить путями `/get`, `/search`, `/give`: `entity:write` будет применяться только к `/give`, а не к другим write routes. Production остаётся read-only.
 
-### C. Переключение relay.jiene.ru и Production/Development
+## 2. Таблица новых ключей
 
-1. Согласовать короткое окно обслуживания. Остановить/заморозить только процессы, которые создают новые Relay sessions или делают sync, чтобы избежать одновременных изменений в Relay DB. Не останавливать Foundry world без необходимости.
-2. Сделать финальный согласованный backup непосредственно перед переключением.
-3. В согласованное окно остановить/приостановить только задачи sync и операции, создающие Relay sessions. Foundry world не останавливать без необходимости.
-4. Обновить Production .env.prod: поставить новый Production client ID и key. Обновить Development .env.dev на рабочей станции новым Development client ID и key. FOUNDRY_SYNC_API_TOKEN, DB credentials и Discord tokens не менять.
-5. Сделать финальный backup старого Relay data/config и сохранить старый image/Compose/Caddy config. Старый контейнер пока остановить, но не удалять; его порт 3010 и data directory сохранить.
-6. Изменить только Caddy upstream для relay.jiene.ru с 127.0.0.1:3010 на 127.0.0.1:3011 и выполнить config validation/reload. Публичный hostname и TLS оставить прежними.
-7. Переключить Foundry module Relay URL/pairing на новый Relay endpoint wss://relay.jiene.ru/relay. Проверить, что Foundry world и один headless client появляются в новом Relay.
-8. Запустить Production API с новым Production key и Development API с новым Development key. Проверить /integration-status и по одной read-only синхронизации в каждом окружении; убедиться, что каждый credential отображается отдельно в usage.
-9. Сверить число Actors и sync reports с baseline, проверить логи на 401/403/429, pairing errors и restart loop.
-10. Возобновить плановую синхронизацию. Старый Relay, DB, data directory и конфигурацию сохранять до окончания согласованного rollback window; не удалять их в ходе cutover.
+Создавать ключи после pairing Foundry world с новым Relay, чтобы можно было сразу ограничить их правильным client ID.
 
-### D. Rollback
+| Переменная приложения | Окружение | Scopes | Endpoint allowlist | Ограничения |
+|---|---|---|---|---|
+| `FOUNDRY_RELAY_API_KEY` | Production | `entity:read`, `search` | `/get`, `/search` | Только чтение |
+| `FOUNDRY_RELAY_API_KEY` | Development | `entity:read`, `search`, `entity:write` | `/get`, `/search`, `/give` | Единственный write route — выдача Item |
+| `FOUNDRY_RELAY_CHAT_READ_API_KEY` | Оба окружения, только после адаптации к upstream | `events:subscribe` | `/chat/subscribe` | Client-bound + non-GM user-bound |
+| `FOUNDRY_RELAY_CHAT_API_KEY` | Оба окружения | **Не создавать пока** | — | `chat:write` слишком широк для текущей модели |
 
-1. Остановить только новую версию Relay.
-2. Вернуть прежний upstream/reverse-proxy route и прежний image/config.
-3. Восстановить прежнюю БД только если новая версия изменила формат данных несовместимо. Не накатывать старую БД поверх новой без остановки Relay и проверки backup.
-4. Проверить прежний Relay health, существующие client IDs/API key auth, Foundry world online и /integration-status.
-5. Возобновить sync и проверить отсутствие пропусков. Новые ключи, созданные после cutover, при необходимости перенести отдельно; не отзывать их до сверки.
-6. Зафиксировать причину rollback и сохранить обе диагностические копии.
+Если Development и Production работают с одним Foundry world, у ключей будет один и тот же новый Relay client ID, но сами ключи и их scopes остаются разными. Если окружения используют разные Foundry worlds, каждый ключ ограничивается своим client ID.
 
-## Запреты и стоп-условия
+Для каждого нового scoped key после создания проверить `GET /key`: в ответе должны быть ожидаемые `scopes`, `clientIds`, `userBinding` и `endpointAllowlist`. Ключ показывается при создании один раз — сразу сохранить его в соответствующий secret store.
 
-- Не переключать production, пока staging restore/migration не доказали сохранность ключей, client IDs, scopes и pairing.
-- Не использовать тестовую БД relay-v14-test.db или тестовый volume как production DB.
-- Не менять одновременно Relay, Foundry module и Foundry world settings без необходимости.
-- Не выполнять unpair, массовое перевыпускание ключей, сброс БД, docker compose down -v, Docker prune или удаление persistent data.
-- Не открывать тестовый порт 3012 во внешний ingress; staging доступен только через SSH tunnel.
-- Не менять FOUNDRY_SYNC_API_TOKEN, Discord tokens или PostgreSQL volume в рамках Relay migration.
-- Не выдавать Relay write scopes; текущая интеграция приложения остаётся read-only.
-- Если невозможно подтвердить формат хранения/шифрования токенов, считать перенос ключей неподтверждённым и планировать отдельную контролируемую ротацию с owner approval.
+## 3. Что не менять в Foundry Marches
 
-## Критерии успешной замены
+При чистой замене Relay не требуется миграция PostgreSQL приложения и не нужно менять внутренний world ID приложения.
 
-- [ ] Новый Relay доступен через прежний HTTPS hostname relay.jiene.ru.
-- [ ] Выпущены два разных API credentials: Production и Development.
-- [ ] Оба ключа имеют только необходимые read-only scopes и проходят независимую проверку.
-- [ ] Production .env.prod и Development .env.dev используют правильные, разные client IDs и API keys.
-- [ ] Foundry module остаётся paired, мир виден в Relay.
-- [ ] Headless login Foundry v14 проходит под заданным FOUNDRY_USER_ID.
-- [ ] Регистрируется один ожидаемый headless client; повторный handshake не создаёт лишний независимый клиент.
-- [ ] Foundry Marches /integration-status и read-only world sync успешны.
-- [ ] Rollback проверен и старые данные сохранены до окончания rollback window.
+Оставить без изменений:
+- `FOUNDRY_WORLD_ID` — внутренний UUID записи `foundry_worlds`, **не** Relay client ID;
+- `FOUNDRY_RELAY_SECRET_REF=env:FOUNDRY_RELAY_API_KEY` — это ссылка на env secret, само значение ключа в БД не хранится;
+- `FOUNDRY_SYNC_API_TOKEN`;
+- `DISCORD_BOT_API_TOKEN`, Discord bot token/application ID/guild ID;
+- PostgreSQL credentials, volumes и миграции приложения;
+- `FOUNDRY_PUBLIC_BASE_URL`, настройки кампаний и Discord.
+
+Обновить:
+- `FOUNDRY_RELAY_CLIENT_ID` — новый client ID, выданный после pairing;
+- `FOUNDRY_RELAY_API_KEY` — новый ключ для конкретного окружения;
+- при необходимости `FOUNDRY_RELAY_BASE_URL`, только если публичный hostname изменится.
+
+В текущем приложении `FOUNDRY_RELAY_API_KEY` используется только Backend API. Discord bot получает отдельные Relay chat credentials; передавать основной API key в Discord bot не нужно.
+
+## 4. Подготовка нового Relay
+
+### 4.1. Сохранить старую установку
+
+До любых изменений:
+1. Зафиксировать image tag/digest старого Relay, Compose-файл, env, volume/data path, Caddy config и текущий client ID.
+2. Остановить старый Relay перед копированием SQLite. Скопировать весь data directory, а не только `relay.db`: сохранить также `.secrets.env`, browser logs и другие persistent files.
+3. Сохранить старые env/Compose/reverse-proxy настройки отдельно от новой установки.
+4. Проверить, что backup читается и SQLite integrity check проходит.
+5. Старые Relay database, data directory и image не удалять до окончания rollback window.
+
+Старая и новая версии не должны одновременно использовать одну SQLite/PostgreSQL базу. В этом плане у новой версии будет **своя чистая база**, старую базу не мигрируем.
+
+### 4.2. Развернуть чистую 4.0.0 рядом со старой
+
+Использовать отдельные:
+- Compose project и container name;
+- data directory/volume;
+- env file;
+- host port, например `127.0.0.1:3011`, если старый Relay занимает 3010;
+- reverse-proxy upstream.
+
+Пример основы для отдельного staging deployment (путь к volume и порт адаптировать к реальному серверу):
+
+```yaml
+services:
+  relay:
+    image: threehats/foundryvtt-rest-api-relay:4.0.0
+    container_name: foundry-relay-v4
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      DB_TYPE: sqlite
+      TRUST_PROXY: "true" # только если перед Relay стоит reverse proxy
+      # FOUNDRY_URL_ALLOWLIST: "*" # только если Foundry URL требует этого
+    volumes:
+      - ./data-v4:/app/data
+    ports:
+      - "127.0.0.1:3011:3010"
+```
+
+Не копировать старый Relay data directory в `./data-v4`. После первого старта Relay создаст собственные секреты в `/app/data/.secrets.env`.
+
+Если Relay стоит за Caddy/nginx/Traefik, включить `TRUST_PROXY=true`; reverse proxy должен корректно добавлять клиентский IP в `X-Forwarded-For`. Не выставлять staging port в публичный интернет.
+
+`FOUNDRY_URL_ALLOWLIST` нужен, если Headless Chrome должен обращаться к localhost, Tailscale/CGNAT или private IPv6 адресу. Для публичного Foundry URL с публичным IP он обычно не нужен. Не ставить `*` без необходимости.
+
+### 4.3. Создать новый Relay account и настроить Headless
+
+1. Открыть новый Relay dashboard и создать новый admin account.
+2. В меню **Credentials** добавить Foundry credential: URL Foundry, имя GM-пользователя и пароль. Указать World title или world ID, если Foundry содержит несколько worlds.
+3. После pairing открыть **Connections**, назначить credential нужному world и включить **Auto-start**.
+4. Проверить, что credential успешно расшифровывается и Headless сессия запускается.
+
+Важное отличие от старого runbook: оригинальный Relay 4.0.0 хранит Foundry URL/username/password как encrypted stored credentials, а ключ шифрования `CREDENTIALS_ENCRYPTION_KEY` создаётся/сохраняется в `<DATA_DIR>/.secrets.env`. **Переменная `FOUNDRY_USER_ID` не является настройкой upstream 4.0.0 для выбора Headless пользователя.** Пользователь Headless выбирается через сохранённые Foundry credentials (GM username). Поэтому не переносить старую инструкцию `FOUNDRY_USER_ID` в новый Compose.
+
+Сохранить новый `.secrets.env` в резервной копии и ограничить доступ к нему. Если потерять файл с `CREDENTIALS_ENCRYPTION_KEY`, Relay не сможет расшифровать сохранённые пароли — их придётся ввести заново. Для чистой установки это новый независимый секрет; старый файл нужен только для восстановления старого Relay.
+
+## 5. Pairing и выпуск ключей
+
+1. Установить/обновить Foundry REST API module до **4.0.0** в нужном Foundry world. Для новых user-bound stream возможностей использовать модуль 4.0.0, а не полагаться на совместимость старого модуля.
+2. В настройках модуля указать новый Relay WebSocket URL: `wss://relay.jiene.ru/relay` (если hostname остаётся прежним).
+3. Выполнить pairing с новым Relay account из обычного GM browser. Убедиться, что world появился на странице **Connections** и подключён.
+4. Скопировать новый Relay client ID. Он заменит прежний `FOUNDRY_RELAY_CLIENT_ID`; не путать его с `FOUNDRY_WORLD_ID` приложения.
+5. Создать отдельные Production и Development scoped keys по таблице выше.
+6. Для DEV-ключа задать endpoint allowlist `/get`, `/search`, `/give`. Для Production — только `/get`, `/search`.
+7. Вызвать `GET /key` каждым ключом и сверить scopes, client restriction и endpoint allowlist.
+
+Пример проверки ключа (не вставлять реальный ключ в shell history на общей машине):
+
+```sh
+curl -fsS https://relay.jiene.ru/key \
+  -H 'x-api-key: <NEW_SCOPED_KEY>'
+```
+
+## 6. Проверка API до переключения приложения
+
+После pairing и создания ключей проверить на staging/test Foundry world:
+
+1. `GET /search?clientId=<CLIENT_ID>&filter=Actor&excludeCompendiums=true&minified=true&limit=500`.
+2. `GET /get?clientId=<CLIENT_ID>&uuid=Actor.<ACTOR_ID>`.
+3. `GET /search?clientId=<CLIENT_ID>&query=<ITEM_QUERY>&filter=documentType:Item&limit=500`.
+4. `GET /get?clientId=<CLIENT_ID>&uuid=<ITEM_UUID>`.
+5. Для DEV key — тестовый `POST /give` с контролируемым Item и Actor, затем read-back через `GET /get`.
+6. Для DEV key проверить отрицательные права: `POST /create`, `PUT /update`, `DELETE /delete`, `POST /remove` должны получить отказ из-за endpoint allowlist.
+7. Для Production key убедиться, что `POST /give` запрещён.
+8. Проверить Headless auto-start и повторный запрос после остановки неактивной сессии.
+
+Не выполнять тестовые write операции на реальных персонажах без отдельного согласования; использовать тестовый Actor/Item.
+
+## 7. Cutover
+
+1. Согласовать окно обслуживания. Сохранить финальную копию старого Relay data/config и проверить её.
+2. Остановить процессы Foundry Marches API и Discord bot на время изменения env и pairing. PostgreSQL приложения не трогать.
+3. Остановить старый Relay. Не удалять его контейнер, image, DB или volume.
+4. Переключить Caddy upstream `relay.jiene.ru` на новый Relay port. Проверить конфигурацию Caddy и reload. Публичный HTTPS hostname и сертификат оставить прежними.
+5. Убедиться, что Foundry world paired с новым Relay и подключён. Если после обновления module pairing не сохранился — выполнить pairing заново.
+6. Обновить Production `.env.prod` и Development `.env.dev`: новый `FOUNDRY_RELAY_CLIENT_ID` и соответствующий новому Relay `FOUNDRY_RELAY_API_KEY`. Оставить `FOUNDRY_WORLD_ID` и `FOUNDRY_RELAY_SECRET_REF` без изменений.
+7. На время первого запуска оставить пустыми `DISCORD_CHAT_CHANNEL_ID`, `FOUNDRY_RELAY_CHAT_API_KEY`, `FOUNDRY_RELAY_CHAT_READ_API_KEY`, `FOUNDRY_RELAY_CHAT_READ_USER_ID`, `FOUNDRY_RELAY_HEADLESS_USER_ID`. Это временно отключает обе стороны chat bridge, несовместимые с upstream без изменений кода.
+8. Запустить DEV Backend API. Проверить `/api/internal/discord/integration-status`, Actor sync, поиск/чтение Items и DEV-only операции выдачи Item.
+9. Запустить Production Backend API с read-only key. Проверить integration status и read-only sync. В Production не выдавать `entity:write`; операции Item write должны оставаться недоступны до отдельного решения.
+10. Запустить Discord bot и проверить обычные Discord функции, не зависящие от Relay chat bridge.
+11. Проверить логи на 401/403/404/429, ошибки pairing/headless, число найденных Actor и результаты sync. После успешной проверки возобновить расписание синхронизации.
+
+## 8. Возврат chat bridge
+
+Не включать chat bridge только заменой названий scopes.
+
+- **Foundry → Discord:** сначала адаптировать `chat_bridge.go` к upstream SSE envelope, использовать отдельный ключ `events:subscribe` с `endpointAllowlist: ["/chat/subscribe"]`, client binding и non-GM user binding. Затем провести privacy acceptance.
+- **Discord → Foundry:** сначала получить upstream scope, эквивалентный нашему `chat:send`, либо согласовать и проверить method-level запрет DELETE на reverse proxy. Не использовать `chat:write` без дополнительной защиты. Если делать reverse-proxy method filter, он должен блокировать `DELETE /chat` и `DELETE /chat/*`, а прямой доступ к Relay мимо proxy должен быть закрыт.
+- После адаптации разделить конфигурацию channel/read/write так, чтобы можно было включать каждое направление независимо. Сейчас Backend API требует совместного наличия `DISCORD_CHAT_CHANNEL_ID` и `FOUNDRY_RELAY_CHAT_API_KEY`.
+
+## 9. Rollback
+
+Чистая установка позволяет откатить DNS/proxy и приложение без восстановления старой БД поверх новой.
+
+1. Остановить новую версию Relay и приложение, использующее новые ключи.
+2. Вернуть Caddy upstream на старый Relay port и запустить старый контейнер с прежним image/config и прежним data directory.
+3. Вернуть прежние `FOUNDRY_RELAY_CLIENT_ID` и `FOUNDRY_RELAY_API_KEY` в env приложений.
+4. Если Foundry module уже paired с новым Relay, выполнить pairing с прежним Relay account заново: новый pairing token может заменить старый token в browser storage.
+5. Проверить старый Relay, client connection, Headless и `/integration-status`.
+6. Не удалять новую установку: сохранить её логи и БД для разбора причины отката.
+
+Не выполнять `docker compose down -v`, Docker volume prune или удаление старого data directory в ходе миграции.
+
+## 10. Условия завершения
+
+- [ ] Новый Relay работает на официальном образе 4.0.0 с отдельной чистой базой.
+- [ ] Старый Relay data directory, secrets, image и Compose config сохранены для rollback.
+- [ ] Foundry module 4.0.0 paired с новым Relay.
+- [ ] Headless credential создан в dashboard, Auto-start включён, Headless login успешен.
+- [ ] Production key имеет только `entity:read` и `search`, ограничен `/get` и `/search`.
+- [ ] Development key имеет `entity:read`, `search`, `entity:write`, но endpoint allowlist допускает write только на `/give`.
+- [ ] Backend API успешно выполняет Actor search/get, Item search/get и DEV-only give/read-back.
+- [ ] Production остаётся read-only.
+- [ ] Chat bridge выключен до отдельной upstream-совместимой реализации и privacy-приёмки.
+- [ ] Production и Development используют новый Relay client ID и разные API keys.
+- [ ] Rollback procedure и повторный pairing со старым Relay понятны и доступны.
+
+## Официальные материалы
+
+- [Relay 4.0.0 release](https://github.com/ThreeHats/foundryvtt-rest-api-relay/releases/tag/4.0.0)
+- [Migration to 4.0.0](https://github.com/ThreeHats/foundryvtt-rest-api-relay/blob/4.0.0/docs/md/migration-v4.md)
+- [Headless sessions and auto-start](https://github.com/ThreeHats/foundryvtt-rest-api-relay/blob/4.0.0/docs/md/headless-sessions.md)
+- [Scoped API keys](https://github.com/ThreeHats/foundryvtt-rest-api-relay/blob/4.0.0/docs/md/scoped-keys.md)
+- [Chat API and SSE](https://github.com/ThreeHats/foundryvtt-rest-api-relay/blob/4.0.0/docs/md/api/chat.md)
+- [Search API](https://github.com/ThreeHats/foundryvtt-rest-api-relay/blob/4.0.0/docs/md/api/search.md)
