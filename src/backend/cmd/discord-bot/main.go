@@ -1278,6 +1278,10 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		b.handleInventoryTransferButton(s, i)
 		return
 	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-inventory-page:") {
+		b.handleInventoryPageButton(s, i)
+		return
+	}
 	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-inventory-item:") {
 		b.handleInventoryItemSelect(s, i)
 		return
