@@ -52,6 +52,7 @@ Copy `TASK_TEMPLATE.md` for new work. Use `created_at`, `updated_at`, `depends_o
 | Production stabilization | [TASK-014](TASK-014-production-stabilization.md) | in_progress | TASK-003 |
 | Foundry Item search (read-only) | [TASK-015](TASK-015-foundry-item-search.md) | in_progress | TASK-002, TASK-004 |
 | NPC Discord webhooks | [TASK-016](TASK-016-npc-discord-webhooks.md) | ready | TASK-003 |
+| Character roleplay via Discord webhook | [TASK-036](TASK-036-character-roleplay.md) | review | TASK-021 |
 | GitHub Actions Release | [TASK-017](TASK-017-release-automation.md) | in_progress | TASK-003 |
 | Server validation / safe deployment | [TASK-018](TASK-018-production-deploy-gate.md) | backlog | TASK-014 |
 | GM Item add/remove exception | [TASK-019](TASK-019-gm-item-management.md) | in_progress | TASK-004, TASK-015 |

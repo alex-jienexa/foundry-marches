@@ -376,3 +376,22 @@ The SSE stream is live rather than a durable queue. Reconnection restores the su
 The backend is authoritative for authorization. The bot's dropdown and confirmation are UX only. A reward is marked delivered only after Foundry Actor read-back verifies the target Item quantity; Actor-to-Actor transfers also verify source decrement. Ambiguous Relay outcomes become `needs_review`; the same operation ID is never replayed as a new write. Party Actor is intentionally not a selectable target pending DEV Party Sheet research and owner approval.
 
 The DEV implementation reuses the owner-approved existing `FOUNDRY_RELAY_API_KEY` with broad Relay `entity:write` scope. The key remains server-side and the backend exposes only fixed `POST /give`; this does not authorize Production rollout.
+
+
+## Character roleplay chat (TASK-036)
+
+The `/character-say character: message:` command publishes a message in the dedicated `DISCORD_ROLEPLAY_CHANNEL_ID` as a temporary Discord webhook. The webhook username is the current Foundry Actor name/alias and its avatar is taken from `prototypeToken.texture.src` (falling back to the Actor image). Message content is sent unchanged, so Discord Markdown is preserved. The webhook is deleted immediately after the send; its token is never persisted.
+
+Foundry messages with a non-empty `speaker.alias` are also routed to this roleplay channel and published with the matching Actor token image; ordinary OOC Foundry messages remain in the existing `DISCORD_CHAT_CHANNEL_ID` channel. The Backend builds the autocomplete roster from the synchronized Foundry Actor snapshots in `foundry_actors`. Players see only their own active, owner-confirmed characters. Users with `foundry.manage` see all active player characters, linked NPCs, and unlinked Foundry `character`/`npc` Actors from the synchronized world cache. The Backend repeats this check when the command is submitted, so changing the option value or forging an Actor UUID does not grant access to another character.
+
+The command never publishes directly outside `DISCORD_ROLEPLAY_CHANNEL_ID`; instead it offers a private confirmation button to repost the exact message in the roleplay channel (valid for five minutes), plus a channel link. The user must explicitly confirm; no cross-channel message is sent automatically. This channel ID must differ from both `DISCORD_CHAT_CHANNEL_ID` and `DISCORD_ADMIN_CHANNEL_ID`. Discord supports per-command channel permissions, so administrators can optionally hide `/character-say` outside the roleplay channel: open **Server Settings → Integrations → FoundryMarches bot → Commands → /character-say**, add channel overrides, allow the dedicated roleplay channel, and deny other channels. Discord's command picker then hides the command where the member has no permission. The confirmation fallback remains available wherever the command is still permitted; Backend channel checks remain authoritative.
+
+### Required configuration and permissions
+
+- Set `DISCORD_ROLEPLAY_CHANNEL_ID` to the ID of the dedicated public roleplay text channel.
+- Set `FOUNDRY_PUBLIC_BASE_URL` to the externally reachable HTTPS Foundry base URL so token images stored as relative paths can be used as webhook avatars.
+- Create a dedicated text channel and copy its ID with Developer Mode. Set it as `DISCORD_ROLEPLAY_CHANNEL_ID`; it must not be the admin or ordinary bridge channel.
+- Grant the bot **View Channel**, **Send Messages**, and **Manage Webhooks** in the roleplay channel. No Message Content Intent is needed for this command; do not enable a privileged Gateway intent for it.
+- In Discord Developer Portal → OAuth2 → URL Generator, the bot installation uses the existing `bot` and `applications.commands` scopes. If reinstalling/reauthorizing the bot, include the **Manage Webhooks** bot permission alongside View Channels and Send Messages. If it is already installed, you can grant Manage Webhooks to its server role and channel override without changing intents.
+- In Server Settings → Integrations → FoundryMarches bot → Commands → `/character-say`, add a channel override: allow the dedicated roleplay channel and deny all other channels. This makes Discord hide the command outside the roleplay channel; Backend still rejects a wrong-channel interaction.
+- The Backend service token remains server-to-server; no Relay write key or additional Foundry write scope is used.
