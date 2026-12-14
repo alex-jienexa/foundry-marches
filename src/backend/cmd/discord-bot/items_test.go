@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"strings"
+	"strconv"
 	"testing"
 
 	"github.com/bwmarrin/discordgo"
@@ -261,5 +262,46 @@ func TestItemSearchComponentsTruncateButtonLabelsToDiscordLimit(t *testing.T) {
 	}
 	if !strings.HasSuffix(button.Label, "…") {
 		t.Fatalf("long button label should be visibly truncated: %q", button.Label)
+	}
+}
+
+func TestInventorySelectorComponentsPaginateAllItems(t *testing.T) {
+	items := make([]inventoryItemChoice, 26)
+	for i := range items {
+		items[i] = inventoryItemChoice{
+			UUID: "Actor.source.Item.item-" + strconv.Itoa(i),
+			Name: "Предмет " + strconv.Itoa(i),
+			Type: "consumable", Category: "equipment",
+		}
+	}
+	flow := &selectionFlow{inventoryItems: items, page: 0}
+	first := inventorySelectorComponents("flowkey", flow)
+	if len(first) != 2 {
+		t.Fatalf("first page rows = %d, want selector and pagination rows", len(first))
+	}
+	row, ok := first[0].(discordgo.ActionsRow)
+	if !ok || len(row.Components) != 1 {
+		t.Fatalf("first page selector = %#v", first[0])
+	}
+	menu, ok := row.Components[0].(discordgo.SelectMenu)
+	if !ok || len(menu.Options) != 25 || menu.Options[0].Value != items[0].UUID || menu.Options[24].Value != items[24].UUID {
+		t.Fatalf("first page options = %#v", row.Components[0])
+	}
+	pages, ok := first[1].(discordgo.ActionsRow)
+	if !ok || len(pages.Components) != 3 {
+		t.Fatalf("pagination row = %#v", first[1])
+	}
+	previous := pages.Components[0].(discordgo.Button)
+	next := pages.Components[2].(discordgo.Button)
+	if !previous.Disabled || next.Disabled || next.CustomID != "fm-inventory-page:flowkey:1" {
+		t.Fatalf("page navigation = previous %+v, next %+v", previous, next)
+	}
+
+	flow.page = 1
+	second := inventorySelectorComponents("flowkey", flow)
+	secondRow := second[0].(discordgo.ActionsRow)
+	secondMenu := secondRow.Components[0].(discordgo.SelectMenu)
+	if len(secondMenu.Options) != 1 || secondMenu.Options[0].Value != items[25].UUID {
+		t.Fatalf("second page options = %#v", secondMenu.Options)
 	}
 }
