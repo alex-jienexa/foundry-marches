@@ -116,15 +116,8 @@ func (b *bot) handleCharacterSay(s *discordgo.Session, i *discordgo.InteractionC
 		b.offerRoleplayRepost(s, i, actorUUID, message)
 		return
 	}
-	// Acknowledge privately so the interaction stays within Discord's response
-	// deadline, then remove the ephemeral acknowledgement after successful publish.
-	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
-		Type: discordgo.InteractionResponseDeferredChannelMessageWithSource,
-		Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral},
-	}); err != nil {
-		log.Printf("Discord character roleplay acknowledgement failed: %v", err)
-		return
-	}
+	// The main interaction dispatcher already deferred this command ephemerally.
+	// Publish now, then remove that original response to keep successful sends silent.
 	_, err := b.publishRoleplayMessage(s, id, actorUUID, message, b.roleplayChannelID)
 	if err != nil {
 		log.Printf("Discord character roleplay publish failed: %v", err)
