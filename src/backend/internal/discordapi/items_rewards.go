@@ -238,6 +238,13 @@ func mustJSON(value any) []byte {
 	return encoded
 }
 
+func itemGrantQuantitySupported(item *pf2e.DecodedItem, quantity int, fromActor bool) bool {
+	if item == nil || quantity < 1 || quantity > 999 {
+		return false
+	}
+	return fromActor || item.Character.Quantity != nil || quantity == 1
+}
+
 func (h *Handler) giveAdventureItem(w http.ResponseWriter, r *http.Request) {
 	var req itemGiveRequest
 	if !decodeRequest(w, r, &req) {
@@ -334,7 +341,7 @@ WHERE a.id = $1
 		writeError(w, http.StatusUnprocessableEntity, "выдавать можно только предметы категории equipment")
 		return
 	}
-	if req.SourceCharacterID == "" && item.Character.Quantity == nil && req.Quantity != 1 {
+	if !itemGrantQuantitySupported(item, req.Quantity, req.SourceCharacterID != "") {
 		writeError(w, http.StatusUnprocessableEntity, "для предмета без подтверждённого поля количества безопасно поддерживается только 1 экземпляр")
 		return
 	}
