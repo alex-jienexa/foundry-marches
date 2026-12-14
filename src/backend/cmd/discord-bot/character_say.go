@@ -116,13 +116,24 @@ func (b *bot) handleCharacterSay(s *discordgo.Session, i *discordgo.InteractionC
 		b.offerRoleplayRepost(s, i, actorUUID, message)
 		return
 	}
-	name, err := b.publishRoleplayMessage(s, id, actorUUID, message, b.roleplayChannelID)
+	// Acknowledge privately so the interaction stays within Discord's response
+	// deadline, then remove the ephemeral acknowledgement after successful publish.
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseDeferredChannelMessageWithSource,
+		Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral},
+	}); err != nil {
+		log.Printf("Discord character roleplay acknowledgement failed: %v", err)
+		return
+	}
+	_, err := b.publishRoleplayMessage(s, id, actorUUID, message, b.roleplayChannelID)
 	if err != nil {
 		log.Printf("Discord character roleplay publish failed: %v", err)
 		b.edit(s, i, "Не удалось опубликовать сообщение от лица персонажа. Проверь доступ к персонажу и права бота в ролевом канале.", nil)
 		return
 	}
-	b.edit(s, i, fmt.Sprintf("Сообщение опубликовано от лица **%s**.", name), nil)
+	if err := s.InteractionResponseDelete(i.Interaction); err != nil {
+		log.Printf("Discord character roleplay acknowledgement cleanup failed: %v", err)
+	}
 }
 
 // offerRoleplayRepost keeps a wrong-channel command private and requires an
@@ -193,13 +204,20 @@ func (b *bot) handleRoleplayPublishConfirm(s *discordgo.Session, i *discordgo.In
 		b.reply(s, i, "Подтверждение устарело или принадлежит другому пользователю. Повтори команду в нужном канале.", nil)
 		return
 	}
-	name, err := b.publishRoleplayMessage(s, b.identity(i, u), pending.ActorUUID, pending.Message, b.roleplayChannelID)
-	if err != nil {
-		log.Printf("Discord confirmed roleplay repost failed: %v", err)
-		b.reply(s, i, "Не удалось опубликовать сообщение. Повтори команду в ролевом канале.", nil)
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseDeferredMessageUpdate,
+	}); err != nil {
+		log.Printf("Discord roleplay repost acknowledgement failed: %v", err)
 		return
 	}
-	b.reply(s, i, fmt.Sprintf("Сообщение опубликовано в ролевом чате от лица **%s**.", name), nil)
+	if _, err := b.publishRoleplayMessage(s, b.identity(i, u), pending.ActorUUID, pending.Message, b.roleplayChannelID); err != nil {
+		log.Printf("Discord confirmed roleplay repost failed: %v", err)
+		b.edit(s, i, "Не удалось опубликовать сообщение. Повтори команду в ролевом канале.", nil)
+		return
+	}
+	if err := s.InteractionResponseDelete(i.Interaction); err != nil {
+		log.Printf("Discord roleplay repost confirmation cleanup failed: %v", err)
+	}
 }
 
 func (b *bot) publishRoleplayMessage(s *discordgo.Session, id identity, actorUUID, message, channelID string) (string, error) {
