@@ -62,7 +62,7 @@ related_tasks:
 - Передавать тот же ID как `userId`; Relay применяет `scopedUserId` из ключа.
 - Не использовать кастомный параметр `publicOnly=true`: upstream Relay 4.0.0 его не поддерживает.
 - Upstream SSE передаёт плоский объект ChatMessage. Существующий декодер `foundryChatEvent` сохраняется.
-- User scoping — первая граница приватности. Поскольку поток может содержать whisper, адресованный integration user, bot дополнительно fail-closed проверяет `type=base`, явно пустой `whisper`, `blind=false`, `isRoll=false`, ID сообщения и ID автора. Пересылается только `chat-create`. HTML, rich Item cards и Foundry UUID references отклоняются.
+- User scoping — первая граница приватности. Поскольку поток может содержать whisper, адресованный integration user, bot дополнительно fail-closed проверяет `type=base`, явно пустой `whisper`, `isRoll=false`, ID сообщения и ID автора. Relay 4.0.0 в документированном ChatMessage/SSE payload не предоставляет поле `blind`; поэтому отсутствие этого поля не блокирует публичное сообщение, но явно переданное `blind=true` отклоняется. Нельзя использовать GM-scoped ключ: именно non-GM user binding остаётся основной границей видимости blind-сообщений. Пересылается только `chat-create`. HTML, rich Item cards и Foundry UUID references отклоняются.
 - Bot подавляет сообщения, созданные Headless user или пользователем, указанным в настройке chat-write, чтобы не возникал цикл Discord → Foundry → Discord.
 
 Два направления конфигурируются независимо. `DISCORD_CHAT_CHANNEL_ID` задаёт общий Discord-канал; write credentials включают Discord → Foundry, read credentials включают Foundry → Discord.

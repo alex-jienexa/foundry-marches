@@ -116,6 +116,55 @@ func TestConsumeFoundryChatStreamRequestsUserScopedMode(t *testing.T) {
 	}
 }
 
+func TestDecodeFoundryChatEventUnwrapsRelayCreateEnvelope(t *testing.T) {
+	raw := []byte(`{
+		"type": "chat",
+		"data": {
+			"eventType": "create",
+			"data": {
+				"id": "message-123",
+				"type": "base",
+				"content": "<p>Hello from Foundry</p>",
+				"author": {"id": "player-1", "name": "Player"},
+				"isRoll": false,
+				"whisper": []
+			}
+		}
+	}`)
+	message, err := decodeFoundryChatEvent(raw)
+	if err != nil {
+		t.Fatalf("decodeFoundryChatEvent() error = %v", err)
+	}
+	if message.ID != "message-123" || message.Type != "base" ||
+		message.Content != "<p>Hello from Foundry</p>" ||
+		message.Author.ID != "player-1" || message.Author.Name != "Player" ||
+		message.IsRoll == nil || *message.IsRoll || message.Whisper == nil || len(message.Whisper) != 0 {
+		t.Fatalf("decoded message = %+v", message)
+	}
+	if reason := foundryChatEventRejectionReason(&bot{}, message); reason != "" {
+		t.Fatalf("public message rejected after envelope decoding: %s", reason)
+	}
+}
+
+func TestDecodeFoundryChatEventRejectsUnexpectedEnvelope(t *testing.T) {
+	tests := []struct {
+		name string
+		raw  string
+	}{
+		{name: "wrong event type", raw: `{"data":{"eventType":"update","data":{"id":"message-1"}}}`},
+		{name: "missing message", raw: `{"data":{"eventType":"create","data":null}}`},
+		{name: "missing envelope", raw: `{"id":"message-1","type":"base"}`},
+		{name: "malformed JSON", raw: `{"data":`},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if _, err := decodeFoundryChatEvent([]byte(test.raw)); err == nil {
+				t.Fatal("decodeFoundryChatEvent() unexpectedly succeeded")
+			}
+		})
+	}
+}
+
 func TestPublicFoundryChatEventRequiresExplicitPublicMetadata(t *testing.T) {
 	falseValue := false
 	trueValue := true
@@ -133,6 +182,14 @@ func TestPublicFoundryChatEventRequiresExplicitPublicMetadata(t *testing.T) {
 	if !b.isPublicFoundryChatEvent(base) {
 		t.Fatal("explicit public base text message should pass")
 	}
+	// Relay 4.0 documented ChatMessage/SSE payload does not include `blind`
+	// for ordinary messages. The non-GM scoped subscription provides the
+	// visibility boundary; an explicit blind=true value is still rejected.
+	withoutBlind := base
+	withoutBlind.Blind = nil
+	if !b.isPublicFoundryChatEvent(withoutBlind) {
+		t.Fatal("public base text message without the undocumented blind field should pass")
+	}
 
 	tests := []struct {
 		name   string
@@ -142,7 +199,6 @@ func TestPublicFoundryChatEventRequiresExplicitPublicMetadata(t *testing.T) {
 		{name: "whisper recipient", mutate: func(m *foundryChatEvent) { m.Whisper = []string{"gm-user"} }},
 		{name: "missing roll marker", mutate: func(m *foundryChatEvent) { m.IsRoll = nil }},
 		{name: "roll", mutate: func(m *foundryChatEvent) { m.IsRoll = &trueValue }},
-		{name: "missing blind marker", mutate: func(m *foundryChatEvent) { m.Blind = nil }},
 		{name: "blind", mutate: func(m *foundryChatEvent) { m.Blind = &trueValue }},
 		{name: "non-base type", mutate: func(m *foundryChatEvent) { m.Type = "ic" }},
 		{name: "missing author", mutate: func(m *foundryChatEvent) { m.Author.ID = "" }},

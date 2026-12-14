@@ -1,3 +1,12 @@
+## Latest checkpoint — исправление Foundry → Discord для Relay 4.0.0 (2026-12-14)
+
+- По upstream документации Relay 4.0.0 подтверждено, что ChatMessage/SSE payload не содержит поле `blind` в обычном сообщении. Старый fail-closed фильтр требовал `blind=false` и поэтому молча отбрасывал каждое событие, в котором поле отсутствовало.
+- Исправление принимает отсутствие `blind` только при сохранении остальных условий: non-GM user-scoped subscription, `type=base`, `isRoll=false`, явно пустой `whisper`, непустые message/author IDs; явное `blind=true` остаётся запрещено.
+- Добавлено безопасное диагностическое логирование статуса SSE, причины отклонения без текста сообщения и успешной отправки в Discord.
+- Добавлен регрессионный тест на Relay 4.0 payload без `blind`; обновлены ADR-0006 и инструкция Discord bridge.
+- Изменения готовятся в отдельной ветке от актуального main. Не выполнять Production deploy; требуется CI и ручная проверка владельцем после сборки образов.
+- Следующий шаг: проверить Go tests/vet/formatting и CI, затем выдать владельцу commit/PR и команды DEV acceptance.
+
 ## Latest checkpoint — адаптация к upstream Foundry REST API Relay 4.0.0 (2026-12-14)
 
 - Владелец попросил адаптировать приложение к оригинальному ThreeHats Relay 4.0.0 после merge PR #7 в `main`.
