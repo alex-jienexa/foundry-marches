@@ -126,12 +126,12 @@ WHERE fa.world_id = $1
   AND c.status <> 'archived'
   AND fa.snapshot->>'type' IN ('character','npc')
   AND (
-    $2 = ''
+    NULLIF($2, '') IS NULL
     OR fa.snapshot->>'type' = 'npc'
     OR EXISTS (
       SELECT 1
       FROM adventure_signups s
-      WHERE s.adventure_id = $2::uuid
+      WHERE s.adventure_id = NULLIF($2, '')::uuid
         AND s.character_id = c.id
         AND s.state = 'confirmed'
     )
