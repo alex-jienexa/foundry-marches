@@ -128,3 +128,25 @@ func TestItemIdentityFromActorSnapshot(t *testing.T) {
 		t.Fatalf("item identity = %+v, %v", identity, ok)
 	}
 }
+
+func TestItemGrantQuantityRequiresKnownStackingForMultipleCopies(t *testing.T) {
+	unstacked := &pf2e.DecodedItem{}
+	if !itemGrantQuantitySupported(unstacked, 1, false) {
+		t.Fatal("one unstacked Item should be supported")
+	}
+	if itemGrantQuantitySupported(unstacked, 2, false) {
+		t.Fatal("multiple copies of an Item without a quantity field must be rejected")
+	}
+	if !itemGrantQuantitySupported(unstacked, 2, true) {
+		t.Fatal("Actor transfer quantity is validated against the source snapshot instead")
+	}
+	stackable := &pf2e.DecodedItem{}
+	quantity := 3
+	stackable.Character.Quantity = &quantity
+	if !itemGrantQuantitySupported(stackable, 3, false) {
+		t.Fatal("multiple copies should be supported when Foundry exposes a quantity field")
+	}
+	if itemGrantQuantitySupported(stackable, 0, false) || itemGrantQuantitySupported(stackable, 1000, false) {
+		t.Fatal("quantity outside 1–999 must be rejected")
+	}
+}
