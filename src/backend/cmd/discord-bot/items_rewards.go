@@ -478,7 +478,11 @@ func (b *bot) startItemGiveFlow(s *discordgo.Session, i *discordgo.InteractionCr
 	var targets struct {
 		Characters []character `json:"characters"`
 	}
-	if err := b.post(ItemTargetsPath, id, &targets); err != nil {
+	targetsPayload := struct {
+		identity
+		AdventureID string `json:"adventure_id,omitempty"`
+	}{id, strings.TrimSpace(adventureID)}
+	if err := b.post(ItemTargetsPath, targetsPayload, &targets); err != nil {
 		b.edit(s, i, "Не удалось получить список персонажей: "+err.Error(), nil)
 		return
 	}
@@ -576,6 +580,49 @@ func adventureSelectionComponents(key string, flow *selectionFlow) []discordgo.M
 		discordgo.Button{Label: "Выдать без приключения", Style: discordgo.SecondaryButton, CustomID: "fm-item-no-adventure:" + key},
 	}})
 	return rows
+}
+
+func (b *bot) refreshItemGiveTargets(s *discordgo.Session, i *discordgo.InteractionCreate, key, adventureID, adventureTitle string) {
+	u := interactionUser(i)
+	if u == nil {
+		b.edit(s, i, "Не удалось определить пользователя.", nil)
+		return
+	}
+	var targets struct {
+		Characters []character `json:"characters"`
+	}
+	payload := struct {
+		identity
+		AdventureID string `json:"adventure_id"`
+	}{b.identity(i, u), adventureID}
+	if err := b.post(ItemTargetsPath, payload, &targets); err != nil {
+		b.edit(s, i, "Не удалось получить подходящих получателей для приключения: "+err.Error(), nil)
+		return
+	}
+
+	b.mu.Lock()
+	flow, ok := b.flows[key]
+	valid := ok && flow.mode == "item-give" && flow.stage == "character" &&
+		flow.discordID == u.ID && flow.guildID == i.GuildID && time.Now().Before(flow.expiresAt) &&
+		flow.adventureID == adventureID
+	if valid {
+		flow.characters = targets.Characters
+		flow.page = 0
+	}
+	var components []discordgo.MessageComponent
+	if valid && len(flow.characters) > 0 {
+		components = b.characterSelectionComponents(key, flow)
+	}
+	b.mu.Unlock()
+	if !valid {
+		b.edit(s, i, "Выбор приключения устарел. Запусти выдачу предмета заново.", nil)
+		return
+	}
+	if len(targets.Characters) == 0 {
+		b.edit(s, i, "В приключении **"+escapeDiscordMarkdown(adventureTitle)+"** пока нет подтверждённых персонажей с привязанными Actor. Выдача не может быть продолжена.", nil)
+		return
+	}
+	b.edit(s, i, "Для приключения **"+escapeDiscordMarkdown(adventureTitle)+"** доступны только подтверждённые участники. Выбери персонажа-получателя:", components)
 }
 
 func operationUUIDPatternForBot(value string) bool {
