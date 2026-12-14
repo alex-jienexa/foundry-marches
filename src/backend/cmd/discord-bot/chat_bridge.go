@@ -212,10 +212,35 @@ func (b *bot) consumeFoundryChatStream(ctx context.Context, session *discordgo.S
 	return errors.New("Foundry chat event stream closed")
 }
 
-func (b *bot) forwardFoundryChatEvent(session *discordgo.Session, raw []byte, seen map[string]struct{}, order *[]string) {
+type foundryChatEventEnvelope struct {
+	Data struct {
+		EventType string          `json:"eventType"`
+		Data      json.RawMessage `json:"data"`
+	} `json:"data"`
+}
+
+func decodeFoundryChatEvent(raw []byte) (foundryChatEvent, error) {
+	var envelope foundryChatEventEnvelope
+	if err := json.Unmarshal(raw, &envelope); err != nil {
+		return foundryChatEvent{}, fmt.Errorf("decode event envelope: %w", err)
+	}
+	if envelope.Data.EventType != "create" {
+		return foundryChatEvent{}, fmt.Errorf("unsupported event type %q", envelope.Data.EventType)
+	}
+	if len(envelope.Data.Data) == 0 || string(envelope.Data.Data) == "null" {
+		return foundryChatEvent{}, errors.New("event has no message data")
+	}
 	var message foundryChatEvent
-	if err := json.Unmarshal(raw, &message); err != nil {
-		log.Printf("Ignoring malformed Foundry chat event")
+	if err := json.Unmarshal(envelope.Data.Data, &message); err != nil {
+		return foundryChatEvent{}, fmt.Errorf("decode message data: %w", err)
+	}
+	return message, nil
+}
+
+func (b *bot) forwardFoundryChatEvent(session *discordgo.Session, raw []byte, seen map[string]struct{}, order *[]string) {
+	message, err := decodeFoundryChatEvent(raw)
+	if err != nil {
+		log.Printf("Ignoring malformed Foundry chat event: %v", err)
 		return
 	}
 	if reason := foundryChatEventRejectionReason(b, message); reason != "" {
