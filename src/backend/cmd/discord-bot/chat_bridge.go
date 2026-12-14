@@ -19,16 +19,36 @@ import (
 )
 
 func validateRelayChatReadConfig(apiKey, userID, headlessUserID, relayBaseURL, relayClientID string) error {
-	configSet := apiKey != "" || userID != "" || headlessUserID != ""
+	configSet := apiKey != "" || userID != ""
 	if configSet && (apiKey == "" || userID == "" || headlessUserID == "") {
 		return errors.New("FOUNDRY_RELAY_CHAT_READ_API_KEY, FOUNDRY_RELAY_CHAT_READ_USER_ID and FOUNDRY_RELAY_HEADLESS_USER_ID must either all be set or all be empty")
 	}
 	if apiKey != "" && (relayBaseURL == "" || relayClientID == "") {
 		return errors.New("FOUNDRY_RELAY_BASE_URL and FOUNDRY_RELAY_CLIENT_ID are required for Foundry → Discord chat")
 	}
-	// In publicOnly mode the Relay's server-side allowlist, not the requested
-	// Foundry user identity, determines which messages can reach this stream.
-	// A GM ID (even one equal to the headless user ID) is therefore valid.
+	if apiKey != "" && userID == headlessUserID {
+		return errors.New("FOUNDRY_RELAY_CHAT_READ_USER_ID must be a separate non-GM user, not the Headless user")
+	}
+	// The Relay key must be scoped to this non-GM user. The stream may still
+	// include whispers addressed to that user, so the bot applies its own
+	// fail-closed public-message filter before forwarding anything to Discord.
+	return nil
+}
+
+func validateRelayChatReadChannelConfig(channelID, apiKey string) error {
+	if apiKey != "" && channelID == "" {
+		return errors.New("DISCORD_CHAT_CHANNEL_ID is required when FOUNDRY_RELAY_CHAT_READ_API_KEY is set")
+	}
+	return nil
+}
+
+func validateRelayChatWriteConfig(channelID, userID, headlessUserID string) error {
+	if userID != "" && channelID == "" {
+		return errors.New("DISCORD_CHAT_CHANNEL_ID is required when FOUNDRY_RELAY_CHAT_WRITE_USER_ID is set")
+	}
+	if userID != "" && (headlessUserID == "" || userID == headlessUserID) {
+		return errors.New("FOUNDRY_RELAY_CHAT_WRITE_USER_ID must be a separate non-GM user, not the Headless user")
+	}
 	return nil
 }
 
@@ -137,10 +157,8 @@ func (b *bot) consumeFoundryChatStream(ctx context.Context, session *discordgo.S
 	query := baseURL.Query()
 	query.Set("clientId", b.relayClientID)
 	query.Set("userId", b.relayChatReadUserID)
-	// The Relay enforces a server-side public-text allowlist before it writes
-	// any event to this stream. This permits a GM identity without exposing
-	// whispers, blind messages, rolls, updates or rich content.
-	query.Set("publicOnly", "true")
+	// Relay 4.0 applies the key's scopedUserId. Use a non-GM integration user;
+	// a GM-scoped stream would legitimately include private messages.
 	baseURL.RawQuery = query.Encode()
 
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL.String(), nil)
@@ -238,16 +256,17 @@ func (b *bot) forwardFoundryChatEvent(session *discordgo.Session, raw []byte, se
 	}
 }
 
-// Relay publicOnly=true is the primary privacy boundary: it rejects private,
-// blind, roll, non-OOC and rich-content events before SSE delivery. These
-// client-side checks are defense-in-depth and fail closed on missing metadata.
+// Relay user scoping limits the stream to messages visible to the configured
+// non-GM integration user. That user may still receive whispers addressed to it,
+// so these client-side checks are the final privacy boundary and fail closed.
 func (b *bot) isPublicFoundryChatEvent(message foundryChatEvent) bool {
 	return message.ID != "" &&
 		message.Type == "base" &&
 		message.IsRoll != nil && !*message.IsRoll &&
 		message.Whisper != nil && len(message.Whisper) == 0 &&
 		message.Blind != nil && !*message.Blind &&
-		message.Author.ID != "" && message.Author.ID != b.headlessUserID
+		message.Author.ID != "" && message.Author.ID != b.headlessUserID &&
+		message.Author.ID != b.chatWriteUserID
 }
 
 var (

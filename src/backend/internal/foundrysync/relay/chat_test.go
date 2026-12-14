@@ -17,6 +17,9 @@ func TestChatClientSendsOnlyPublicOOCMessage(t *testing.T) {
 		if r.URL.Query().Get("clientId") != "headless-world" {
 			t.Errorf("clientId = %q", r.URL.Query().Get("clientId"))
 		}
+		if r.URL.Query().Get("userId") != "relay-service-user" {
+			t.Errorf("userId = %q", r.URL.Query().Get("userId"))
+		}
 		if got := r.Header.Get("x-api-key"); got != "scoped-chat-key" {
 			t.Errorf("x-api-key = %q", got)
 		}
@@ -45,7 +48,7 @@ func TestChatClientSendsOnlyPublicOOCMessage(t *testing.T) {
 	defer server.Close()
 
 	client, err := NewChatClient(ChatConfig{
-		BaseURL: server.URL + "/relay/", ClientID: "headless-world", APIKey: "scoped-chat-key",
+		BaseURL: server.URL + "/relay/", ClientID: "headless-world", UserID: "relay-service-user", APIKey: "scoped-chat-key",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -60,10 +63,13 @@ func TestChatClientSendsOnlyPublicOOCMessage(t *testing.T) {
 }
 
 func TestChatClientRejectsInvalidConfigAndEmptyContent(t *testing.T) {
-	if _, err := NewChatClient(ChatConfig{BaseURL: "https://relay.example.test", ClientID: "client"}); err == nil {
+	if _, err := NewChatClient(ChatConfig{BaseURL: "https://relay.example.test", ClientID: "client", UserID: "user"}); err == nil {
 		t.Fatal("NewChatClient accepted a missing API key")
 	}
-	client, err := NewChatClient(ChatConfig{BaseURL: "https://relay.example.test", ClientID: "client", APIKey: "key"})
+	if _, err := NewChatClient(ChatConfig{BaseURL: "https://relay.example.test", ClientID: "client", APIKey: "key"}); err == nil {
+		t.Fatal("NewChatClient accepted a missing user binding")
+	}
+	client, err := NewChatClient(ChatConfig{BaseURL: "https://relay.example.test", ClientID: "client", UserID: "user", APIKey: "key"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +85,7 @@ func TestChatClientDoesNotRetryAmbiguousPost(t *testing.T) {
 		http.Error(w, "temporary failure", http.StatusServiceUnavailable)
 	}))
 	defer server.Close()
-	client, err := NewChatClient(ChatConfig{BaseURL: server.URL, ClientID: "client", APIKey: "key"})
+	client, err := NewChatClient(ChatConfig{BaseURL: server.URL, ClientID: "client", UserID: "user", APIKey: "key"})
 	if err != nil {
 		t.Fatal(err)
 	}

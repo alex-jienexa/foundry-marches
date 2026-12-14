@@ -80,6 +80,7 @@ type bot struct {
 	relayClientID             string
 	relayChatReadAPIKey       string
 	relayChatReadUserID       string
+	chatWriteUserID           string
 	headlessUserID            string
 	healthInterval            time.Duration
 	client                    *http.Client
@@ -393,8 +394,15 @@ func main() {
 	relayClientID := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CLIENT_ID"))
 	relayChatReadAPIKey := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CHAT_READ_API_KEY"))
 	relayChatReadUserID := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CHAT_READ_USER_ID"))
+	chatWriteUserID := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CHAT_WRITE_USER_ID"))
 	headlessUserID := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_HEADLESS_USER_ID"))
 	if err := validateRelayChatReadConfig(relayChatReadAPIKey, relayChatReadUserID, headlessUserID, relayBaseURL, relayClientID); err != nil {
+		log.Fatal(err)
+	}
+	if err := validateRelayChatReadChannelConfig(chatChannelID, relayChatReadAPIKey); err != nil {
+		log.Fatal(err)
+	}
+	if err := validateRelayChatWriteConfig(chatChannelID, chatWriteUserID, headlessUserID); err != nil {
 		log.Fatal(err)
 	}
 	campaignRoleID := strings.TrimSpace(os.Getenv("DISCORD_CAMPAIGN_ROLE_ID"))
@@ -409,7 +417,7 @@ func main() {
 	}
 	b := &bot{apiURL: strings.TrimRight(requiredEnv("BACKEND_INTERNAL_URL"), "/"), apiToken: apiToken,
 		guildID: guildID, foundryPublicBaseURL: foundryPublicBaseURL, campaignRoleID: campaignRoleID, adminChannelID: adminChannelID, chatChannelID: chatChannelID,
-		relayBaseURL: relayBaseURL, relayClientID: relayClientID, relayChatReadAPIKey: relayChatReadAPIKey, relayChatReadUserID: relayChatReadUserID, headlessUserID: headlessUserID, healthInterval: healthInterval,
+		relayBaseURL: relayBaseURL, relayClientID: relayClientID, relayChatReadAPIKey: relayChatReadAPIKey, relayChatReadUserID: relayChatReadUserID, chatWriteUserID: chatWriteUserID, headlessUserID: headlessUserID, healthInterval: healthInterval,
 		client: &http.Client{Timeout: 12 * time.Second}, syncClient: &http.Client{Timeout: 10 * time.Minute}, pending: make(map[string]pendingLink), pendingUnlinks: make(map[string]pendingUnlink),
 		flows: make(map[string]*selectionFlow), pendingItemGrants: make(map[string]pendingItemGrant), reportedErrors: make(map[string]time.Time)}
 	if len(apiToken) < 32 {
@@ -422,10 +430,12 @@ func main() {
 	s.Identify.Intents = discordgo.IntentsGuilds
 	b.session = s
 	s.AddHandler(b.handle)
-	if chatChannelID != "" {
+	if chatChannelID != "" && chatWriteUserID != "" {
 		s.Identify.Intents |= discordgo.IntentsGuildMessages | discordgo.IntentsMessageContent
 		s.AddHandler(b.handleChatMessage)
 		log.Printf("Discord → Foundry chat bridge enabled for channel=%s", chatChannelID)
+	} else if chatChannelID != "" {
+		log.Printf("Discord → Foundry chat bridge is disabled; FOUNDRY_RELAY_CHAT_WRITE_USER_ID is not configured")
 	} else {
 		log.Printf("DISCORD_CHAT_CHANNEL_ID is not set; Discord → Foundry chat bridge is disabled")
 	}

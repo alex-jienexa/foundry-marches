@@ -1,6 +1,6 @@
 # Переход Foundry Marches на оригинальный Foundry REST API Relay 4.0.0
 
-> Статус: аудит приложения выполнен; инструкция подготовлена. **Миграция не выполнялась**, production не переключался. Аудит сделан по ветке `feat/v0.3`, commit `7cfebfb996f618cde8e14de965eaebb6bc775637` (14.12.2026).
+> Статус: адаптация к upstream Relay 4.0.0 подготовлена в ветке `feat/relay-v4-adaptation`. Базовый срез — `main` после merge PR #7. **Миграция Relay и production cutover не выполнялись**; требуется DEV-проверка с реальным Relay 4.0.0.
 >
 > Целевая версия — официальный релиз [ThreeHats Relay 4.0.0](https://github.com/ThreeHats/foundryvtt-rest-api-relay/releases/tag/4.0.0), образ `threehats/foundryvtt-rest-api-relay:4.0.0`. Не использовать `latest` для production.
 
@@ -9,8 +9,8 @@
 Приложение обращается к Relay из двух Go-процессов:
 
 - **Backend API** — пакет `internal/foundrysync/relay`, конфигурация `FOUNDRY_RELAY_BASE_URL`, `FOUNDRY_RELAY_CLIENT_ID`, `FOUNDRY_RELAY_API_KEY`.
-- **Discord bot** — SSE-подписка Foundry → Discord через `FOUNDRY_RELAY_CHAT_READ_API_KEY`, `FOUNDRY_RELAY_CHAT_READ_USER_ID` и `FOUNDRY_RELAY_HEADLESS_USER_ID`.
-- Дополнительно Backend API отправляет Discord → Foundry сообщения через `FOUNDRY_RELAY_CHAT_API_KEY`.
+- **Discord bot** — SSE-подписка Foundry → Discord через `FOUNDRY_RELAY_CHAT_READ_API_KEY`, `FOUNDRY_RELAY_CHAT_READ_USER_ID` и `FOUNDRY_RELAY_HEADLESS_USER_ID`; для подавления echo также передаётся `FOUNDRY_RELAY_CHAT_WRITE_USER_ID`.
+- **Backend API** отправляет Discord → Foundry через `FOUNDRY_RELAY_CHAT_API_KEY` и `FOUNDRY_RELAY_CHAT_WRITE_USER_ID`.
 
 ### Используемые Relay API
 
@@ -19,8 +19,8 @@
 | `GET /search` | `actors.go`, `items.go` | Поиск Actor, World Items и Compendium Items | Совместим |
 | `GET /get` | `client.go`, `items.go` | Чтение Actor и Item по UUID | Совместим |
 | `POST /give` | `items.go` | Выдача/перемещение Item между Actor | Совместим по контракту; требуется `entity:write` |
-| `POST /chat` | `chat.go` | Отправка обычного публичного OOC-сообщения из Discord | Требует изменения прав/архитектуры |
-| `GET /chat/subscribe` | `discord-bot/chat_bridge.go` | SSE-поток новых сообщений Foundry | Требует адаптации клиента и прав |
+| `POST /chat` | `chat.go` | Отправка публичного OOC-сообщения от user-bound integration user | Совместим после выдачи `chat:write` и reverse-proxy guard |
+| `GET /chat/subscribe` | `discord-bot/chat_bridge.go` | SSE-поток сообщений, доступных integration user | Совместим с `events:subscribe` и non-GM user binding |
 
 Других прямых Relay HTTP endpoints, WebSocket API `/ws/api` или вызовов `/proxy-asset/*` в проверенной интеграции не обнаружено.
 
@@ -31,29 +31,29 @@
 - Выдача предмета через `POST /give`: приложение передаёт `fromUuid`, `toUuid`, `itemUuid`, `quantity`; эти поля есть в API 4.0.0.
 - Ответы Relay для этих операций остаются совместимы с текущими декодерами приложения. Тем не менее перед production cutover обязательна проверка на реальном Foundry world.
 
-### Что НЕ совместимо без изменений
+### Совместимость Chat bridge после адаптации приложения
 
-**Discord → Foundry.** В нашем Relay есть отдельный узкий scope `chat:send`, который разрешает только `POST /chat`. В оригинальном Relay 4.0.0 такого scope нет: есть общий `chat:write`, разрешающий:
-- `POST /chat` — отправка сообщения;
-- `DELETE /chat` — очистка всей истории чата;
-- `DELETE /chat/{messageId}` — удаление отдельного сообщения.
+**Discord → Foundry.** В upstream 4.0.0 нет старого узкого scope `chat:send`. Используется `chat:write`, который разрешает `POST /chat`, `DELETE /chat` (очистка всей истории) и `DELETE /chat/{messageId}`. Приложение теперь передаёт `userId`, соответствующий `scopedUserId` ключа, и использует отдельный key с `endpointAllowlist: ["/chat"]`. Точный allowlist исключает `/chat/{messageId}`, но не может различить POST и DELETE на точном пути `/chat`.
 
-Endpoint allowlist в 4.0.0 ограничивает URL path, но не HTTP method. Поэтому allowlist `/chat` **не отделяет POST от DELETE /chat**. Выдавать приложению `chat:write` вместо `chat:send` нельзя считать эквивалентной безопасной заменой: ключ получает право очищать историю чата. До появления отдельного узкого scope в upstream или отдельной проверенной method-фильтрации на reverse proxy направление Discord → Foundry следует отключить.
+Поэтому для сохранения безопасной отправки обязателен method-level guard на reverse proxy: блокировать все `DELETE /chat*` (405), оставляя `POST /chat`. Прямой доступ к Relay в обход proxy должен быть закрыт. Пример Caddy:
 
-**Foundry → Discord.** В нашем Relay есть кастомный `chat:subscribe` и серверный `publicOnly=true`, который перед отправкой SSE фильтрует сообщения и выдаёт нормализованный payload. В оригинальном Relay 4.0.0:
-- требуется `events:subscribe`, а не `chat:subscribe`;
-- `publicOnly=true` не реализован и не является границей безопасности;
-- серверная фильтрация приватности работает через Foundry user binding (`scopedUserId`) и параметр `userId`;
-- SSE отдаёт исходный envelope события модуля Foundry, а не нормализованное плоское сообщение, которое сейчас ожидает `foundryChatEvent` в Discord bot.
+```caddyfile
+@relayChatFlush {
+    path /chat*
+    method DELETE
+}
+respond @relayChatFlush "Method not allowed" 405
+```
 
-Следовательно, текущий Discord bot не должен подключаться к этому потоку без изменения парсера и повторной проверки privacy-фильтра. Для будущего включения потребуется:
-1. Перевести ключ на `events:subscribe`, ограничить его `endpointAllowlist: ["/chat/subscribe"]`, привязать к одному Relay client и к отдельному **не-GM** Foundry user через `scopedUserId`.
-2. Передавать тот же Foundry user ID в `userId`. Не использовать GM ID: в 4.0.0 нет кастомной серверной логики `publicOnly`, а GM видит приватные сообщения.
-3. Удалить зависимость от `publicOnly=true` и разобрать upstream envelope: событие содержит вложенные `data.eventType` и `data.data.message`; текущий код ожидает поля сообщения на верхнем уровне.
-4. Сохранить fail-closed правила: только `chat-create`, обычный текст, пустой `whisper`, без roll/rich content, без сообщений от Headless пользователя. Учесть, что Foundry v14 может опускать некоторые поля со значением false; трактовку отсутствующих полей нужно определить тестами, не ослабляя проверку приватности.
-5. Добавить тесты на публичное сообщение, whisper другому пользователю, whisper service-user, blind message, roll, rich content, malformed envelope и сообщение от Headless пользователя.
+Без этой блокировки нельзя включать Discord → Foundry.
 
-Поскольку Backend API сейчас требует, чтобы `DISCORD_CHAT_CHANNEL_ID` и `FOUNDRY_RELAY_CHAT_API_KEY` были заданы или пусты одновременно, на время перехода следует отключить **весь двусторонний chat bridge**. Одного выключения write key при сохранённом channel ID недостаточно.
+**Foundry → Discord.** Используется upstream `events:subscribe`, а не кастомный `chat:subscribe`. Ключ привязан к одному Relay client и к обычному **не-GM** Foundry user через `scopedClientId` и `scopedUserId`; allowlist — только `/chat/subscribe`. Приложение передаёт `userId`, но Relay принудительно применяет значение из ключа. `publicOnly=true` в upstream не используется.
+
+SSE в upstream 4.0.0 передаёт плоский объект ChatMessage (`id`, `content`, `type`, `author`, `speaker`, `whisper`, `blind`, `isRoll`, `rolls` и т. д.). Текущий `foundryChatEvent` уже декодирует именно эту форму, поэтому менять envelope-парсер не требуется. Но user-bound stream может включать whisper, адресованный integration user; Discord bot продолжает fail-closed проверку `whisper=[]`, `blind=false`, `isRoll=false`, `type=base` и обязательных полей. Ключ нельзя привязывать к GM, иначе сам Relay законно передаст этому пользователю приватные сообщения.
+
+Для исключения циклов bot отбрасывает сообщения от Headless user и от пользователя, указанного в `FOUNDRY_RELAY_CHAT_WRITE_USER_ID` (автор сообщений, созданных Discord bridge).
+
+Оба направления теперь включаются независимо: `DISCORD_CHAT_CHANNEL_ID` задаёт канал, write key + write user ID включают Discord → Foundry, read key + read user ID + Headless user ID включают Foundry → Discord.
 
 ### Разделение прав основного Backend API
 
@@ -69,8 +69,8 @@ Endpoint allowlist в 4.0.0 ограничивает URL path, но не HTTP me
 |---|---|---|---|---|
 | `FOUNDRY_RELAY_API_KEY` | Production | `entity:read`, `search` | `/get`, `/search` | Только чтение |
 | `FOUNDRY_RELAY_API_KEY` | Development | `entity:read`, `search`, `entity:write` | `/get`, `/search`, `/give` | Единственный write route — выдача Item |
-| `FOUNDRY_RELAY_CHAT_READ_API_KEY` | Оба окружения, только после адаптации к upstream | `events:subscribe` | `/chat/subscribe` | Client-bound + non-GM user-bound |
-| `FOUNDRY_RELAY_CHAT_API_KEY` | Оба окружения | **Не создавать пока** | — | `chat:write` слишком широк для текущей модели |
+| `FOUNDRY_RELAY_CHAT_API_KEY` | Оба окружения, если включена запись | `chat:write` | `/chat` | Client + non-GM user bound; proxy MUST block all `DELETE /chat*` |
+| `FOUNDRY_RELAY_CHAT_READ_API_KEY` | Оба окружения, если включено чтение | `events:subscribe` | `/chat/subscribe` | Client + non-GM user bound; bot фильтрует private events |
 
 Если Development и Production работают с одним Foundry world, у ключей будет один и тот же новый Relay client ID, но сами ключи и их scopes остаются разными. Если окружения используют разные Foundry worlds, каждый ключ ограничивается своим client ID.
 
@@ -91,6 +91,9 @@ Endpoint allowlist в 4.0.0 ограничивает URL path, но не HTTP me
 Обновить:
 - `FOUNDRY_RELAY_CLIENT_ID` — новый client ID, выданный после pairing;
 - `FOUNDRY_RELAY_API_KEY` — новый ключ для конкретного окружения;
+- `FOUNDRY_RELAY_CHAT_API_KEY` и `FOUNDRY_RELAY_CHAT_WRITE_USER_ID` — отдельная user-bound пара для Discord → Foundry;
+- `FOUNDRY_RELAY_CHAT_READ_API_KEY` и `FOUNDRY_RELAY_CHAT_READ_USER_ID` — отдельная user-bound пара для Foundry → Discord;
+- `FOUNDRY_RELAY_HEADLESS_USER_ID` — ID Headless-пользователя для подавления echo.
 - при необходимости `FOUNDRY_RELAY_BASE_URL`, только если публичный hostname изменится.
 
 В текущем приложении `FOUNDRY_RELAY_API_KEY` используется только Backend API. Discord bot получает отдельные Relay chat credentials; передавать основной API key в Discord bot не нужно.
@@ -153,6 +156,9 @@ services:
 
 Сохранить новый `.secrets.env` в резервной копии и ограничить доступ к нему. Если потерять файл с `CREDENTIALS_ENCRYPTION_KEY`, Relay не сможет расшифровать сохранённые пароли — их придётся ввести заново. Для чистой установки это новый независимый секрет; старый файл нужен только для восстановления старого Relay.
 
+**Отдельная проверка Foundry 14.371:** адаптация приложения в TASK-035 не меняет код Headless самого Relay. В нашем предыдущем сравнении upstream 4.0.0 имел отличия в login-form detection: Foundry 14.371 отдаёт `select#join-username[name="userId"]`, тогда как upstream 4.0.0 проверял старый `select[name="userid"]`. До cutover обязательно проверить Headless login именно на вашем Foundry 14.371. Если официальный 4.0.0 не распознаёт форму, перенести в upstream только selector detection/selection из нашего исправления, **не копируя целиком старый `headless.go`**. При переносе сохранить upstream `game.users` fallback для Foundry 14.366+, отправку обоих полей `userid` и `userId`, безопасное JS escaping, navigation/session cleanup и проверки disabled user. Это отдельная проверка Relay-сборки, не часть кода приложения.
+
+
 ## 5. Pairing и выпуск ключей
 
 1. Установить/обновить Foundry REST API module до **4.0.0** в нужном Foundry world. Для новых user-bound stream возможностей использовать модуль 4.0.0, а не полагаться на совместимость старого модуля.
@@ -193,19 +199,44 @@ curl -fsS https://relay.jiene.ru/key \
 4. Переключить Caddy upstream `relay.jiene.ru` на новый Relay port. Проверить конфигурацию Caddy и reload. Публичный HTTPS hostname и сертификат оставить прежними.
 5. Убедиться, что Foundry world paired с новым Relay и подключён. Если после обновления module pairing не сохранился — выполнить pairing заново.
 6. Обновить Production `.env.prod` и Development `.env.dev`: новый `FOUNDRY_RELAY_CLIENT_ID` и соответствующий новому Relay `FOUNDRY_RELAY_API_KEY`. Оставить `FOUNDRY_WORLD_ID` и `FOUNDRY_RELAY_SECRET_REF` без изменений.
-7. На время первого запуска оставить пустыми `DISCORD_CHAT_CHANNEL_ID`, `FOUNDRY_RELAY_CHAT_API_KEY`, `FOUNDRY_RELAY_CHAT_READ_API_KEY`, `FOUNDRY_RELAY_CHAT_READ_USER_ID`, `FOUNDRY_RELAY_HEADLESS_USER_ID`. Это временно отключает обе стороны chat bridge, несовместимые с upstream без изменений кода.
+7. Для первого запуска оставить chat bridge credentials пустыми, чтобы проверить базовую Relay интеграцию отдельно. `FOUNDRY_RELAY_HEADLESS_USER_ID` можно заполнить заранее; если write bridge будет включён, API требует его и проверяет, что write user отличается от Headless user.
 8. Запустить DEV Backend API. Проверить `/api/internal/discord/integration-status`, Actor sync, поиск/чтение Items и DEV-only операции выдачи Item.
 9. Запустить Production Backend API с read-only key. Проверить integration status и read-only sync. В Production не выдавать `entity:write`; операции Item write должны оставаться недоступны до отдельного решения.
-10. Запустить Discord bot и проверить обычные Discord функции, не зависящие от Relay chat bridge.
+10. Запустить Discord bot и проверить обычные Discord функции. Chat bridge включать отдельно после настройки scopes, user bindings и reverse-proxy guard по разделу 8.
 11. Проверить логи на 401/403/404/429, ошибки pairing/headless, число найденных Actor и результаты sync. После успешной проверки возобновить расписание синхронизации.
 
-## 8. Возврат chat bridge
+## 8. Настройка Chat bridge для Relay 4.0.0
 
-Не включать chat bridge только заменой названий scopes.
+Направления независимы. Можно включить только чтение Foundry → Discord, только запись Discord → Foundry или оба.
 
-- **Foundry → Discord:** сначала адаптировать `chat_bridge.go` к upstream SSE envelope, использовать отдельный ключ `events:subscribe` с `endpointAllowlist: ["/chat/subscribe"]`, client binding и non-GM user binding. Затем провести privacy acceptance.
-- **Discord → Foundry:** сначала получить upstream scope, эквивалентный нашему `chat:send`, либо согласовать и проверить method-level запрет DELETE на reverse proxy. Не использовать `chat:write` без дополнительной защиты. Если делать reverse-proxy method filter, он должен блокировать `DELETE /chat` и `DELETE /chat/*`, а прямой доступ к Relay мимо proxy должен быть закрыт.
-- После адаптации разделить конфигурацию channel/read/write так, чтобы можно было включать каждое направление независимо. Сейчас Backend API требует совместного наличия `DISCORD_CHAT_CHANNEL_ID` и `FOUNDRY_RELAY_CHAT_API_KEY`.
+### Ключ Discord → Foundry
+
+- Scope: `chat:write`.
+- `scopedClientId`: новый client ID Foundry world.
+- `scopedUserId`: обычный non-GM integration user.
+- `endpointAllowlist`: ровно `/chat`.
+- Env в API и bot: `FOUNDRY_RELAY_CHAT_WRITE_USER_ID` равен `scopedUserId`; API также получает `FOUNDRY_RELAY_CHAT_API_KEY` и `FOUNDRY_RELAY_HEADLESS_USER_ID`. Write user ID обязан отличаться от Headless GM ID.
+
+**Обязательное условие:** на публичном reverse proxy блокировать все `DELETE /chat*`. Endpoint allowlist ограничивает path, но не method. Убедиться, что прямой порт Relay не доступен извне. Только после проверки POST разрешён, DELETE запрещён можно задавать `DISCORD_CHAT_CHANNEL_ID` и write credentials.
+
+### Ключ Foundry → Discord
+
+- Scope: `events:subscribe`.
+- `scopedClientId`: новый client ID.
+- `scopedUserId`: обычный non-GM integration user (не GM).
+- `endpointAllowlist`: ровно `/chat/subscribe`.
+- Env: `FOUNDRY_RELAY_CHAT_READ_API_KEY`, `FOUNDRY_RELAY_CHAT_READ_USER_ID` (должен совпадать со scopedUserId), `FOUNDRY_RELAY_HEADLESS_USER_ID` и `DISCORD_CHAT_CHANNEL_ID`.
+
+Не передавать `publicOnly=true`: upstream Relay 4.0.0 не реализует эту кастомную опцию. User binding ограничивает видимость тем, что может читать non-GM user; bot дополнительно отклоняет все whispers, blind messages, rolls, неизвестные и неполные события. Не привязывать read key к GM.
+
+### Проверка
+
+1. Для read key подключиться к SSE и убедиться, что обычный публичный текст приходит, а приватные события не попадают в Discord после клиентского фильтра.
+2. Проверить whisper на другого пользователя, whisper на integration user, blind message, roll, non-base message, отсутствующие поля visibility и rich Item card.
+3. Для write key отправить публичное OOC сообщение из тестового Discord канала; убедиться, что автор — integration user, а не Headless GM.
+4. Убедиться, что сообщение не зацикливается обратно в Discord.
+5. С внешней стороны проверить `DELETE /chat?clientId=...` и `DELETE /chat/{messageId}?clientId=...` → 405, а `POST /chat?clientId=...` → успешное создание сообщения.
+6. Убедиться, что endpoint allowlist запрещает `DELETE /chat/{messageId}`, а proxy блокирует все DELETE-маршруты с префиксом `/chat`.
 
 ## 9. Rollback
 
@@ -230,7 +261,7 @@ curl -fsS https://relay.jiene.ru/key \
 - [ ] Development key имеет `entity:read`, `search`, `entity:write`, но endpoint allowlist допускает write только на `/give`.
 - [ ] Backend API успешно выполняет Actor search/get, Item search/get и DEV-only give/read-back.
 - [ ] Production остаётся read-only.
-- [ ] Chat bridge выключен до отдельной upstream-совместимой реализации и privacy-приёмки.
+- [ ] Включённые направления Chat bridge прошли privacy-приёмку; integration user отличается от Headless GM; `DELETE /chat` блокируется reverse proxy.
 - [ ] Production и Development используют новый Relay client ID и разные API keys.
 - [ ] Rollback procedure и повторный pairing со старым Relay понятны и доступны.
 

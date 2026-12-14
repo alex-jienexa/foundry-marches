@@ -1,3 +1,17 @@
+## Latest checkpoint — адаптация к upstream Foundry REST API Relay 4.0.0 (2026-12-14)
+
+- Владелец попросил адаптировать приложение к оригинальному ThreeHats Relay 4.0.0 после merge PR #7 в `main`.
+- Создана ветка `feat/relay-v4-adaptation` от main после PR #7; все изменения сведены в один коммит поверх актуального main `214c7467f0b520923287e03ed4ecc6e622024cfa`. Draft PR #8: https://github.com/alex-jienexa/foundry-marches/pull/8.
+- Создана задача TASK-035 и ADR-0006; ADR-0004 отмечен как исторический для кастомного Relay.
+- Backend Relay chat client передаёт `userId`; write config требует отдельного non-GM integration user и Headless GM ID.
+- Discord bot использует upstream `events:subscribe` + user-bound key; кастомный `publicOnly=true` удалён. Сохранены fail-closed проверки whisper/blind/roll и подавление Headless/write-user echo.
+- Chat bridge directions включаются независимо. Discord → Foundry использует `chat:write`; для него обязателен reverse-proxy guard, блокирующий все `DELETE /chat*` (405), и закрытый прямой порт Relay.
+- Исправлен PingRelay: HTTP 403 на корневом пути считается достижимостью Relay, поскольку endpoint allowlist scoped key может запрещать `/`; фактические scopes проверяются через `/search` и `/get`.
+- Project CI прошёл на исходном рабочем дереве commit `9b3dc5445fafc555bbd863ee54c6229419e5bce0`: Go formatting/tests/vet, Compose validation/build, documentation/operations checks и PostgreSQL 15/16/18 matrix. После сведения изменений в один commit поверх свежего main запущена повторная проверка финального head; ожидается её результат.
+- После CI статус TASK-035 переведён в `review`. Нужна ручная DEV-приёмка владельцем на чистом Relay 4.0.0; Production не затрагивался.
+- Никакие Relay credentials не выпускались/не использовались; pairing, deploy, Foundry writes и Production изменения не выполнялись.
+- Следующий шаг владельца: развернуть upstream Relay 4.0.0 в DEV, создать scoped keys, настроить non-GM integration user и Caddy DELETE guard, затем проверить Actor/Item API, DEV `/give` и оба направления Chat bridge.
+
 ## Latest checkpoint — TASK-030–033 implementation started (2026-12-13)
 
 - Added first code slice for negotiated Item deals: migration 0023, server-side deal/revision/line/approval/audit/outbox tables, participant-authorized Backend API, and Discord commands/cards for creating, listing, editing, approving, rejecting and cancelling offers.

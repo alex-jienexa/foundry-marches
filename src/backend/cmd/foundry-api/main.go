@@ -100,18 +100,23 @@ func run() error {
 
 	chatChannelID := strings.TrimSpace(os.Getenv("DISCORD_CHAT_CHANNEL_ID"))
 	chatAPIKey := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CHAT_API_KEY"))
-	if (chatChannelID == "") != (chatAPIKey == "") {
-		return errors.New("DISCORD_CHAT_CHANNEL_ID and FOUNDRY_RELAY_CHAT_API_KEY must either both be set or both be empty")
+	chatUserID := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CHAT_WRITE_USER_ID"))
+	headlessUserID := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_HEADLESS_USER_ID"))
+	chatWriteConfigured := chatAPIKey != "" || chatUserID != ""
+	if chatWriteConfigured && (chatChannelID == "" || chatAPIKey == "" || chatUserID == "" || headlessUserID == "" || chatUserID == headlessUserID) {
+		return errors.New("Discord → Foundry chat requires channel, chat key, a non-GM write user ID and a distinct FOUNDRY_RELAY_HEADLESS_USER_ID")
 	}
-	if chatChannelID != "" {
+	if chatWriteConfigured {
 		chatClient, err := relay.NewChatClient(relay.ChatConfig{
-			BaseURL: relayURL, ClientID: clientID, APIKey: chatAPIKey,
+			BaseURL: relayURL, ClientID: clientID, UserID: chatUserID, APIKey: chatAPIKey,
 		})
 		if err != nil {
 			return fmt.Errorf("configure Foundry chat bridge: %w", err)
 		}
 		discordHandler.SetChatBridge(chatChannelID, chatClient)
-		log.Printf("Discord → Foundry chat bridge enabled for configured channel")
+		log.Printf("Discord → Foundry chat bridge enabled for configured channel and scoped Foundry user")
+	} else if chatChannelID != "" {
+		log.Printf("Discord → Foundry chat bridge disabled; write key/user binding is not configured")
 	}
 
 	mux := http.NewServeMux()
