@@ -16,8 +16,8 @@ import (
 const maxItemSearchResults = 500
 
 var (
-	ErrItemSearchLimitReached = errors.New("Foundry Item search reached Relay's result limit; refusing an incomplete result set")
 	ErrInvalidItemSearch      = errors.New("invalid Foundry Item search response")
+	ErrItemSearchLimitReached = errors.New("Foundry Item search reached the maximum result limit")
 )
 
 // ItemReference is the stable, lightweight identity returned by Relay search.
@@ -131,10 +131,10 @@ func (c *Client) GiveItem(ctx context.Context, fromUUID, toUUID, itemUUID string
 
 // SearchItems searches the configured Foundry world and its available compendiums.
 // The existing read-only Relay key is used; this method never calls a write endpoint.
-func (c *Client) SearchItems(ctx context.Context, queryText string) ([]ItemReference, error) {
+func (c *Client) SearchItems(ctx context.Context, queryText string, limit int) ([]ItemReference, error) {
 	queryText = strings.TrimSpace(queryText)
-	if queryText == "" || len([]rune(queryText)) > 120 {
-		return nil, errors.New("Item search query must contain 1..120 characters")
+	if queryText == "" || len([]rune(queryText)) > 120 || limit < 1 || limit > maxItemSearchResults {
+		return nil, errors.New("invalid Item search query or result limit")
 	}
 
 	endpoint := *c.baseURL
@@ -143,7 +143,7 @@ func (c *Client) SearchItems(ctx context.Context, queryText string) ([]ItemRefer
 	query.Set("clientId", c.clientID)
 	query.Set("query", queryText)
 	query.Set("filter", "documentType:Item")
-	query.Set("limit", fmt.Sprint(maxItemSearchResults))
+	query.Set("limit", fmt.Sprint(limit))
 	endpoint.RawQuery = query.Encode()
 
 	var body []byte
@@ -207,7 +207,7 @@ func (c *Client) SearchItems(ctx context.Context, queryText string) ([]ItemRefer
 	if err != nil {
 		return nil, err
 	}
-	if truncated || len(items) >= maxItemSearchResults {
+	if limit == maxItemSearchResults && (truncated || len(items) >= maxItemSearchResults) {
 		return items, ErrItemSearchLimitReached
 	}
 	return items, nil

@@ -3,6 +3,7 @@ package discordapi
 import (
 	"testing"
 
+	"github.com/alex-jienexa/foundry-marches/internal/foundrysync/pf2e"
 	"github.com/alex-jienexa/foundry-marches/internal/foundrysync/relay"
 )
 
@@ -97,5 +98,56 @@ func TestItemQuantityReadbackRequiresExactDelta(t *testing.T) {
 	}
 	if itemQuantityDecreaseVerified(unstackedSource, removed, "item", "", 2) {
 		t.Fatal("an unstacked source item must not verify a multi-item transfer")
+	}
+}
+
+func TestItemQuantityIncreaseVerifiedByIdentityAllowsNewEmbeddedID(t *testing.T) {
+	identity := itemTransferIdentity{Name: "Healing Potion", Type: "consumable", Slug: "healing-potion"}
+	before := []byte(`{"_id":"target","type":"character","items":[
+		{"_id":"existing","name":"Healing Potion","type":"consumable","system":{"slug":"healing-potion","quantity":2}},
+		{"_id":"other","name":"Healing Potion","type":"consumable","system":{"slug":"lesser-healing-potion","quantity":9}}
+	]}`)
+	after := []byte(`{"_id":"target","type":"character","items":[
+		{"_id":"existing","name":"Healing Potion","type":"consumable","system":{"slug":"healing-potion","quantity":2}},
+		{"_id":"new-embedded-id","name":"Healing Potion","type":"consumable","system":{"slug":"healing-potion","quantity":2}},
+		{"_id":"other","name":"Healing Potion","type":"consumable","system":{"slug":"lesser-healing-potion","quantity":9}}
+	]}`)
+	if !itemQuantityIncreaseVerifiedByIdentity(before, after, identity, 2) {
+		t.Fatal("transfer should be verified when Foundry assigns a new embedded Item ID")
+	}
+	if itemQuantityIncreaseVerifiedByIdentity(before, after, identity, 3) {
+		t.Fatal("transfer must require the exact aggregate quantity increase")
+	}
+}
+
+func TestItemIdentityFromActorSnapshot(t *testing.T) {
+	snapshot := []byte(`{"_id":"source","type":"npc","items":[
+		{"_id":"source-item","name":"Healing Potion","type":"consumable","system":{"slug":"healing-potion","quantity":3}}
+	]}`)
+	identity, ok := itemIdentityFromSnapshot(snapshot, "source-item")
+	if !ok || identity.Name != "Healing Potion" || identity.Type != "consumable" || identity.Slug != "healing-potion" {
+		t.Fatalf("item identity = %+v, %v", identity, ok)
+	}
+}
+
+func TestItemGrantQuantityRequiresKnownStackingForMultipleCopies(t *testing.T) {
+	unstacked := &pf2e.DecodedItem{}
+	if !itemGrantQuantitySupported(unstacked, 1, false) {
+		t.Fatal("one unstacked Item should be supported")
+	}
+	if itemGrantQuantitySupported(unstacked, 2, false) {
+		t.Fatal("multiple copies of an Item without a quantity field must be rejected")
+	}
+	if !itemGrantQuantitySupported(unstacked, 2, true) {
+		t.Fatal("Actor transfer quantity is validated against the source snapshot instead")
+	}
+	stackable := &pf2e.DecodedItem{}
+	quantity := 3
+	stackable.Character.Quantity = &quantity
+	if !itemGrantQuantitySupported(stackable, 3, false) {
+		t.Fatal("multiple copies should be supported when Foundry exposes a quantity field")
+	}
+	if itemGrantQuantitySupported(stackable, 0, false) || itemGrantQuantitySupported(stackable, 1000, false) {
+		t.Fatal("quantity outside 1–999 must be rejected")
 	}
 }

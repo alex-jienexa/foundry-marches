@@ -17,7 +17,7 @@ func TestSearchItemsUsesReadOnlyRelaySearchAndPreservesSourceIdentity(t *testing
 			t.Errorf("request = %s %s, want GET /search", r.Method, r.URL.Path)
 		}
 		for key, want := range map[string]string{
-			"clientId": "relay-client", "query": "longsword", "filter": "documentType:Item", "limit": "500",
+			"clientId": "relay-client", "query": "longsword", "filter": "documentType:Item", "limit": "11",
 		} {
 			if got := r.URL.Query().Get(key); got != want {
 				t.Errorf("query %s = %q, want %q", key, got, want)
@@ -37,7 +37,7 @@ func TestSearchItemsUsesReadOnlyRelaySearchAndPreservesSourceIdentity(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	items, err := client.SearchItems(context.Background(), "longsword")
+	items, err := client.SearchItems(context.Background(), "longsword", 11)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestSearchItemsRejectsIncompleteQueryAndMalformedResults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := client.SearchItems(context.Background(), " "); err == nil {
+	if _, err := client.SearchItems(context.Background(), " ", 11); err == nil {
 		t.Fatal("empty query unexpectedly accepted")
 	}
 	if _, _, err := decodeItemSearchResponse([]byte(`{"type":"search-result","results":[{"documentType":"Item","name":"No UUID"}]}`)); !errors.Is(err, ErrInvalidItemSearch) {
@@ -65,7 +65,7 @@ func TestSearchItemsRejectsIncompleteQueryAndMalformedResults(t *testing.T) {
 	}
 }
 
-func TestSearchItemsRejectsTruncatedRelayResult(t *testing.T) {
+func TestSearchItemsRejectsTruncatedMaximumRelayResult(t *testing.T) {
 	var rows strings.Builder
 	rows.WriteString(`{"type":"search-result","results":[`)
 	for i := 0; i < maxItemSearchResults; i++ {
@@ -83,7 +83,7 @@ func TestSearchItemsRejectsTruncatedRelayResult(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	items, err := client.SearchItems(context.Background(), "item")
+	items, err := client.SearchItems(context.Background(), "item", maxItemSearchResults)
 	if !errors.Is(err, ErrItemSearchLimitReached) {
 		t.Fatalf("SearchItems() error = %v, want ErrItemSearchLimitReached", err)
 	}

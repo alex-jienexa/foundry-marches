@@ -1,15 +1,21 @@
 schema_version: '1.0'
 project_status: active
 health: at_risk
-updated_at: '2026-12-12T17:31:00+03:00'
-current_focus: "TASK-026 — стабилизация реализации завершена; ожидаются DEV acceptance и Party Sheet research"
-active_task: TASK-026
+updated_at: '2026-12-13T16:00:00+03:00'
+current_focus: "TASK-030–033 — реализация переговорных сделок, исполнения и аудита"
+active_task: TASK-030
 active_branch: feat/v0.3
-last_checkpoint: '2026-12-12: TASK-026 code and exact Item quantity read-back repaired; Project checks run 48986862804 passed on HEAD fd4c14351213cd46fb85d93dc063f2b04d243920 (Go format/tests/vet, Compose, docs, operations, PostgreSQL 15/16/18). Manual DEV acceptance and Party Sheet research remain outstanding.'
-last_verified_commit: fd4c14351213cd46fb85d93dc063f2b04d243920
+last_checkpoint: '2026-12-12: owner confirmed manual page-aware item search verification. TASK-027 documented and linked: add card action and Discord selection/confirmation flow over existing ItemTargetsPath and ItemGivePath. No implementation/CI or Relay call in this documentation step; revoked credential remains unusable.'
+last_verified_commit: 9568ce0661d261ed5e46011c05845496adabec5d
 open_blockers:
-- TASK-026: implementation CI passed; manual DEV acceptance for search/card/inventory/give/transfer/auth/idempotency/read-back and Party Sheet research remain outstanding
-- TASK-019: DEV-only Item addition is implemented under the owner-approved broad entity:write exception in ADR-0003; Item removal remains unimplemented; Production key stays read-only
+- 'TASK-030–033 implementation is in progress; current slice includes negotiation schema/API/Discord commands only; execution and admin outbox delivery remain to be completed/verified'
+- 'TASK-030–033: DB/API/Discord implementation for negotiated deals remains outstanding'
+- 'CI PostgreSQL 15/16/18 jobs for HEAD 278525a are still running at checkpoint'
+- 'TASK-027: task scope documented; implement item-card entry point and Discord adventure/recipient/quantity/confirmation flow over existing API; DEV mutation acceptance blocked pending new credential and explicit approval'
+- 'TASK-028: Party Sheet read-only research and separate owner decision remain outstanding; no Party Actor write is implemented'
+- 'TASK-029: reward operation ledger and /adventure-rewards history exist; draft reward management panel and safe recovery/retry remain unimplemented'
+- 'TASK-026: manual DEV acceptance for search/card/inventory/give/transfer/auth/idempotency/read-back remains outstanding'
+- TASK-019: Item removal remains unimplemented; ранее одобренный Relay key отозван владельцем; не использовать его
 - TASK-025: ручная DEV-приёмка и независимый RBAC/stale-interaction review ещё не выполнены
 - Игровая обратная связь после Production запуска ещё не собрана
 - Backup schedule не проверен на сервере; off-host replication не настроена/не подтверждена
@@ -26,8 +32,11 @@ open_blockers:
 - Foundry → Discord uses a client-bound chat:subscribe key and explicit publicOnly=true; a dedicated non-GM Foundry user/scopedUserId is not required
 - Automatic Production CD is blocked until TASK-014, TASK-018 and explicit owner approval
 next_actions:
-- TASK-026: после зелёного CI выполнить docs/testing/items-dev-acceptance.md на DEV; записать результаты Party Sheet research; оставить TASK-026 in_progress до ручной приёмки
-- TASK-026/TASK-019: проверить DEV-only existing FOUNDRY_RELAY_API_KEY with approved search + entity:write scope; сохранить fixed /give boundary; отдельно решить Item removal
+- TASK-026: оптимизация page-aware поиска вручную проверена владельцем; завершить остальные пункты DEV acceptance и не закрывать TASK-026 до полной приёмки
+- TASK-027: добавить кнопку «Выдать персонажу» в карточку и собрать Discord flow через ItemTargetsPath/ItemGivePath; не дублировать Backend write path
+- TASK-028: провести только read-only исследование Party Sheet; получить отдельное решение до любой записи
+- TASK-029: реализовать draft reward panel и безопасное восстановление операций
+- Relay: ранее одобренный ключ отозван владельцем; не использовать его. Для новых read/write credentials требуется отдельное действующее разрешение
 - TASK-026: reward history is implemented; исследовать Party Sheet на DEV только read-only и не добавлять Party target без отдельного решения
 - "TASK-025: владелец повторяет DEV-проверку `/help`, cancel modal reason, заявки всех состояний и публикацию в выбранный канал; затем подтвердить ручную приёмку"
 - TASK-025: выполнить ручную DEV-приёмку и независимый stale-interaction/RBAC review по docs/testing/adventure-dev-acceptance.md
@@ -48,8 +57,14 @@ next_actions:
 - Complete TASK-017 release automation and TASK-020 Bot→API connection lifecycle
 - TASK-021: feature acceptance is complete; retain known operational limitations (no offline SSE replay, no automatic retry after ambiguous POST timeout)
 - Pass TASK-018 deployment gate before any Production CD; keep automatic CD disabled without owner approval
-- TASK-019: implement Item removal only after separate security review; DEV-only Item addition remains limited to the approved fixed POST /give
+- TASK-019: Item removal remains unimplemented; any future Item write requires a new active credential and explicit owner authorization
 recent_changes:
+- '2026-12-13: Начата реализация TASK-030–033: revisioned deal schema, participant-authorized negotiation API and Discord commands; GM-side removal remains disabled pending verified Relay /remove contract'
+- '2026-12-13: Added card-origin Compendium/World Item grant modal and reused existing ItemTargetsPath/ItemGivePath flow; regression tests added; backend/docs/compose/operations checks passed; DB matrix pending'
+- "TASK-027: уточнён канонический TASK-027-item-give-to-character.md; подтверждён существующий API ItemTargetsPath/ItemGivePath; запланирован Discord flow из карточки; Relay credential отозван, DEV mutation acceptance заблокирована до нового разрешения"
+- "TASK-026: владелец подтвердил ручную проверку page-aware поиска; прочие критерии ручной приёмки TASK-026 остаются открыты"
+- "TASK-026: Relay search limit is now page-aware (11 for page 1, 21 for page 2); Discord results use continuous numbering; regression tests added; CI passed (run 49001652655); DEV acceptance pending"
+- "Spell projection: исправлено чтение традиций из system.traits.traditions вместо traits.value; добавлены damage/range/area/target/duration и тесты по реальным PF2e 8.7.0 JSON; CI и DEV acceptance ожидаются"
 - "TASK-026: exact read-back quantity deltas enforced for target grants and source transfers; single unstacked Item transfers supported only at quantity 1; regression tests and full Project checks run 48986862804 passed on fd4c14351213cd46fb85d93dc063f2b04d243920"
 - "TASK-026: repaired missing Discord item-give confirmation handler and UUID v4 generator; gofmt, Go tests/vet, Compose and PostgreSQL 15/16/18 passed in run 48986345742 on e3f2d197d88558857415d37e1d9656a8491b4a10; DEV acceptance remains pending"
 - "TASK-005: ручная DEV-приёмка подтверждена владельцем; базовый lifecycle, панель и Embed-запись приняты; TASK-025 создан для расширенного GM UX"

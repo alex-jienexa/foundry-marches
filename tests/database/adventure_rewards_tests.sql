@@ -9,6 +9,7 @@ DECLARE
   world uuid;
   adventure uuid;
   operation uuid := '27000000-0000-4000-8000-000000000099';
+  transfer_operation uuid := '27000000-0000-4000-8000-000000000098';
   inserted integer;
 BEGIN
   IF NOT has_table_privilege('foundry_api','adventure_reward_operations','SELECT')
@@ -54,6 +55,17 @@ BEGIN
     WHERE operation_id=operation;
   IF NOT EXISTS (SELECT 1 FROM adventure_reward_operations WHERE operation_id=operation AND status='needs_review') THEN
     RAISE EXCEPTION 'operation review state was not persisted';
+  END IF;
+
+  INSERT INTO adventure_reward_operations(operation_id,adventure_id,target_character_id,target_actor_uuid,
+    item_uuid,item_name,quantity,initiated_by,status)
+  VALUES(transfer_operation,NULL,'27000000-0000-4000-8000-000000000012','Actor.reward-target',
+    'Compendium.pf2e.equipment-srd.Item.reward-item','Ordinary transfer test item',1,gm,'processing');
+  IF NOT EXISTS (
+    SELECT 1 FROM adventure_reward_operations
+    WHERE operation_id=transfer_operation AND adventure_id IS NULL AND status='processing'
+  ) THEN
+    RAISE EXCEPTION 'ordinary transfer without adventure was not persisted';
   END IF;
 END $$;
 

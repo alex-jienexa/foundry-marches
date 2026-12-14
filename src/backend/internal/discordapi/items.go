@@ -2,6 +2,7 @@ package discordapi
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"sort"
 	"strings"
@@ -53,6 +54,7 @@ func (h *Handler) getItemDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	item, err := h.itemDetail.GetItem(r.Context(), req.UUID)
 	if err != nil {
+		log.Printf("Foundry Item detail failed for uuid=%q: %v", req.UUID, err)
 		writeError(w, http.StatusBadGateway, "не удалось получить предмет из Foundry")
 		return
 	}
@@ -84,11 +86,27 @@ func (h *Handler) searchItems(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "sort должен быть name или type")
 		return
 	}
+	const pageSize = 10
+	page := req.Page
+	if page < 1 {
+		page = 1
+	}
+	if page > 50 {
+		writeError(w, http.StatusBadRequest, "номер страницы должен быть от 1 до 50")
+		return
+	}
+	// Fetch only the requested prefix plus one look-ahead result.
+	searchLimit := itemSearchFetchLimit(page)
+	// Filters and player visibility are applied locally; retain the full bounded
+	// candidate set for those requests so pagination cannot skip matching Items.
+	if !canManage || strings.TrimSpace(req.Type) != "" || strings.TrimSpace(req.Source) != "" {
+		searchLimit = 500
+	}
 	if h.itemSearch == nil {
 		writeError(w, http.StatusServiceUnavailable, "поиск предметов Foundry временно недоступен")
 		return
 	}
-	items, err := h.itemSearch.SearchItems(r.Context(), query)
+	items, err := h.itemSearch.SearchItems(r.Context(), query, searchLimit)
 	if errors.Is(err, relay.ErrItemSearchLimitReached) {
 		writeError(w, http.StatusUnprocessableEntity, "слишком много совпадений; уточни поисковый запрос")
 		return
@@ -97,6 +115,7 @@ func (h *Handler) searchItems(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadGateway, "не удалось получить предметы из Foundry Relay")
 		return
 	}
+	hasMoreCandidates := searchLimit < 500 && len(items) == searchLimit
 	if !canManage {
 		publicItems := items[:0]
 		for _, item := range items {
@@ -107,15 +126,6 @@ func (h *Handler) searchItems(w http.ResponseWriter, r *http.Request) {
 		items = publicItems
 	}
 	items = filterItemSearchResults(items, req.Type, req.Source, req.Sort)
-	const pageSize = 10
-	page := req.Page
-	if page < 1 {
-		page = 1
-	}
-	if page > 50 {
-		writeError(w, http.StatusBadRequest, "номер страницы должен быть от 1 до 50")
-		return
-	}
 	start := (page - 1) * pageSize
 	if start > len(items) {
 		start = len(items)
@@ -125,8 +135,21 @@ func (h *Handler) searchItems(w http.ResponseWriter, r *http.Request) {
 		end = len(items)
 	}
 	writeJSON(w, http.StatusOK, itemSearchResponse{
-		Items: items[start:end], Page: page, PageSize: pageSize, Total: len(items), HasNext: end < len(items),
+		Items: items[start:end], Page: page, PageSize: pageSize, Total: len(items), HasNext: end < len(items) || hasMoreCandidates,
 	})
+}
+
+// itemSearchFetchLimit requests the current page prefix plus one look-ahead result.
+// Relay caps a search at 500 results.
+func itemSearchFetchLimit(page int) int {
+	if page < 1 {
+		page = 1
+	}
+	limit := page*10 + 1
+	if limit > 500 {
+		return 500
+	}
+	return limit
 }
 
 func filterItemSearchResults(items []relay.ItemReference, itemType, source, sortBy string) []relay.ItemReference {

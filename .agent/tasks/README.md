@@ -17,9 +17,9 @@ Copy `TASK_TEMPLATE.md` for new work. Use `created_at`, `updated_at`, `depends_o
 
 [ADR-0003](../decisions/ADR-0003-foundry-authority-and-read-only-relay.md) is binding for every task:
 - Foundry is the only source of truth for Actor sheet data and PF2e mechanics.
-- Relay access is read-only by default. Do not write XP, level, currency, attributes, abilities, ownership, permissions or arbitrary Actor data.
-- The only write exception is GM-authorized add/remove Item on an existing Actor, implemented only through the narrow scope in [TASK-019](TASK-019-gm-item-management.md).
-- Never implement a generic Relay write proxy. Every Item mutation requires authorization, audit, idempotency and read-back verification.
+- Relay access is read-only by default. Item writes are restricted by ADR-0005: fixed POST /give for GM grants and confirmed Actor-to-Actor deals; fixed POST /remove only for confirmed GM deals after exact Relay contract verification. Relay is not modified.
+- Never implement a generic Relay write proxy. Every Item mutation requires Backend authorization, durable audit, idempotency and read-back. Broad Relay entity:write is not a security boundary; Backend code is.
+- Currency, XP, level, attributes, ownership, permissions and arbitrary Actor writes remain forbidden.
 - Application-owned campaign state remains writable in the application DB; this does not grant Foundry write authority.
 
 ## FoundryMarches — задачи реализации
@@ -42,6 +42,12 @@ Copy `TASK_TEMPLATE.md` for new work. Use `created_at`, `updated_at`, `depends_o
 | 11. Расширенное | [TASK-013](TASK-013.md) | backlog | TASK-012 |
 | Расширенное управление приключениями | [TASK-025](TASK-025-adventure-gm-panel.md) | ready | TASK-005 |
 | v0.2.6 — предметы Foundry и награды | [TASK-026](TASK-026-v026-foundry-items-rewards.md) | in_progress | TASK-006, TASK-015, TASK-019, TASK-025 |
+| Выдача предметов персонажам приключения | [TASK-027](TASK-027-item-give-to-character.md) | in_progress | TASK-015, TASK-019, TASK-025, TASK-026 |
+| Переговорные сделки и версии предложений | [TASK-030](TASK-030-item-deal-negotiation.md) | in_progress | TASK-027 |
+| Исполнение обмена Actor → Actor | [TASK-031](TASK-031-actor-item-deal-execution.md) | in_progress | TASK-019, TASK-030 |
+| Сделки с Мастером и удаление Item | [TASK-032](TASK-032-gm-item-deals.md) | in_progress | TASK-019, TASK-030 |
+| Административный журнал сделок | [TASK-033](TASK-033-item-deal-admin-audit.md) | in_progress | TASK-030, TASK-031, TASK-032 |
+| UX сделок обмена предметами | [TASK-034](TASK-034-item-deals-ux.md) | done (с отложенной межпользовательской приёмкой) | TASK-030, TASK-031, TASK-032, TASK-033 |
 | Production stabilization | [TASK-014](TASK-014-production-stabilization.md) | in_progress | TASK-003 |
 | Foundry Item search (read-only) | [TASK-015](TASK-015-foundry-item-search.md) | in_progress | TASK-002, TASK-004 |
 | NPC Discord webhooks | [TASK-016](TASK-016-npc-discord-webhooks.md) | ready | TASK-003 |

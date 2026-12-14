@@ -1,3 +1,69 @@
+## Latest checkpoint — TASK-030–033 implementation started (2026-12-13)
+
+- Added first code slice for negotiated Item deals: migration 0023, server-side deal/revision/line/approval/audit/outbox tables, participant-authorized Backend API, and Discord commands/cards for creating, listing, editing, approving, rejecting and cancelling offers.
+- Any position edit creates a new revision; approvals are keyed by deal+revision. Offers do not reserve or mutate Foundry Items.
+- GM virtual-side flow currently supports catalog/world Item offers to a player's character. Player-to-GM Item removal remains disabled until the Relay 3.4.1 POST /remove contract is verified.
+- This is not completion of TASK-030–033: Actor→Actor execution, GM grant execution through the deal approval lifecycle, durable outbox claim/ack delivery to DISCORD_ADMIN_CHANNEL_ID, API/Discord tests, gofmt and full CI remain to be completed/verified.
+- No Relay API calls; revoked credential remains unused. No Production changes.
+- Next: verify/fix code with gofmt and CI, add operation execution and admin outbox worker, then test Discord interactions on DEV without Foundry mutation until a new credential and explicit owner approval are available.
+
+## Latest checkpoint — PR #7: выдача из карточки и архитектура сделок (2026-12-13)
+
+- PR Draft #7 в feat/v0.3; последние изменения: ADR-0005/FM-REQ-015 и задачи TASK-030–033.
+- TASK-027: в карточку Compendium/World Item добавлена кнопка «Выдать персонажу». Она открывает modal adventure UUID + quantity, затем использует существующий ItemTargetsPath, текущий character selection flow и одноразовое подтверждение ItemGivePath. Нового Backend/Relay write path нет.
+- Commit 278525a исправил gofmt; CI для этого HEAD: Backend, Documentation, Compose и Operations прошли; PostgreSQL 15/16/18 выполняются на момент checkpoint.
+- TASK-030: зафиксирована серверно-авторитетная модель переговоров с revision, встречными предложениями и сбросом подтверждений. TASK-031/032/033 отдельно описывают Actor→Actor execution, виртуальную сторону Мастера с /remove gate и admin audit/outbox.
+- Relay не изменяется. Ранее использованный Relay credential отозван; никаких Relay calls. Живая DEV acceptance требует нового credential и отдельного owner approval.
+- Валюта, магазины и покупка/продажа за монеты исключены. TASK-028/029 не запускать.
+- В текущем коде ещё не реализованы полноценные сделки TASK-030–033. Нельзя считать их завершёнными до DB/API/Discord реализации, тестов и DEV acceptance.
+- Не менять Production.
+
+## Latest checkpoint — оптимизация поиска предметов TASK-026 (2026-12-12)
+
+- Relay `GET /search` теперь получает параметр `limit` от Backend; Backend вычисляет лимит как `page * 10 + 1`, с верхней границей 500. Поэтому первая страница запрашивает 11 результатов, вторая — 21, чтобы получить look-ahead для `has_next`, вместо прежних 500 на каждый запрос.
+- Discord Item search нумерует результаты сквозным образом: `(page - 1) * page_size + index + 1`; на второй странице номера 11–20.
+- Добавлены тесты лимита страницы и сквозной нумерации. Project checks run `49001652655` прошёл; владелец подтвердил ручную DEV-проверку именно оптимизации поиска.
+- Изменения только в read-only Item search и отображении Discord. Реализация Discord flow TASK-027 ещё не начиналась; план уточнён в `.agent/tasks/TASK-027-item-give-to-character.md`.
+- Не вызывать Relay: ранее использованный Relay credential отозван владельцем. Ни DEV, ни Production не затрагивались.
+- TASK-026 остаётся `in_progress`: подтверждена проверка пагинации, но остальные пункты ручной DEV-приёмки (карточка, инвентарь, выдача/transfer, авторизация, idempotency, read-back и Party Sheet research) ещё не закрыты.
+
+## Latest checkpoint — точная проекция заклинаний PF2e 8.7.0 (2026-12-12)
+
+- По четырём реальным entity-result JSON из Foundry V14.361 / PF2e 8.7.0 уточнена схема Spell: время `system.time.value` (строка), традиции `system.traits.traditions`, признаки отдельно в `system.traits.value`, урон в индексированном `system.damage["0"].formula/type`, защита может быть `null` или `defense.save`, дистанция/область/цель/длительность имеют самостоятельные структуры.
+- Обнаружена ошибка предыдущей реализации: она искала традиции внутри `traits.value`, поэтому не показывала реальные традиции и смешивала их с признаками.
+- Исправлено извлечение традиций; добавлены урон, дистанция, область, цель и длительность; пустые традиции и `defense: null` корректно пропускаются. Добавлены тесты по реальным PF2e 8.7.0 JSON.
+- CI и ручная DEV-проверка Discord карточек после коммита ещё не выполнены. Relay не вызывался; credentials не использовались.
+
+## Latest checkpoint — TASK-027–029: аудит и декомпозиция наград (2026-12-12)
+
+- Созданы отдельные задачи TASK-027 (выдача персонажу), TASK-028 (исследование/выдача в PF2e Party Sheet) и TASK-029 (единая панель наград приключения).
+- TASK-027: базовая выдача через `/item-give`, подтверждение, idempotency, durable ledger, audit и точный Foundry read-back уже реализованы в рамках TASK-026. Не хватает запуска из карточки Item и полной ручной DEV-приёмки.
+- TASK-028: Party Actor не является целью; read-only исследование на целевой DEV Foundry V14/PF2e среде не выполнено. Задача заблокирована до исследования и отдельного решения владельца.
+- TASK-029: миграция 0022, журнал `/adventure-rewards` и операция выдачи уже существуют. Панель подготовки draft rewards и безопасное восстановление/retry ещё не реализованы.
+- Важное уточнение безопасности: ранее одобренный Relay credential владелец отозвал. Считать старое approval историческим; не использовать отозванный ключ и не выполнять Relay запросы/выдачи до появления отдельного действующего credential и необходимого разрешения. Production не затрагивалась.
+- Проверка была статическим аудитом GitHub-кода и документации. Тесты/CI и ручная DEV-приёмка в рамках этого документального разбиения не запускались.
+
+## Следующие действия
+
+1. Получить от владельца полный JSON одного заклинания через read-only `GET /get` с отдельным действующим ключом `entity:read`; не использовать отозванный credential.
+2. Завершить TASK-027: добавить действие из карточки Item и провести DEV acceptance.
+3. Выполнить read-only исследование Party Sheet для TASK-028 и получить отдельное решение до любой записи.
+4. Реализовать панель подготовки наград и безопасное восстановление операций по TASK-029.
+
+## Latest checkpoint — характеристики PF2e в карточках предметов (2026-12-12)
+
+- В Discord Item detail добавлены типовые характеристики: оружие (удержание, урон, шаг дистанции, руны), броня (категория, КД, предел Ловкости, требование Силы, штраф навыков, руны), заклинания (стоимость сотворения, традиции, тип спасброска и basic save).
+- Извлечение опирается на реальные PF2e поля из Actor fixture: `usage.value`, `damage`, `range`, `runes`, `category`, `acBonus`, `dexCap`, `strength`, `checkPenalty`; для spell используются `time.value`, `traits.value` и `defense.save`.
+- Добавлены unit tests для weapon/armor/spell projections. Отсутствующие характеристики не отображаются как нулевые значения; generic metadata не пытается печатать defense map.
+- Project checks run `48995069501` passed полностью на HEAD `0785d3631a8df040668391396cf035383c0d8d72`: backend Go format/tests/vet, Compose, Documentation, Operations, PostgreSQL 15/16/18.
+- Ручная проверка Discord карточек на DEV ещё не выполнена. Production и Relay не затрагивались; пользовательский Relay key отозван владельцем.
+
+## Следующий шаг
+
+1. На DEV проверить карточки оружия, брони и заклинания на реальных Compendium/World Items, включая ranged weapon, weapon без рун, armor с property rune и spell с basic Reflex save.
+2. Если структура конкретного spell/weapon отличается от подтверждённой схемы — добавить fixture и регрессионный тест; не показывать неизвестные map-значения напрямую.
+3. Сохранить TASK-026 в `in_progress` до ручной DEV-приёмки.
+
 ## Latest checkpoint — TASK-026 Item/reward vertical implementation (2026-12-12)
 
 - Work is in `feat/v0.3`. Implementation covers read-only Item search/detail, live Actor inventory lookup, GM-only reward addition through fixed Relay `POST /give`, operation ledger, audit, idempotency, read-back and Discord confirmation/history UX.
@@ -114,3 +180,14 @@ The following items belong to the earlier TASK-005 checkpoint and are retained a
 - Do not rewrite history or force-push.
 - Do not deploy or alter Production without explicit approval.
 - User-facing DEV tests use only North; additional worlds belong in PostgreSQL CI fixtures.
+
+
+## Latest checkpoint — TASK-027: выдача из карточки Item (2026-12-12)
+
+- Уточнён канонический `.agent/tasks/TASK-027-item-give-to-character.md`; отдельный дублирующий файл не создаётся.
+- По аудиту кода подтверждено: карточка строится в `showItemInfo` через `ItemDetailPath`; кнопки результатов поиска ведут в `handleItemInfoButton`. Отдельной кнопки запуска выдачи из карточки пока нет.
+- Работающий API уже подключён и должен быть повторно использован: `ItemTargetsPath` → `POST /api/internal/discord/items/targets` для списка персонажей; `ItemGivePath` → `POST /api/internal/discord/items/give` для выдачи. Backend `giveAdventureItem` уже выполняет GM/adventure/Actor checks, durable ledger, idempotency, audit и точный Foundry read-back.
+- План TASK-027: добавить в карточку действие «Выдать персонажу», затем Discord flow приключение → получатель → количество → сводка/подтверждение; pending state привязать к Discord user/guild и сделать одноразовым. Вызов существующего API оставить единственной точкой мутации.
+- Первая версия из карточки покрывает Compendium/World Item. Actor→Actor transfer остаётся в существующей команде до отдельного UX; Party Actor остаётся в TASK-028; общая панель наград — TASK-029.
+- Владелец подтвердил ручную проверку оптимизации пагинации поиска. Это закрывает именно проверку page-aware поиска, но не означает автоматическое закрытие TASK-026: остальные card/inventory/give/transfer/auth/idempotency/read-back и Party Sheet проверки по текущему acceptance остаются отдельными.
+- Relay credential отозван владельцем. Не использовать его и не вызывать Relay; реальная DEV-выдача ждёт нового действующего credential и отдельного разрешения. Документирование и кодирование Discord UX/тестов могут идти без Relay. Production не затрагивать.

@@ -72,6 +72,22 @@ func (h *Handler) adventureSignup(w http.ResponseWriter, r *http.Request) {
 	req.CharacterID = strings.TrimSpace(req.CharacterID)
 	req.Reason = strings.TrimSpace(req.Reason)
 
+	switch req.Action {
+	case "gm_list":
+		h.listGMAdventures(w, r, req.identityRequest)
+		return
+	case "manage_list", "edit_list", "reserve_list":
+		permission := map[string]string{
+			"manage_list":  "adventures.publish",
+			"edit_list":    "adventures.edit_others",
+			"reserve_list": "adventures.approve_signups",
+		}[req.Action]
+		_, ok := h.authorize(w, r.Context(), req.identityRequest, permission)
+		if ok {
+			h.listGMAdventuresForUser(w, r)
+		}
+		return
+	}
 	userID, ok := h.authorize(w, r.Context(), req.identityRequest, "adventures.signup")
 	if !ok {
 		return
@@ -110,8 +126,64 @@ func (h *Handler) adventureSignup(w http.ResponseWriter, r *http.Request) {
 		}
 		h.decideAdventureSignup(w, r, userID, req)
 	default:
-		writeError(w, http.StatusBadRequest, "action должен быть list, details, mine, apply, withdraw, accept или decline")
+		writeError(w, http.StatusBadRequest, "action должен быть list, gm_list, details, mine, apply, withdraw, accept или decline")
 	}
+}
+
+func (h *Handler) listGMAdventures(w http.ResponseWriter, r *http.Request, req identityRequest) {
+	_, ok := h.authorizeItemGM(w, r.Context(), req)
+	if !ok {
+		return
+	}
+	h.listGMAdventuresForUser(w, r)
+}
+
+func (h *Handler) listGMAdventuresForUser(w http.ResponseWriter, r *http.Request) {
+	rows, err := h.db.QueryContext(r.Context(), `
+SELECT a.id::text, a.title, a.description, a.status,
+       a.starts_at::text, a.duration_min, a.min_level, a.max_level, a.seats,
+       count(s.id) FILTER (WHERE s.state IN ('pending_confirmation','confirmed','offered'))::integer
+FROM adventures a
+JOIN application_state st ON st.singleton_id=1 AND st.active_campaign_id=a.campaign_id
+LEFT JOIN adventure_signups s ON s.adventure_id=a.id
+-- Adventure worlds are game_worlds IDs; h.worldID is a Foundry integration ID.
+-- Scope by the active campaign, which may contain multiple game worlds.
+WHERE a.campaign_id=st.active_campaign_id
+  -- Include every lifecycle state: GMs need to reopen drafts and inspect completed adventures.
+GROUP BY a.id
+ORDER BY CASE a.status
+  WHEN 'running' THEN 0 WHEN 'registration_open' THEN 1 WHEN 'registration_closed' THEN 2
+  WHEN 'completed' THEN 3 ELSE 4 END, a.starts_at NULLS LAST, a.created_at DESC
+`)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "не удалось получить приключения мастера")
+		return
+	}
+	defer rows.Close()
+	items := make([]adventureListItem, 0)
+	for rows.Next() {
+		var item adventureListItem
+		var starts sql.NullString
+		var duration sql.NullInt64
+		if err := rows.Scan(&item.ID, &item.Title, &item.Description, &item.Status, &starts,
+			&duration, &item.MinLevel, &item.MaxLevel, &item.Seats, &item.Occupied); err != nil {
+			writeError(w, http.StatusInternalServerError, "не удалось прочитать приключения мастера")
+			return
+		}
+		if starts.Valid {
+			item.StartsAt = &starts.String
+		}
+		if duration.Valid {
+			value := int(duration.Int64)
+			item.DurationMin = &value
+		}
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		writeError(w, http.StatusInternalServerError, "не удалось прочитать приключения мастера")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"adventures": items})
 }
 
 func (h *Handler) listPublishedAdventures(w http.ResponseWriter, r *http.Request, userID string) {

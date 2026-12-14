@@ -108,14 +108,48 @@ type pendingItemGrant struct {
 	discordID, guildID                                                       string
 	expiresAt                                                                time.Time
 }
+type adventureChoice struct {
+	ID       string  `json:"id"`
+	Title    string  `json:"title"`
+	Status   string  `json:"status"`
+	StartsAt *string `json:"starts_at"`
+	MinLevel int     `json:"min_level"`
+	MaxLevel int     `json:"max_level"`
+	Seats    int     `json:"seats"`
+	Occupied int     `json:"occupied"`
+}
+
+type adventureChoiceList struct {
+	Adventures []adventureChoice `json:"adventures"`
+}
+
+type inventoryItemChoice struct {
+	UUID     string
+	Name     string
+	Type     string
+	Category string
+	Quantity *int
+	Level    *int
+}
+
 type selectionFlow struct {
-	mode, stage, discordID, guildID, actorUUID, ownerDiscordID string
-	adventureID, itemUUID, sourceCharacterID                   string
-	quantity                                                   int
-	actors                                                     []actor
-	characters                                                 []character
-	page                                                       int
-	expiresAt                                                  time.Time
+	mode, stage, discordID, guildID, actorUUID, ownerDiscordID           string
+	adventureID, adventureTitle, itemUUID, itemName, sourceCharacterID   string
+	quantity                                                             int
+	actors                                                               []actor
+	characters                                                           []character
+	adventures                                                           []adventureChoice
+	inventoryItems                                                       []inventoryItemChoice
+	page                                                                 int
+	dealID, dealLineID                                                   string
+	dealRevision                                                         int
+	dealMode, dealTargetName, dealSourceName, dealItemUUID, dealItemName string
+	dealSourceID, dealTargetID                                           string
+	dealQuantity                                                         int
+	dealEditAction                                                       string
+	dealTargets                                                          []character
+	dealIDs                                                              []string
+	expiresAt                                                            time.Time
 }
 type identity struct {
 	GuildID        string   `json:"guild_id"`
@@ -141,6 +175,7 @@ type character struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
 	Status    string `json:"status"`
+	ActorUUID string `json:"actor_uuid,omitempty"`
 	OwnerName string `json:"owner_name,omitempty"`
 }
 
@@ -431,6 +466,15 @@ func main() {
 	}
 }
 
+func itemGiveCommandOptions() []*discordgo.ApplicationCommandOption {
+	return []*discordgo.ApplicationCommandOption{
+		{Name: "item_uuid", Description: "UUID предмета (для ручного/тестового режима)", Type: discordgo.ApplicationCommandOptionString, Required: true},
+		{Name: "quantity", Description: "Количество (1–999)", Type: discordgo.ApplicationCommandOptionInteger, Required: true},
+		{Name: "adventure_id", Description: "Найти приключение по названию", Type: discordgo.ApplicationCommandOptionString, Required: false, Autocomplete: true},
+		{Name: "source_character_id", Description: "UUID персонажа-источника для передачи Actor → Actor", Type: discordgo.ApplicationCommandOptionString, Required: false},
+	}
+}
+
 func registerCommands(s *discordgo.Session, appID, guildID string) error {
 	commands := []*discordgo.ApplicationCommand{
 		{Name: "help", Description: "Показать справку по боту"},
@@ -474,8 +518,10 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 		{Name: "item-info", Description: "Показать карточку предмета Foundry по UUID", Options: []*discordgo.ApplicationCommandOption{{Name: "uuid", Description: "UUID предмета Foundry или компендиума", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
 		{Name: "item-search", Description: "Найти предмет в компендиумах и мире Foundry", Options: []*discordgo.ApplicationCommandOption{{Name: "query", Description: "Название или часть названия предмета", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "page", Description: "Страница результатов (по умолчанию 1)", Type: discordgo.ApplicationCommandOptionInteger, Required: false}, {Name: "type", Description: "Тип предмета (weapon, armor и т. п.)", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "source", Description: "Источник: compendium, world или имя пака", Type: discordgo.ApplicationCommandOptionString, Required: false}, {Name: "sort", Description: "Сортировка: name или type", Type: discordgo.ApplicationCommandOptionString, Required: false}}},
 		{Name: "item-inventory", Description: "Просмотреть актуальный инвентарь выбранного Actor Foundry"},
-		{Name: "item-give", Description: "Выдать предмет из Foundry персонажу приключения", Options: []*discordgo.ApplicationCommandOption{{Name: "adventure_id", Description: "UUID приключения", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "item_uuid", Description: "UUID предмета Compendium или World Item", Type: discordgo.ApplicationCommandOptionString, Required: true}, {Name: "quantity", Description: "Количество (1–999)", Type: discordgo.ApplicationCommandOptionInteger, Required: true}, {Name: "source_character_id", Description: "UUID персонажа-источника для передачи Actor → Actor", Type: discordgo.ApplicationCommandOptionString, Required: false}}},
-		{Name: "adventure-rewards", Description: "Показать историю выдачи наград приключения", Options: []*discordgo.ApplicationCommandOption{{Name: "adventure_id", Description: "UUID приключения", Type: discordgo.ApplicationCommandOptionString, Required: true}}},
+		{Name: "item-give", Description: "Выдать снаряжение персонажу (обычно через кнопку в карточке предмета)", Options: itemGiveCommandOptions()},
+		{Name: "item-deal", Description: "Создать предложение обмена предметами"},
+		{Name: "item-deals", Description: "Показать мои переговорные сделки"},
+		{Name: "adventure-rewards", Description: "Показать историю выдачи наград приключения", Options: []*discordgo.ApplicationCommandOption{{Name: "adventure_id", Description: "Выбери приключение по названию", Type: discordgo.ApplicationCommandOptionString, Required: true, Autocomplete: true}}},
 		{Name: "integration-status", Description: "Проверить доступность API, Relay и Foundry"},
 		{Name: "role-grant", Description: "Назначить роль зарегистрированному участнику",
 			Options: []*discordgo.ApplicationCommandOption{
@@ -498,6 +544,16 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 				{Name: "role_key", Description: "Роль приложения", Type: discordgo.ApplicationCommandOptionString, Required: true,
 					Choices: []*discordgo.ApplicationCommandOptionChoice{{Name: "Игрок", Value: "player"}, {Name: "Мастер", Value: "gm"}}}}},
 	}
+	// Remove the former UUID-driven editor. The new card-based editor is the only supported UX.
+	if existing, err := s.ApplicationCommands(appID, guildID); err == nil {
+		for _, command := range existing {
+			if command.Name == "item-deal-edit" {
+				if err := s.ApplicationCommandDelete(appID, guildID, command.ID); err != nil {
+					log.Printf("could not remove legacy item-deal-edit command: %v", err)
+				}
+			}
+		}
+	}
 	commands = append(commands, adventureCommands()...)
 	for _, cmd := range commands {
 		if _, err := s.ApplicationCommandCreate(appID, guildID, cmd); err != nil {
@@ -505,6 +561,66 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 		}
 	}
 	return nil
+}
+
+func (b *bot) handleAdventureAutocomplete(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	data := i.ApplicationCommandData()
+	focused := ""
+	for _, option := range data.Options {
+		if option.Focused {
+			focused = option.StringValue()
+			break
+		}
+	}
+	action := "gm_list"
+	switch data.Name {
+	case "adventure-info", "adventure-apply":
+		action = "list"
+	case "adventure-manage", "adventure-panel", "adventure-announce":
+		action = "manage_list"
+	case "adventure-edit":
+		action = "edit_list"
+	case "adventure-reserve":
+		action = "reserve_list"
+	}
+	u := interactionUser(i)
+	if u == nil {
+		_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionApplicationCommandAutocompleteResult,
+			Data: &discordgo.InteractionResponseData{},
+		})
+		return
+	}
+	var result adventureChoiceList
+	payload := struct {
+		identity
+		Action string `json:"action"`
+	}{b.identity(i, u), action}
+	if err := b.post(AdventureSignupPath, payload, &result); err != nil {
+		log.Printf("Discord adventure autocomplete failed command=%s action=%s query=%q: %v", data.Name, action, focused, err)
+		_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionApplicationCommandAutocompleteResult,
+			Data: &discordgo.InteractionResponseData{},
+		})
+		return
+	}
+	query := strings.ToLower(strings.TrimSpace(focused))
+	log.Printf("Discord adventure autocomplete loaded command=%s action=%s query=%q adventures=%d", data.Name, action, query, len(result.Adventures))
+	choices := make([]*discordgo.ApplicationCommandOptionChoice, 0, 25)
+	for _, adventure := range result.Adventures {
+		if query != "" && !strings.Contains(strings.ToLower(adventure.Title), query) {
+			continue
+		}
+		label := truncateButtonLabel(adventure.Title + " · " + adventureStatusLabel(adventure.Status))
+		choices = append(choices, &discordgo.ApplicationCommandOptionChoice{Name: label, Value: adventure.ID})
+		if len(choices) == 25 {
+			break
+		}
+	}
+	_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionApplicationCommandAutocompleteResult,
+		Data: &discordgo.InteractionResponseData{Choices: choices},
+	})
 }
 
 func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
@@ -517,7 +633,14 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		return
 	}
 	if i.Type == discordgo.InteractionModalSubmit {
+		if b.handleItemGiveModalSubmit(s, i) || b.handleItemDealAddModal(s, i) || b.handleItemDealModalSubmit(s, i) || b.handleItemDealWizardModal(s, i) {
+			return
+		}
 		b.handleAdventureModalSubmit(s, i)
+		return
+	}
+	if i.Type == discordgo.InteractionApplicationCommandAutocomplete {
+		b.handleAdventureAutocomplete(s, i)
 		return
 	}
 	if i.Type != discordgo.InteractionApplicationCommand {
@@ -727,32 +850,11 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			b.edit(s, i, "Количество должно быть от 1 до 999.", nil)
 			return
 		}
-		var targets struct {
-			Characters []character `json:"characters"`
-		}
-		if err := b.post(ItemTargetsPath, id, &targets); err != nil {
-			b.edit(s, i, "Не удалось получить список персонажей: "+err.Error(), nil)
-			return
-		}
-		if len(targets.Characters) == 0 {
-			b.edit(s, i, "Нет связанных персонажей, которым можно выдать предмет.", nil)
-			return
-		}
-		flow := &selectionFlow{
-			mode: "item-give", stage: "character", discordID: u.ID, guildID: i.GuildID,
-			characters: targets.Characters, adventureID: o["adventure_id"], itemUUID: o["item_uuid"],
-			sourceCharacterID: o["source_character_id"], quantity: quantity, expiresAt: time.Now().Add(10 * time.Minute),
-		}
-		key, err := randomKey()
-		if err != nil {
-			b.edit(s, i, "Не удалось подготовить выбор получателя.", nil)
-			return
-		}
-		b.mu.Lock()
-		b.pruneFlowsLocked()
-		b.flows[key] = flow
-		b.mu.Unlock()
-		b.edit(s, i, "Выбери получателя награды. После выбора потребуется отдельное подтверждение:", b.characterSelectionComponents(key, flow))
+		b.startItemGiveFlow(s, i, id, u, o["item_uuid"], quantity, o["source_character_id"], o["adventure_id"])
+	case "item-deal":
+		b.startItemDealWizard(s, i, id, u)
+	case "item-deals":
+		b.listItemDealsCommand(s, i, id)
 	case "adventure-rewards":
 		o := commandOptions(i.ApplicationCommandData().Options)
 		var history struct {
@@ -1153,18 +1255,81 @@ func (b *bot) startMyCharacterLookup(s *discordgo.Session, i *discordgo.Interact
 }
 
 func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCreate) {
-	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-item-info:") {
+	data := i.MessageComponentData()
+	log.Printf("Discord component interaction received: interaction=%s custom_id=%q channel=%s message=%s", i.ID, data.CustomID, i.ChannelID, func() string {
+		if i.Message == nil {
+			return ""
+		}
+		return i.Message.ID
+	}())
+	if strings.HasPrefix(data.CustomID, "fm-item-info:") {
 		b.handleItemInfoButton(s, i)
+		return
+	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-item-give-start:") {
+		b.handleItemGiveStartButton(s, i)
+		return
+	}
+	if strings.HasPrefix(data.CustomID, "fm-item-no-adventure:") {
+		b.handleItemNoAdventureButton(s, i)
+		return
+	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-inventory-transfer:") {
+		b.handleInventoryTransferButton(s, i)
+		return
+	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-inventory-page:") {
+		b.handleInventoryPageButton(s, i)
+		return
+	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-inventory-item:") {
+		b.handleInventoryItemSelect(s, i)
+		return
+	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-item-transfer-start:") {
+		b.handleItemTransferStartButton(s, i)
 		return
 	}
 	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-item-give:") {
 		b.handleItemGiveButton(s, i)
 		return
 	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-list:") {
+		b.handleItemDealListComponent(s, i)
+		return
+	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-wizard:") {
+		b.handleItemDealWizardComponent(s, i)
+		return
+	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal:") {
+		b.handleItemDealComponent(s, i)
+		return
+	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-add:") || strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-add-source:") || strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-add-item:") || strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-add-publish:") || strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-add-cancel:") {
+		b.handleItemDealAddComponent(s, i)
+		return
+	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-line:") {
+		b.handleItemDealLineSelect(s, i)
+		return
+	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-edit-quantity:") {
+		b.handleItemDealEditQuantity(s, i)
+		return
+	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-remove:") {
+		b.handleItemDealRemove(s, i)
+		return
+	}
+	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-edit-publish:") || strings.HasPrefix(i.MessageComponentData().CustomID, "fm-deal-edit-cancel:") {
+		b.handleItemDealEditPublish(s, i)
+		return
+	}
 	if b.handleAdventureComponent(s, i) {
 		return
 	}
-	data := i.MessageComponentData()
+	data = i.MessageComponentData()
 	if strings.HasPrefix(data.CustomID, "fm-link:") || strings.HasPrefix(data.CustomID, "fm-unlink-confirm:") || strings.HasPrefix(data.CustomID, "fm-connect-undo:") || strings.HasPrefix(data.CustomID, "fm-character-review:") {
 		b.handleButton(s, i)
 		return
@@ -1193,6 +1358,11 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		b.reply(s, i, "Выбор недействителен или истёк. Запусти команду заново.", nil)
 		return
 	}
+	if flow.stage == "adventure" && !strings.HasPrefix(data.CustomID, "fm-adventure:") && !strings.HasPrefix(data.CustomID, "fm-page:") {
+		b.mu.Unlock()
+		b.reply(s, i, "Этот выбор приключения уже недействителен. Запусти команду заново.", nil)
+		return
+	}
 	if flow.stage == "actor" && !strings.HasPrefix(data.CustomID, "fm-actor:") && !strings.HasPrefix(data.CustomID, "fm-page:") {
 		b.mu.Unlock()
 		b.reply(s, i, "Этот выбор уже недействителен. Запусти команду заново.", nil)
@@ -1213,6 +1383,9 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		if flow.stage == "character" {
 			maxPage = (len(flow.characters) - 1) / 25
 		}
+		if flow.stage == "adventure" {
+			maxPage = (len(flow.adventures) - 1) / 25
+		}
 		if err != nil || page < 0 || page > maxPage {
 			b.mu.Unlock()
 			return
@@ -1228,6 +1401,42 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		return
 	}
 	selected := data.Values[0]
+	if flow.stage == "adventure" {
+		var chosen *adventureChoice
+		for n := range flow.adventures {
+			if flow.adventures[n].ID == selected {
+				chosen = &flow.adventures[n]
+				break
+			}
+		}
+		if chosen == nil {
+			b.mu.Unlock()
+			b.reply(s, i, "Приключение отсутствует в списке. Запусти команду заново.", nil)
+			return
+		}
+		flow.adventureID, flow.adventureTitle = chosen.ID, chosen.Title
+		flow.stage, flow.page = "character", 0
+		adventureID, adventureTitle, mode := chosen.ID, chosen.Title, flow.mode
+		components := b.characterSelectionComponents(key, flow)
+		b.mu.Unlock()
+		if mode == "item-give" {
+			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+				Type: discordgo.InteractionResponseDeferredMessageUpdate,
+			}); err != nil {
+				return
+			}
+			b.refreshItemGiveTargets(s, i, key, adventureID, adventureTitle)
+			return
+		}
+		_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionResponseUpdateMessage,
+			Data: &discordgo.InteractionResponseData{
+				Content:    "Теперь выбери персонажа-получателя для приключения **" + escapeDiscordMarkdown(adventureTitle) + "**:",
+				Components: components,
+			},
+		})
+		return
+	}
 	if flow.stage == "actor" {
 		var chosen *actor
 		for n := range flow.actors {
@@ -1366,50 +1575,12 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		if flow.mode == "item-inventory" {
 			delete(b.flows, key)
 			b.mu.Unlock()
-			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+				Type: discordgo.InteractionResponseDeferredMessageUpdate,
+			}); err != nil {
 				return
 			}
-			var inventory struct {
-				ActorUUID string `json:"actor_uuid"`
-				Items     []struct {
-					UUID     string `json:"uuid"`
-					Name     string `json:"name"`
-					Type     string `json:"type"`
-					Quantity *int   `json:"quantity"`
-					Level    *int   `json:"level"`
-				} `json:"items"`
-			}
-			if err := b.post(ItemInventoryPath, struct {
-				identity
-				CharacterID string `json:"character_id"`
-			}{b.identity(i, u), chosen.ID}, &inventory); err != nil {
-				b.edit(s, i, "Не удалось загрузить инвентарь Foundry: "+err.Error(), nil)
-				return
-			}
-			fields := make([]*discordgo.MessageEmbedField, 0, len(inventory.Items))
-			for _, item := range inventory.Items {
-				quantity := "?"
-				if item.Quantity != nil {
-					quantity = strconv.Itoa(*item.Quantity)
-				}
-				value := fmt.Sprintf("Тип: %s · Количество: %s\nUUID: %s", item.Type, quantity, truncateLabel(item.UUID))
-				if item.Level != nil {
-					value += " · Уровень: " + strconv.Itoa(*item.Level)
-				}
-				fields = append(fields, &discordgo.MessageEmbedField{Name: truncateLabel(item.Name), Value: value, Inline: false})
-			}
-			if len(fields) > 25 {
-				fields = fields[:25]
-			}
-			if len(fields) == 0 {
-				b.edit(s, i, "Инвентарь Actor "+escapeDiscordMarkdown(chosen.Name)+" пуст.", nil)
-				return
-			}
-			b.editEmbed(s, i, &discordgo.MessageEmbed{
-				Title:       truncateLabel(escapeDiscordMarkdown(chosen.Name)) + " · Инвентарь Foundry",
-				Description: "Актуальный снимок прочитан напрямую из Foundry. Actor: " + inventory.ActorUUID,
-				Color:       0x5865F2, Fields: fields,
-			})
+			b.showItemInventory(s, i, u, chosen.ID, chosen.Name)
 			return
 		}
 		if flow.mode == "item-give" {
@@ -1429,10 +1600,30 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 			b.mu.Unlock()
 			sourceLabel := "Compendium / World Item"
 			if flow.sourceCharacterID != "" {
-				sourceLabel = "Actor персонажа " + flow.sourceCharacterID
+				sourceLabel = "инвентарь выбранного персонажа"
+				for _, source := range flow.characters {
+					if source.ID == flow.sourceCharacterID {
+						sourceLabel = "инвентарь персонажа " + source.Name
+						break
+					}
+				}
 			}
-			message := fmt.Sprintf("Подтверди выдачу предмета\n\nПолучатель: %s\nИсточник: %s\nПредмет UUID: %s\nКоличество: %d\nПриключение: %s\n\nПосле подтверждения будет выполнена одна операция Relay и проверен Actor read-back. При неопределённом результате повторно не запускай выдачу.", escapeDiscordMarkdown(chosen.Name), sourceLabel, truncateLabel(flow.itemUUID), flow.quantity, flow.adventureID)
+			adventureLabel := flow.adventureTitle
+			if adventureLabel == "" {
+				adventureLabel = "выбранное приключение"
+			}
+			itemLabel := flow.itemName
+			if itemLabel == "" {
+				itemLabel = "предмет Foundry"
+			}
+			message := fmt.Sprintf("Подтверди выдачу предмета\n\nПолучатель: %s\nИсточник: %s\nПредмет: %s\nКоличество: %d\nПриключение: %s\n\nПосле подтверждения будет выполнена одна операция Relay и проверен Actor read-back. При неопределённом результате повторно не запускай выдачу.", escapeDiscordMarkdown(chosen.Name), sourceLabel, escapeDiscordMarkdown(itemLabel), flow.quantity, escapeDiscordMarkdown(adventureLabel))
 			components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "Подтвердить выдачу", Style: discordgo.SuccessButton, CustomID: "fm-item-give:" + pendingKey}}}}
+			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+				Type: discordgo.InteractionResponseDeferredMessageUpdate,
+			}); err != nil {
+				log.Printf("Discord item grant summary defer failed: interaction=%s: %v", i.ID, err)
+				return
+			}
 			b.edit(s, i, message, components)
 			return
 		}
@@ -1525,7 +1716,7 @@ func characterDetailComponents(key, activeSection string) []discordgo.MessageCom
 		{"overview", "Карточка"}, {"abilities", "Способности"}, {"skills", "Навыки"},
 		{"inventory", "Снаряжение"}, {"spells", "Заклинания"}, {"metrics", "Метрики кампании"},
 	}
-	buttons := make([]discordgo.MessageComponent, 0, len(sections))
+	buttons := make([]discordgo.MessageComponent, 0, len(sections)+1)
 	for _, section := range sections {
 		style, disabled := discordgo.SecondaryButton, false
 		if section.id == activeSection {
@@ -1536,9 +1727,14 @@ func characterDetailComponents(key, activeSection string) []discordgo.MessageCom
 			Label:    section.label, Style: style, Disabled: disabled,
 		})
 	}
+	buttons = append(buttons, discordgo.Button{
+		CustomID: "fm-detail:" + key + ":inventory-manage",
+		Label:    "Управлять инвентарём", Style: discordgo.SuccessButton,
+	})
 	return []discordgo.MessageComponent{
 		discordgo.ActionsRow{Components: buttons[:3]},
-		discordgo.ActionsRow{Components: buttons[3:]},
+		discordgo.ActionsRow{Components: buttons[3:6]},
+		discordgo.ActionsRow{Components: buttons[6:]},
 	}
 }
 
@@ -1580,6 +1776,23 @@ func (b *bot) handleCharacterDetailButton(s *discordgo.Session, i *discordgo.Int
 		return
 	}
 	id := b.identity(i, u)
+	if section == "inventory-manage" {
+		var targets struct {
+			Characters []character `json:"characters"`
+		}
+		if err := b.post(ItemTargetsPath, id, &targets); err != nil {
+			b.edit(s, i, "Не удалось открыть управление инвентарём: "+err.Error(), nil)
+			return
+		}
+		for _, target := range targets.Characters {
+			if target.ActorUUID == actorUUID {
+				b.showItemInventory(s, i, u, target.ID, target.Name)
+				return
+			}
+		}
+		b.edit(s, i, "Не удалось сопоставить персонажа с актуальным инвентарём Foundry. Обнови список персонажей и попробуй снова.", nil)
+		return
+	}
 	payload := map[string]any{"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs, "actor_uuid": actorUUID}
 	var details characterDetails
 	if err := b.post(CharacterDetailPath, payload, &details); err != nil {
@@ -1639,6 +1852,9 @@ func (b *bot) characterSelectionComponents(key string, flow *selectionFlow) []di
 func (b *bot) selectionComponents(key string, flow *selectionFlow) []discordgo.MessageComponent {
 	if flow.stage == "character" {
 		return b.characterSelectionComponents(key, flow)
+	}
+	if flow.stage == "adventure" {
+		return adventureSelectionComponents(key, flow)
 	}
 	return b.actorSelectionComponents(key, flow)
 }
@@ -3265,7 +3481,12 @@ func (b *bot) reply(s *discordgo.Session, i *discordgo.InteractionCreate, conten
 func (b *bot) edit(s *discordgo.Session, i *discordgo.InteractionCreate, content string, components []discordgo.MessageComponent) {
 	_, err := s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Content: &content, Components: &components})
 	if err != nil {
-		log.Printf("Discord response edit: %v", err)
+		customID := ""
+		if i.Type == discordgo.InteractionMessageComponent {
+			customID = i.MessageComponentData().CustomID
+		}
+		log.Printf("Discord response edit failed: interaction=%s application=%s type=%d token_present=%t custom_id=%q: %v",
+			i.ID, i.AppID, i.Type, i.Token != "", customID, err)
 	}
 }
 func randomKey() (string, error) {

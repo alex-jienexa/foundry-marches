@@ -53,3 +53,5 @@ Foundry VTT with PF2e owns the authoritative Actor sheet and all PF2e-derived ch
 ## Supersession
 
 This ADR supersedes any conflicting proposed write behavior in the imported Foundry architecture plan. It does not delete the historical source text.
+
+2026-12-13 scope clarification: ADR-0005 supersedes items 4–5 and fixed-writer details in item 8 only for its explicitly enumerated Item grant/deal use cases. The prohibition on currency and arbitrary Actor writes remains binding. Relay is not modified. The previously used Relay credential has since been revoked; do not use it.
