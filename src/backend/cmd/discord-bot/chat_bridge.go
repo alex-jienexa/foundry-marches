@@ -270,7 +270,7 @@ func (b *bot) forwardFoundryChatEvent(session *discordgo.Session, raw []byte, se
 	}
 	formatted := "**[" + escapeDiscordMarkdown(author) + "]**: " + escapeDiscordMarkdown(content)
 	formatted = truncateDiscordText(formatted, 2000)
-	_, err := session.ChannelMessageSendComplex(b.chatChannelID, &discordgo.MessageSend{
+	_, err = session.ChannelMessageSendComplex(b.chatChannelID, &discordgo.MessageSend{
 		Content: formatted,
 		AllowedMentions: &discordgo.MessageAllowedMentions{
 			Parse: []discordgo.AllowedMentionType{},
