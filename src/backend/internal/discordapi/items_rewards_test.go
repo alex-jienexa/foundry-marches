@@ -3,6 +3,7 @@ package discordapi
 import (
 	"testing"
 
+	"github.com/alex-jienexa/foundry-marches/internal/foundrysync/pf2e"
 	"github.com/alex-jienexa/foundry-marches/internal/foundrysync/relay"
 )
 
