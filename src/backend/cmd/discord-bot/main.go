@@ -54,6 +54,7 @@ const (
 	ItemGivePath              = "/api/internal/discord/items/give"
 	AdventureRewardsPath      = "/api/internal/discord/adventure/rewards"
 	ChatMessagePath           = "/api/internal/discord/chat/message"
+	CharacterRoleplayPath     = "/api/internal/discord/characters/roleplay"
 	CalendarStatePath         = "/api/internal/discord/calendar/state"
 	CalendarClockSetPath      = "/api/internal/discord/calendar/clock/set"
 	CalendarEditPath          = "/api/internal/discord/calendar/edit"
@@ -76,6 +77,7 @@ type bot struct {
 	campaignRoleID            string
 	adminChannelID            string
 	chatChannelID             string
+	roleplayChannelID         string
 	relayBaseURL              string
 	relayClientID             string
 	relayChatReadAPIKey       string
@@ -92,6 +94,7 @@ type bot struct {
 	pendingUnlinks            map[string]pendingUnlink
 	flows                     map[string]*selectionFlow
 	pendingItemGrants         map[string]pendingItemGrant
+	pendingRoleplayMessages   map[string]pendingRoleplayMessage
 	reportedErrors            map[string]time.Time
 	lastHealthState           string
 }
@@ -390,6 +393,10 @@ func main() {
 	guildID, apiToken := requiredEnv("DISCORD_GUILD_ID"), requiredEnv("DISCORD_BOT_API_TOKEN")
 	adminChannelID := strings.TrimSpace(os.Getenv("DISCORD_ADMIN_CHANNEL_ID"))
 	chatChannelID := strings.TrimSpace(os.Getenv("DISCORD_CHAT_CHANNEL_ID"))
+	roleplayChannelID := strings.TrimSpace(os.Getenv("DISCORD_ROLEPLAY_CHANNEL_ID"))
+	if err := validateRoleplayChannelConfig(roleplayChannelID, chatChannelID, adminChannelID); err != nil {
+		log.Fatal(err)
+	}
 	relayBaseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_BASE_URL")), "/")
 	relayClientID := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CLIENT_ID"))
 	relayChatReadAPIKey := strings.TrimSpace(os.Getenv("FOUNDRY_RELAY_CHAT_READ_API_KEY"))
@@ -416,10 +423,11 @@ func main() {
 		healthInterval = time.Duration(seconds) * time.Second
 	}
 	b := &bot{apiURL: strings.TrimRight(requiredEnv("BACKEND_INTERNAL_URL"), "/"), apiToken: apiToken,
-		guildID: guildID, foundryPublicBaseURL: foundryPublicBaseURL, campaignRoleID: campaignRoleID, adminChannelID: adminChannelID, chatChannelID: chatChannelID,
+		guildID: guildID, foundryPublicBaseURL: foundryPublicBaseURL, campaignRoleID: campaignRoleID,
+		adminChannelID: adminChannelID, chatChannelID: chatChannelID, roleplayChannelID: roleplayChannelID,
 		relayBaseURL: relayBaseURL, relayClientID: relayClientID, relayChatReadAPIKey: relayChatReadAPIKey, relayChatReadUserID: relayChatReadUserID, chatWriteUserID: chatWriteUserID, headlessUserID: headlessUserID, healthInterval: healthInterval,
 		client: &http.Client{Timeout: 12 * time.Second}, syncClient: &http.Client{Timeout: 10 * time.Minute}, pending: make(map[string]pendingLink), pendingUnlinks: make(map[string]pendingUnlink),
-		flows: make(map[string]*selectionFlow), pendingItemGrants: make(map[string]pendingItemGrant), reportedErrors: make(map[string]time.Time)}
+		flows: make(map[string]*selectionFlow), pendingItemGrants: make(map[string]pendingItemGrant), pendingRoleplayMessages: make(map[string]pendingRoleplayMessage), reportedErrors: make(map[string]time.Time)}
 	if len(apiToken) < 32 {
 		log.Fatal("DISCORD_BOT_API_TOKEN must contain at least 32 characters")
 	}
@@ -564,6 +572,7 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 			}
 		}
 	}
+	commands = append(commands, characterSayCommand())
 	commands = append(commands, adventureCommands()...)
 	for _, cmd := range commands {
 		if _, err := s.ApplicationCommandCreate(appID, guildID, cmd); err != nil {
@@ -650,7 +659,11 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		return
 	}
 	if i.Type == discordgo.InteractionApplicationCommandAutocomplete {
-		b.handleAdventureAutocomplete(s, i)
+		if i.ApplicationCommandData().Name == "character-say" {
+			b.handleCharacterSayAutocomplete(s, i)
+		} else {
+			b.handleAdventureAutocomplete(s, i)
+		}
 		return
 	}
 	if i.Type != discordgo.InteractionApplicationCommand {
@@ -667,6 +680,8 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	}
 	id := b.identity(i, u)
 	switch i.ApplicationCommandData().Name {
+	case "character-say":
+		b.handleCharacterSay(s, i, id)
 	case "help":
 		var status helpStatus
 		if err := b.post(HelpStatusPath, id, &status); err != nil {
@@ -1272,6 +1287,10 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		}
 		return i.Message.ID
 	}())
+	if strings.HasPrefix(data.CustomID, "fm-roleplay-publish:") {
+		b.handleRoleplayPublishConfirm(s, i)
+		return
+	}
 	if strings.HasPrefix(data.CustomID, "fm-item-info:") {
 		b.handleItemInfoButton(s, i)
 		return

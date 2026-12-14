@@ -187,6 +187,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.syncFoundryWorld(w, r)
 	case ChatMessagePath:
 		h.forwardDiscordChatMessage(w, r)
+	case CharacterRoleplayPath:
+		h.characterRoleplayRoster(w, r)
 	case CalendarConvertPath:
 		h.convertCalendarDate(w, r)
 	case CalendarStatePath:

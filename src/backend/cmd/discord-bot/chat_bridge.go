@@ -268,6 +268,28 @@ func (b *bot) forwardFoundryChatEvent(session *discordgo.Session, raw []byte, se
 		log.Printf("Ignoring Foundry chat event message=%s reason=empty-or-unsupported-content", message.ID)
 		return
 	}
+
+	// Character-authored Foundry messages join the dedicated roleplay channel.
+	// Ordinary OOC messages continue to use the existing general chat bridge.
+	speakerAlias := strings.TrimSpace(message.Speaker.Alias)
+	if b.roleplayChannelID != "" && speakerAlias != "" {
+		roleplayContent := truncateDiscordText(escapeDiscordMarkdown(content), 2000)
+		if err := b.publishFoundryRoleplayMessage(session, speakerAlias, roleplayContent); err != nil {
+			log.Printf("Could not publish Foundry character message=%s as webhook; using text fallback: %v", message.ID, err)
+			fallback := "**[" + escapeDiscordMarkdown(speakerAlias) + "]**: " + roleplayContent
+			_, fallbackErr := session.ChannelMessageSendComplex(b.roleplayChannelID, &discordgo.MessageSend{
+				Content:         fallback,
+				AllowedMentions: &discordgo.MessageAllowedMentions{Parse: []discordgo.AllowedMentionType{}},
+			})
+			if fallbackErr != nil {
+				log.Printf("Could not forward Foundry character message=%s to roleplay channel: %v", message.ID, fallbackErr)
+				return
+			}
+		}
+		log.Printf("Forwarded Foundry character chat message=%s to roleplay channel", message.ID)
+		return
+	}
+
 	formatted := "**[" + escapeDiscordMarkdown(author) + "]**: " + escapeDiscordMarkdown(content)
 	formatted = truncateDiscordText(formatted, 2000)
 	_, err = session.ChannelMessageSendComplex(b.chatChannelID, &discordgo.MessageSend{

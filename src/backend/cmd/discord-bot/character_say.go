@@ -1,0 +1,290 @@
+package main
+
+import (
+	"fmt"
+	"log"
+	"net/url"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/bwmarrin/discordgo"
+)
+
+type roleplayActor struct {
+	ActorUUID string `json:"actor_uuid"`
+	Name      string `json:"name"`
+	Status    string `json:"status"`
+	Image     string `json:"image,omitempty"`
+}
+
+type roleplayActorList struct {
+	Actors []roleplayActor `json:"actors"`
+}
+
+type pendingRoleplayMessage struct {
+	DiscordUserID string
+	GuildID       string
+	ActorUUID     string
+	Message       string
+	ExpiresAt     time.Time
+}
+
+func validateRoleplayChannelConfig(roleplayChannelID, chatChannelID, adminChannelID string) error {
+	if roleplayChannelID == "" {
+		return nil
+	}
+	if roleplayChannelID == chatChannelID || roleplayChannelID == adminChannelID {
+		return fmt.Errorf("DISCORD_ROLEPLAY_CHANNEL_ID must be different from DISCORD_CHAT_CHANNEL_ID and DISCORD_ADMIN_CHANNEL_ID")
+	}
+	return nil
+}
+
+func characterSayCommand() *discordgo.ApplicationCommand {
+	return &discordgo.ApplicationCommand{
+		Name:        "character-say",
+		Description: "Отправить сообщение от лица своего персонажа или NPC",
+		Options: []*discordgo.ApplicationCommandOption{
+			{Name: "character", Description: "Выбери персонажа (доступные варианты зависят от твоих прав)", Type: discordgo.ApplicationCommandOptionString, Required: true, Autocomplete: true},
+			{Name: "message", Description: "Сообщение с поддержкой форматирования Discord", Type: discordgo.ApplicationCommandOptionString, Required: true, MaxLength: 2000},
+		},
+	}
+}
+
+func (b *bot) handleCharacterSayAutocomplete(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	data := i.ApplicationCommandData()
+	query := ""
+	for _, option := range data.Options {
+		if option.Focused {
+			query = option.StringValue()
+			break
+		}
+	}
+	choices := make([]*discordgo.ApplicationCommandOptionChoice, 0, 25)
+	if b.roleplayChannelID != "" {
+		u := interactionUser(i)
+		if u != nil {
+			var result roleplayActorList
+			payload := struct {
+				identity
+				Action string `json:"action"`
+				Query  string `json:"query"`
+			}{b.identity(i, u), "list", query}
+			if err := b.post(CharacterRoleplayPath, payload, &result); err != nil {
+				log.Printf("Discord character autocomplete failed: %v", err)
+			} else {
+				for _, actor := range result.Actors {
+					label := actor.Name
+					if actor.Status == "npc" {
+						label += " · NPC"
+					}
+					label = truncateButtonLabel(label)
+					if label == "" || actor.ActorUUID == "" {
+						continue
+					}
+					choices = append(choices, &discordgo.ApplicationCommandOptionChoice{Name: label, Value: actor.ActorUUID})
+					if len(choices) == 25 {
+						break
+					}
+				}
+			}
+		}
+	}
+	_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionApplicationCommandAutocompleteResult,
+		Data: &discordgo.InteractionResponseData{Choices: choices},
+	})
+}
+
+func (b *bot) handleCharacterSay(s *discordgo.Session, i *discordgo.InteractionCreate, id identity) {
+	if b.roleplayChannelID == "" {
+		b.edit(s, i, "Ролевой чат не настроен. Мастеру нужно задать DISCORD_ROLEPLAY_CHANNEL_ID.", nil)
+		return
+	}
+	options := commandOptions(i.ApplicationCommandData().Options)
+	actorUUID := strings.TrimSpace(options["character"])
+	message := options["message"]
+	if actorUUID == "" || strings.TrimSpace(message) == "" {
+		b.edit(s, i, "Нужно выбрать персонажа и написать непустое сообщение.", nil)
+		return
+	}
+	if utf8.RuneCountInString(message) > 2000 {
+		b.edit(s, i, "Сообщение превышает лимит Discord в 2000 символов. Сократи его и повтори команду.", nil)
+		return
+	}
+	if i.ChannelID != b.roleplayChannelID {
+		b.offerRoleplayRepost(s, i, actorUUID, message)
+		return
+	}
+	// The main interaction dispatcher already deferred this command ephemerally.
+	// Publish now, then remove that original response to keep successful sends silent.
+	_, err := b.publishRoleplayMessage(s, id, actorUUID, message, b.roleplayChannelID)
+	if err != nil {
+		log.Printf("Discord character roleplay publish failed: %v", err)
+		b.edit(s, i, "Не удалось опубликовать сообщение от лица персонажа. Проверь доступ к персонажу и права бота в ролевом канале.", nil)
+		return
+	}
+	if err := s.InteractionResponseDelete(i.Interaction); err != nil {
+		log.Printf("Discord character roleplay acknowledgement cleanup failed: %v", err)
+	}
+}
+
+// offerRoleplayRepost keeps a wrong-channel command private and requires an
+// explicit confirmation before publishing its content to the dedicated channel.
+func (b *bot) offerRoleplayRepost(s *discordgo.Session, i *discordgo.InteractionCreate, actorUUID, message string) {
+	key, err := randomKey()
+	if err != nil {
+		b.edit(s, i, "Не удалось подготовить подтверждение публикации.", nil)
+		return
+	}
+	u := interactionUser(i)
+	if u == nil {
+		b.edit(s, i, "Не удалось определить пользователя.", nil)
+		return
+	}
+	b.mu.Lock()
+	if b.pendingRoleplayMessages == nil {
+		b.pendingRoleplayMessages = make(map[string]pendingRoleplayMessage)
+	}
+	now := time.Now()
+	for existingKey, pending := range b.pendingRoleplayMessages {
+		if now.After(pending.ExpiresAt) {
+			delete(b.pendingRoleplayMessages, existingKey)
+		}
+	}
+	if len(b.pendingRoleplayMessages) >= 100 {
+		b.mu.Unlock()
+		b.edit(s, i, "Слишком много ожидающих подтверждений публикации. Подожди немного или повтори команду в ролевом канале.", nil)
+		return
+	}
+	b.pendingRoleplayMessages[key] = pendingRoleplayMessage{
+		DiscordUserID: u.ID,
+		GuildID:       i.GuildID,
+		ActorUUID:     actorUUID,
+		Message:       message,
+		ExpiresAt:     now.Add(5 * time.Minute),
+	}
+	b.mu.Unlock()
+
+	channelURL := fmt.Sprintf("https://discord.com/channels/%s/%s", i.GuildID, b.roleplayChannelID)
+	components := []discordgo.MessageComponent{
+		discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.Button{Label: "Опубликовать в ролевом чате", Style: discordgo.PrimaryButton, CustomID: "fm-roleplay-publish:" + key},
+			discordgo.Button{Label: "Открыть ролевой чат", Style: discordgo.LinkButton, URL: channelURL},
+		}},
+	}
+	b.edit(s, i, fmt.Sprintf("Команда вызвана не в ролевом канале. Сообщение **не опубликовано**. Отправить его от лица выбранного персонажа в <#%s>? Подтверждение действует 5 минут.", b.roleplayChannelID), components)
+}
+
+func (b *bot) handleRoleplayPublishConfirm(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	parts := strings.SplitN(i.MessageComponentData().CustomID, ":", 2)
+	if len(parts) != 2 || parts[1] == "" {
+		b.reply(s, i, "Некорректное подтверждение публикации.", nil)
+		return
+	}
+	u := interactionUser(i)
+	if u == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return
+	}
+	b.mu.Lock()
+	pending, exists := b.pendingRoleplayMessages[parts[1]]
+	if exists {
+		delete(b.pendingRoleplayMessages, parts[1])
+	}
+	b.mu.Unlock()
+	if !exists || pending.DiscordUserID != u.ID || pending.GuildID != i.GuildID || time.Now().After(pending.ExpiresAt) {
+		b.reply(s, i, "Подтверждение устарело или принадлежит другому пользователю. Повтори команду в нужном канале.", nil)
+		return
+	}
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseDeferredMessageUpdate,
+	}); err != nil {
+		log.Printf("Discord roleplay repost acknowledgement failed: %v", err)
+		return
+	}
+	if _, err := b.publishRoleplayMessage(s, b.identity(i, u), pending.ActorUUID, pending.Message, b.roleplayChannelID); err != nil {
+		log.Printf("Discord confirmed roleplay repost failed: %v", err)
+		b.edit(s, i, "Не удалось опубликовать сообщение. Повтори команду в ролевом канале.", nil)
+		return
+	}
+	if err := s.InteractionResponseDelete(i.Interaction); err != nil {
+		log.Printf("Discord roleplay repost confirmation cleanup failed: %v", err)
+	}
+}
+
+func (b *bot) publishRoleplayMessage(s *discordgo.Session, id identity, actorUUID, message, channelID string) (string, error) {
+	var actor roleplayActor
+	payload := struct {
+		identity
+		Action    string `json:"action"`
+		ActorUUID string `json:"actor_uuid"`
+	}{id, "resolve", actorUUID}
+	if err := b.post(CharacterRoleplayPath, payload, &actor); err != nil {
+		return "", fmt.Errorf("confirm character ownership: %w", err)
+	}
+	if actor.Name == "" {
+		return "", fmt.Errorf("Foundry Actor has no name")
+	}
+	if err := b.sendRoleplayWebhook(s, channelID, actor.Name, actor.Image, message); err != nil {
+		return "", err
+	}
+	return actor.Name, nil
+}
+
+func (b *bot) publishFoundryRoleplayMessage(s *discordgo.Session, alias, message string) error {
+	var actor roleplayActor
+	payload := struct {
+		Action     string `json:"action"`
+		ActorAlias string `json:"actor_alias"`
+	}{"public_resolve", alias}
+	if err := b.post(CharacterRoleplayPath, payload, &actor); err != nil {
+		return fmt.Errorf("resolve public Foundry speaker: %w", err)
+	}
+	return b.sendRoleplayWebhook(s, b.roleplayChannelID, alias, actor.Image, message)
+}
+
+func (b *bot) sendRoleplayWebhook(s *discordgo.Session, channelID, username, image, message string) error {
+	webhook, err := s.WebhookCreate(channelID, "FoundryMarches Roleplay", "")
+	if err != nil {
+		log.Printf("Discord roleplay webhook creation failed in channel %s: %v", channelID, err)
+		return fmt.Errorf("create roleplay webhook: %w", err)
+	}
+	params := &discordgo.WebhookParams{
+		Content:         message,
+		Username:        truncateButtonLabel(username),
+		AvatarURL:       b.roleplayAvatarURL(image),
+		AllowedMentions: &discordgo.MessageAllowedMentions{Parse: []discordgo.AllowedMentionType{}},
+	}
+	_, sendErr := s.WebhookExecute(webhook.ID, webhook.Token, true, params)
+	_, deleteErr := s.WebhookDeleteWithToken(webhook.ID, webhook.Token)
+	if deleteErr != nil {
+		log.Printf("Discord roleplay temporary webhook cleanup failed webhook=%s: %v", webhook.ID, deleteErr)
+	}
+	if sendErr != nil {
+		return fmt.Errorf("execute roleplay webhook: %w", sendErr)
+	}
+	return nil
+}
+
+// roleplayAvatarURL accepts only HTTP(S) URLs or paths relative to the configured
+// public Foundry base URL. Arbitrary schemes are rejected before reaching Discord.
+func (b *bot) roleplayAvatarURL(image string) string {
+	image = strings.TrimSpace(image)
+	if image == "" {
+		return ""
+	}
+	if parsed, err := url.Parse(image); err == nil && parsed.IsAbs() {
+		if parsed.Scheme == "https" || parsed.Scheme == "http" {
+			return image
+		}
+		return ""
+	}
+	if b.foundryPublicBaseURL == "" {
+		return ""
+	}
+	if strings.HasPrefix(image, "/") {
+		return strings.TrimRight(b.foundryPublicBaseURL, "/") + image
+	}
+	return strings.TrimRight(b.foundryPublicBaseURL, "/") + "/" + image
+}
