@@ -26,12 +26,9 @@ func validateRelayChatReadConfig(apiKey, userID, headlessUserID, relayBaseURL, r
 	if apiKey != "" && (relayBaseURL == "" || relayClientID == "") {
 		return errors.New("FOUNDRY_RELAY_BASE_URL and FOUNDRY_RELAY_CLIENT_ID are required for Foundry → Discord chat")
 	}
-	if apiKey != "" && userID == headlessUserID {
-		return errors.New("FOUNDRY_RELAY_CHAT_READ_USER_ID must be a separate non-GM user, not the Headless user")
-	}
-	// The Relay key must be scoped to this non-GM user. The stream may still
-	// include whispers addressed to that user, so the bot applies its own
-	// fail-closed public-message filter before forwarding anything to Discord.
+	// The Relay key must be scoped to a non-GM user. That identity may also be
+	// the Headless user; the bot still applies its fail-closed public-message
+	// filter before forwarding anything to Discord.
 	return nil
 }
 
@@ -46,8 +43,8 @@ func validateRelayChatWriteConfig(channelID, userID, headlessUserID string) erro
 	if userID != "" && channelID == "" {
 		return errors.New("DISCORD_CHAT_CHANNEL_ID is required when FOUNDRY_RELAY_CHAT_WRITE_USER_ID is set")
 	}
-	if userID != "" && (headlessUserID == "" || userID == headlessUserID) {
-		return errors.New("FOUNDRY_RELAY_CHAT_WRITE_USER_ID must be a separate non-GM user, not the Headless user")
+	if userID != "" && headlessUserID == "" {
+		return errors.New("FOUNDRY_RELAY_HEADLESS_USER_ID is required when Discord → Foundry chat is enabled")
 	}
 	return nil
 }

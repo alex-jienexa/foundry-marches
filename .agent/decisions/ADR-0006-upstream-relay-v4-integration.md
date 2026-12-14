@@ -48,8 +48,8 @@ related_tasks:
 ### Discord → Foundry
 
 - Использовать отдельный ключ с `chat:write`, `scopedClientId`, `scopedUserId` и точным endpoint allowlist `/chat`.
-- Привязать ключ к обычному non-GM пользователю Foundry, отличному от Headless GM. Приложение передаёт этот ID как `userId`; ограничение ключа на стороне Relay остаётся авторитетным.
-- Автором сообщения будет integration user, а не Headless GM.
+- Привязать ключ к обычному non-GM пользователю Foundry. Он может совпадать с Headless user, если Headless-сессия работает под этой же non-GM учётной записью. Приложение передаёт этот ID как `userId`; ограничение ключа на стороне Relay остаётся авторитетным.
+- Автором сообщения будет scoped integration user; если он совпадает с Headless user, bot подавит это сообщение как echo.
 - В Relay 4.0.0 scope `chat:write` также разрешает `DELETE /chat` (очистка всей истории). Точный allowlist `/chat` исключает параметризованный маршрут удаления отдельного сообщения, но не различает POST и DELETE на самом `/chat`.
 - Поэтому публичный reverse proxy ОБЯЗАН отклонять все запросы `DELETE /chat*` с HTTP 405. Прямой порт Relay не должен быть доступен из Интернета в обход proxy. Это обязательное условие включения write bridge.
 - Ключ доступен только Backend API. Discord bot продолжает отправлять сообщения только во внутренний защищённый Backend endpoint.
@@ -58,7 +58,7 @@ related_tasks:
 ### Foundry → Discord
 
 - Использовать отдельный ключ с `events:subscribe`, `scopedClientId`, `scopedUserId` и точным endpoint allowlist `/chat/subscribe`.
-- Привязать ключ к обычному non-GM пользователю Foundry, отличному от Headless GM. Никогда не привязывать его к GM: Relay передаёт сообщения, видимые этому пользователю, а GM видит приватные сообщения.
+- Привязать ключ к обычному non-GM пользователю Foundry. Он может совпадать с Headless user, только если Headless-сессия также работает под этой non-GM учётной записью. Никогда не привязывать ключ к GM: Relay передаёт сообщения, видимые этому пользователю, а GM видит приватные сообщения.
 - Передавать тот же ID как `userId`; Relay применяет `scopedUserId` из ключа.
 - Не использовать кастомный параметр `publicOnly=true`: upstream Relay 4.0.0 его не поддерживает.
 - Upstream SSE передаёт плоский объект ChatMessage. Существующий декодер `foundryChatEvent` сохраняется.
@@ -70,7 +70,7 @@ related_tasks:
 ## Последствия
 
 - Кастомные scopes `chat:send` и `chat:subscribe` не используются с upstream 4.0.0.
-- Для chat keys нужен отдельный non-GM Foundry integration user, указанный как `scopedUserId`. Один пользователь может использоваться для обоих ключей.
+- Для chat keys нужен non-GM Foundry integration user, указанный как `scopedUserId`. Один пользователь может использоваться для обоих ключей и одновременно быть Headless user, если Headless работает под этой non-GM учётной записью.
 - Перед включением Discord → Foundry оператор должен добавить и проверить reverse-proxy guard для DELETE.
 - Принятие TASK-021 остаётся историческим подтверждением работы на кастомном Relay. Для upstream 4.0.0 требуется новая DEV-приёмка приватности и end-to-end.
 - Health check Relay считает HTTP 403 на корневом пути признаком доступности сервиса, поскольку endpoint-restricted key может запрещать `/`; фактические scopes проверяются последующими запросами `/search` и `/get`.

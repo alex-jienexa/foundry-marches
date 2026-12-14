@@ -173,9 +173,9 @@ func TestValidateRelayChatReadConfigRequiresCompleteUserScopedCredentials(t *tes
 			relayBaseURL: "https://relay.example.test", relayClientID: "client-1",
 		},
 		{
-			name:   "reader cannot be the Headless user",
+			name:   "non-GM reader may also be the Headless user",
 			apiKey: "read-key", userID: "puffy-user", headlessUserID: "puffy-user",
-			relayBaseURL: "https://relay.example.test", relayClientID: "client-1", wantErr: true,
+			relayBaseURL: "https://relay.example.test", relayClientID: "client-1",
 		},
 		{
 			name: "all reader settings omitted",
@@ -226,7 +226,7 @@ func TestValidateRelayChatWriteConfigRequiresChannel(t *testing.T) {
 	if err := validateRelayChatWriteConfig("channel", "", "puffy-user"); err != nil {
 		t.Fatalf("read-only bridge configuration rejected: %v", err)
 	}
-	if err := validateRelayChatWriteConfig("channel", "puffy-user", "puffy-user"); err == nil {
-		t.Fatal("write user equal to Headless user should be rejected")
+	if err := validateRelayChatWriteConfig("channel", "puffy-user", "puffy-user"); err != nil {
+		t.Fatalf("Headless user may also be the non-GM write user: %v", err)
 	}
 }

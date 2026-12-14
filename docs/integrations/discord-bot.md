@@ -276,8 +276,8 @@ The original Relay 4.0.0 no longer has the custom `chat:send` scope. The upstrea
    - `DISCORD_CHAT_CHANNEL_ID`
    - `FOUNDRY_RELAY_CHAT_API_KEY` — the dedicated `chat:write` key (API only)
    - `FOUNDRY_RELAY_CHAT_WRITE_USER_ID` — the same Foundry user ID configured as `scopedUserId`;
-   - `FOUNDRY_RELAY_HEADLESS_USER_ID` — the distinct Headless GM user ID (required even if Foundry → Discord is disabled).
-6. The Backend API sends `userId` and `clientId` explicitly. Relay enforces the key's scoped client/user values, so callers cannot substitute another user. The new message is authored by the integration user, not the Headless GM; the bot suppresses echoes from both this user and the Headless user.
+   - `FOUNDRY_RELAY_HEADLESS_USER_ID` — the Headless session user's ID (required even if Foundry → Discord is disabled). It may be the same ID as the write user if Headless runs under that non-GM account.
+6. The Backend API sends `userId` and `clientId` explicitly. Relay enforces the key's scoped client/user values, so callers cannot substitute another user. The new message is authored by the scoped integration user; the bot suppresses echoes from both this user and the Headless user.
 7. Discord messages are forwarded only from the configured guild/channel and only when human-authored. The backend revalidates the allow-list, escapes the sender display name and content, and sends a public OOC message with an explicit empty whisper list. Attachments, embeds, bots, webhooks and system messages are ignored.
 8. Apply migration `0010_discord_chat_bridge.sql` to an existing DEV database before enabling the bridge. Fresh Compose bootstrap includes it.
 9. Rebuild and restart only the DEV API and bot:
@@ -299,14 +299,14 @@ The Relay POST is not retried automatically: a timeout can happen after Foundry 
 2. Set:
    - `FOUNDRY_RELAY_CHAT_READ_API_KEY` — the dedicated key above;
    - `FOUNDRY_RELAY_CHAT_READ_USER_ID` — the same user ID configured as `scopedUserId`;
-   - `FOUNDRY_RELAY_HEADLESS_USER_ID` — the Headless Foundry user's ID;
+   - `FOUNDRY_RELAY_HEADLESS_USER_ID` — the Headless Foundry user's ID; it may match the read user if Headless runs under that non-GM account;
    - `DISCORD_CHAT_CHANNEL_ID` — the destination channel.
 3. The bot connects to `GET /chat/subscribe?clientId=...&userId=...`. Do **not** send `publicOnly=true`: that parameter belongs to the old custom Relay and is not part of upstream 4.0.0. The upstream SSE payload is the chat message object itself (flat fields such as `id`, `content`, `type`, `author`, `speaker`, `whisper`, `blind`, `isRoll`, and `rolls`), so the current flat event decoder is retained.
 4. The upstream user binding limits the stream to messages the non-GM integration user can read. A whisper addressed to that user can still arrive; therefore the bot independently fails closed unless the event has a message ID, `type=base`, an explicitly empty `whisper`, `blind=false`, `isRoll=false`, and a non-empty author ID. It rejects missing visibility metadata, private whispers, blind messages, rolls, non-base types, rich Item cards and malformed events.
 5. The bot ignores messages authored by either the Headless user or the configured chat-write integration user, preventing Discord-originated messages from looping back to Discord. Foundry messages authored as a character use the public author/speaker fields only; actor, scene and token identifiers are not forwarded.
 6. Only `chat-create` is forwarded. Updates/deletes are ignored. HTML is stripped, Foundry UUID/Compendium references and rich cards are rejected, and Discord mentions are disabled.
 
-Use a non-GM integration user for both keys if convenient; the two keys remain separate and have independent scopes/endpoint allowlists. Never bind the subscription key to a GM: a GM can read private messages, and the bot should not receive them in the first place.
+Use a non-GM integration user for both keys if convenient; the two keys remain separate and have independent scopes/endpoint allowlists. The Headless session may use that same account. If Headless must run as a GM, keep both Relay keys scoped to a separate non-GM user; never bind the subscription key to a GM because a GM can read private messages.
 
 The SSE stream is live rather than a durable queue. Reconnection restores the subscription but does not replay events missed while the bot was offline. The bot provides bounded in-process deduplication, not offline catch-up or exactly-once delivery across process restarts.
 
