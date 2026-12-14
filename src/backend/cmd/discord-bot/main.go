@@ -1412,8 +1412,18 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		}
 		flow.adventureID, flow.adventureTitle = chosen.ID, chosen.Title
 		flow.stage, flow.page = "character", 0
+		adventureID, adventureTitle, mode := chosen.ID, chosen.Title, flow.mode
 		components := b.characterSelectionComponents(key, flow)
 		b.mu.Unlock()
+		if mode == "item-give" {
+			if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+				Type: discordgo.InteractionResponseDeferredMessageUpdate,
+			}); err != nil {
+				return
+			}
+			b.refreshItemGiveTargets(s, i, key, adventureID, adventureTitle)
+			return
+		}
 		_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
 			Type: discordgo.InteractionResponseUpdateMessage,
 			Data: &discordgo.InteractionResponseData{
