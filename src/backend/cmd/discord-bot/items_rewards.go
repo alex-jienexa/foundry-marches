@@ -278,6 +278,33 @@ func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCr
 	}
 }
 
+func inventorySelectorComponents(key string, flow *selectionFlow) []discordgo.MessageComponent {
+	start, end := pageBounds(len(flow.inventoryItems), flow.page)
+	options := make([]discordgo.SelectMenuOption, 0, end-start)
+	for _, item := range flow.inventoryItems[start:end] {
+		label := truncateButtonLabel(item.Name)
+		description := item.Type
+		if item.Quantity != nil {
+			description += " · Количество: " + strconv.Itoa(*item.Quantity)
+		}
+		options = append(options, discordgo.SelectMenuOption{Label: label, Value: item.UUID, Description: truncateButtonLabel(description)})
+	}
+	minimum := 1
+	components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-inventory-item:" + key,
+			Placeholder: "Выбери предмет для передачи", MinValues: &minimum, MaxValues: 1, Options: options},
+	}}}
+	if len(flow.inventoryItems) > 25 {
+		maxPage := (len(flow.inventoryItems) - 1) / 25
+		components = append(components, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.Button{Label: "← Назад", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-inventory-page:%s:%d", key, flow.page-1), Disabled: flow.page == 0},
+			discordgo.Button{Label: fmt.Sprintf("Страница %d/%d", flow.page+1, maxPage+1), Style: discordgo.SecondaryButton, CustomID: "fm-inventory-page:" + key + ":current", Disabled: true},
+			discordgo.Button{Label: "Далее →", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-inventory-page:%s:%d", key, flow.page+1), Disabled: flow.page >= maxPage},
+		}})
+	}
+	return components
+}
+
 func (b *bot) handleInventoryTransferButton(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	u := interactionUser(i)
 	if u == nil {
@@ -294,34 +321,55 @@ func (b *bot) handleInventoryTransferButton(s *discordgo.Session, i *discordgo.I
 		b.reply(s, i, "Панель инвентаря устарела. Открой /item-inventory заново.", nil)
 		return
 	}
-	options := make([]discordgo.SelectMenuOption, 0, len(flow.inventoryItems))
-	for _, item := range flow.inventoryItems {
-		if len(options) == 25 {
-			break
-		}
-		label := truncateButtonLabel(item.Name)
-		description := item.Type
-		if item.Quantity != nil {
-			description += " · Количество: " + strconv.Itoa(*item.Quantity)
-		}
-		options = append(options, discordgo.SelectMenuOption{Label: label, Value: item.UUID, Description: truncateButtonLabel(description)})
-	}
-	flow.stage = "inventory-item"
+	flow.stage, flow.page = "inventory-item", 0
+	components := inventorySelectorComponents(key, flow)
 	b.mu.Unlock()
-	minimum := 1
-	components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
-		discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-inventory-item:" + key,
-			Placeholder: "Выбери предмет для передачи", MinValues: &minimum, MaxValues: 1, Options: options},
-	}}}
-	content := "Выбери снаряжение, которое нужно передать:"
-	if len(flow.inventoryItems) > 25 {
-		content += "\nПоказаны первые 25 позиций. Для выбора остальных потребуется прокрутка списка в следующем обновлении."
-	}
 	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
 		Type: discordgo.InteractionResponseUpdateMessage,
-		Data: &discordgo.InteractionResponseData{Content: content, Components: components},
+		Data: &discordgo.InteractionResponseData{Content: "Выбери снаряжение, которое нужно передать:", Components: components},
 	}); err != nil {
 		log.Printf("Discord inventory item selector: %v", err)
+	}
+}
+
+func (b *bot) handleInventoryPageButton(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	u := interactionUser(i)
+	if u == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return
+	}
+	parts := strings.Split(i.MessageComponentData().CustomID, ":")
+	if len(parts) != 3 || parts[0] != "fm-inventory-page" {
+		b.reply(s, i, "Кнопка страниц инвентаря повреждена. Открой инвентарь заново.", nil)
+		return
+	}
+	page, err := strconv.Atoi(parts[2])
+	if err != nil {
+		b.reply(s, i, "Некорректный номер страницы.", nil)
+		return
+	}
+	key := parts[1]
+	b.mu.Lock()
+	flow, ok := b.flows[key]
+	valid := ok && flow.mode == "item-inventory-transfer" && flow.stage == "inventory-item" &&
+		time.Now().Before(flow.expiresAt) && flow.discordID == u.ID && flow.guildID == i.GuildID
+	maxPage := -1
+	if valid {
+		maxPage = (len(flow.inventoryItems) - 1) / 25
+	}
+	if !valid || page < 0 || page > maxPage {
+		b.mu.Unlock()
+		b.reply(s, i, "Страница инвентаря устарела. Открой /item-inventory заново.", nil)
+		return
+	}
+	flow.page = page
+	components := inventorySelectorComponents(key, flow)
+	b.mu.Unlock()
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseUpdateMessage,
+		Data: &discordgo.InteractionResponseData{Components: components},
+	}); err != nil {
+		log.Printf("Discord inventory page update: %v", err)
 	}
 }
 
