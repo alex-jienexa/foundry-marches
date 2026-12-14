@@ -4,7 +4,7 @@ health: at_risk
 updated_at: '2026-12-14T20:00:00+03:00'
 current_focus: "Исправление Foundry → Discord для upstream Relay 4.0.0"
 active_task: TASK-035
-active_branch: feat/relay-v4-adaptation
+active_branch: fix/foundry-chat-bridge-blind-field
 last_checkpoint: '2026-12-14: обнаружено, что upstream Relay 4.0 SSE ChatMessage не содержит blind; фильтр блокировал все публичные сообщения без поля. Исправление подготовлено в fix/foundry-chat-bridge-blind-field; CI и DEV acceptance ожидаются; Production не затрагивается.'
 last_verified_commit: 9b3dc5445fafc555bbd863ee54c6229419e5bce0
 open_blockers:
