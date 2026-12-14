@@ -2,8 +2,8 @@ package main
 
 import (
 	"encoding/json"
-	"strings"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/bwmarrin/discordgo"
