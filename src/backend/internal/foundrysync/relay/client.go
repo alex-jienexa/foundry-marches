@@ -82,9 +82,9 @@ func NewClient(config Config) (*Client, error) {
 	}, nil
 }
 
-// PingRelay checks that the configured Relay HTTP service responds.
-// A 404 at the base path still proves that the HTTP service is reachable; 5xx
-// responses and authentication failures are reported as unhealthy.
+// PingRelay verifies that the Relay HTTP service is reachable. A 403 at the
+// root path is valid for endpoint-scoped keys that do not allow "/"; the
+// subsequent /search and /get calls validate the actual API scopes.
 func (c *Client) PingRelay(ctx context.Context) error {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL.String(), nil)
 	if err != nil {
@@ -99,7 +99,7 @@ func (c *Client) PingRelay(ctx context.Context) error {
 	}
 	defer response.Body.Close()
 
-	if response.StatusCode == http.StatusUnauthorized || response.StatusCode == http.StatusForbidden {
+	if response.StatusCode == http.StatusUnauthorized {
 		return fmt.Errorf("Foundry Relay rejected the configured API key: HTTP %d", response.StatusCode)
 	}
 	if response.StatusCode >= http.StatusInternalServerError {

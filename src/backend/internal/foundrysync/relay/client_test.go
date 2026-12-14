@@ -210,6 +210,34 @@ func TestPingRelayAcceptsReachableServiceAndRejectsServerFailure(t *testing.T) {
 		}
 	})
 
+	t.Run("endpoint-scoped key may forbid the root path", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusForbidden)
+		}))
+		defer server.Close()
+		client, err := NewClient(Config{WorldID: "world", BaseURL: server.URL, ClientID: "client", APIKey: "secret"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := client.PingRelay(context.Background()); err != nil {
+			t.Fatalf("PingRelay() error = %v; 403 proves the Relay is reachable", err)
+		}
+	})
+
+	t.Run("unauthorized key", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusUnauthorized)
+		}))
+		defer server.Close()
+		client, err := NewClient(Config{WorldID: "world", BaseURL: server.URL, ClientID: "client", APIKey: "secret"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := client.PingRelay(context.Background()); err == nil {
+			t.Fatal("PingRelay() error = nil, want unauthorized key error")
+		}
+	})
+
 	t.Run("server failure", func(t *testing.T) {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			http.Error(w, "unavailable", http.StatusServiceUnavailable)

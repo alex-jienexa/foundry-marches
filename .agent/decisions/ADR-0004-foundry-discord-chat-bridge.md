@@ -53,3 +53,5 @@ related_tasks:
 ## Статус
 
 Решение принято владельцем для узкого v1 scope: только обычные публичные текстовые сообщения, без dice, Item cards и вложений. Оба направления реализованы в `feat/v0.3`; Relay scopes и user-scoped SSE privacy enforcement опубликованы в immutable GHCR image (см. TASK-021 и verification report). Это архитектурное принятие не заменяет эксплуатационную приёмку: перед включением моста в Production требуется DEV acceptance, подтверждающая фактическую фильтрацию whisper/blind/GM-only на стороне Relay и автора Puffy для POST `/chat`.
+
+**Историческая оговорка:** этот ADR фиксирует реализацию на кастомном Relay с `chat:send`, `chat:subscribe` и `publicOnly=true`. При переходе на upstream ThreeHats Relay 4.0.0 эти scope/параметры больше не применяются; актуальные credentials, privacy boundary и обязательный reverse-proxy guard определены в [ADR-0006](ADR-0006-upstream-relay-v4-integration.md).

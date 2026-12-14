@@ -6,6 +6,29 @@ import (
 	"testing"
 )
 
+func TestValidateDiscordChatWriteConfig(t *testing.T) {
+	tests := []struct {
+		name, channelID, apiKey, userID, headlessUserID string
+		wantErr                                         bool
+	}{
+		{name: "disabled"},
+		{name: "complete with separate Headless user", channelID: "channel", apiKey: "key", userID: "integration", headlessUserID: "headless"},
+		{name: "Headless may use the non-GM write user", channelID: "channel", apiKey: "key", userID: "headless", headlessUserID: "headless"},
+		{name: "missing channel", apiKey: "key", userID: "integration", headlessUserID: "headless", wantErr: true},
+		{name: "missing key", channelID: "channel", userID: "integration", headlessUserID: "headless", wantErr: true},
+		{name: "missing write user", channelID: "channel", apiKey: "key", headlessUserID: "headless", wantErr: true},
+		{name: "missing Headless user", channelID: "channel", apiKey: "key", userID: "integration", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := validateDiscordChatWriteConfig(tt.channelID, tt.apiKey, tt.userID, tt.headlessUserID)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("validateDiscordChatWriteConfig() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
 func TestBearerTokenMiddleware(t *testing.T) {
 	called := false
 	next := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

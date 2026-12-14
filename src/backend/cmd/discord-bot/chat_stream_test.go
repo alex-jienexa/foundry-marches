@@ -7,7 +7,7 @@ import (
 func boolPointer(value bool) *bool { return &value }
 
 func TestFoundryChatEventVisibilityIsFailClosed(t *testing.T) {
-	b := &bot{headlessUserID: "puffy-user"}
+	b := &bot{headlessUserID: "puffy-user", chatWriteUserID: "relay-service-user"}
 	public := foundryChatEvent{
 		ID: "message-1", Type: "base", IsRoll: boolPointer(false), Blind: boolPointer(false), Whisper: []string{},
 		Author: struct {
@@ -31,6 +31,7 @@ func TestFoundryChatEventVisibilityIsFailClosed(t *testing.T) {
 		{name: "blind", mutate: func(m *foundryChatEvent) { m.Blind = boolPointer(true) }},
 		{name: "missing author", mutate: func(m *foundryChatEvent) { m.Author.ID = "" }},
 		{name: "headless echo", mutate: func(m *foundryChatEvent) { m.Author.ID = "puffy-user" }},
+		{name: "Discord bridge echo", mutate: func(m *foundryChatEvent) { m.Author.ID = "relay-service-user" }},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

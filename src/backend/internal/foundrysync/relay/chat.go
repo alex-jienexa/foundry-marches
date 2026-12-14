@@ -18,10 +18,12 @@ const defaultChatResponseBytes int64 = 1 << 20
 var ErrChatSendFailed = errors.New("Foundry Relay chat send failed")
 
 // ChatConfig is deliberately separate from the read-only Actor Relay config.
-// APIKey must be a scoped key with chat:send restricted to the configured client.
+// APIKey must be a chat:write key scoped to this client and Foundry user. The
+// reverse proxy must reject DELETE /chat; Relay 4.0.0 has no POST-only chat scope.
 type ChatConfig struct {
 	BaseURL          string
 	ClientID         string
+	UserID           string
 	APIKey           string
 	HTTPClient       *http.Client
 	MaxResponseBytes int64
@@ -31,6 +33,7 @@ type ChatConfig struct {
 type ChatClient struct {
 	baseURL          *url.URL
 	clientID         string
+	userID           string
 	apiKey           string
 	httpClient       *http.Client
 	maxResponseBytes int64
@@ -39,6 +42,7 @@ type ChatClient struct {
 func NewChatClient(config ChatConfig) (*ChatClient, error) {
 	if strings.TrimSpace(config.BaseURL) == "" ||
 		strings.TrimSpace(config.ClientID) == "" ||
+		strings.TrimSpace(config.UserID) == "" ||
 		strings.TrimSpace(config.APIKey) == "" {
 		return nil, ErrInvalidConfig
 	}
@@ -64,13 +68,13 @@ func NewChatClient(config ChatConfig) (*ChatClient, error) {
 		maxResponseBytes = defaultChatResponseBytes
 	}
 	return &ChatClient{
-		baseURL: baseURL, clientID: config.ClientID, apiKey: config.APIKey,
+		baseURL: baseURL, clientID: config.ClientID, userID: config.UserID, apiKey: config.APIKey,
 		httpClient: httpClient, maxResponseBytes: maxResponseBytes,
 	}, nil
 }
 
-// SendPublicMessage creates a plain public OOC ChatMessage. It intentionally
-// omits userId so the Relay executes as the configured Headless Foundry user.
+// SendPublicMessage creates a plain public OOC ChatMessage as the configured
+// non-GM integration user. The Relay key is independently bound to this same user.
 // It never retries POST: a network timeout can occur after Foundry accepted the message.
 func (c *ChatClient) SendPublicMessage(ctx context.Context, content string) (string, error) {
 	if c == nil || c.httpClient == nil || c.baseURL == nil {
@@ -84,6 +88,7 @@ func (c *ChatClient) SendPublicMessage(ctx context.Context, content string) (str
 	endpoint.Path = strings.TrimRight(endpoint.Path, "/") + "/chat"
 	query := endpoint.Query()
 	query.Set("clientId", c.clientID)
+	query.Set("userId", c.userID)
 	endpoint.RawQuery = query.Encode()
 
 	body, err := json.Marshal(struct {

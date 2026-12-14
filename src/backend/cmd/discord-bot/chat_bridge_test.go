@@ -75,7 +75,7 @@ func TestHandleChatMessageIgnoresEmptyAndUnconfiguredMessages(t *testing.T) {
 	}
 }
 
-func TestConsumeFoundryChatStreamRequestsRelayPublicOnlyMode(t *testing.T) {
+func TestConsumeFoundryChatStreamRequestsUserScopedMode(t *testing.T) {
 	requests := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requests++
@@ -85,11 +85,11 @@ func TestConsumeFoundryChatStreamRequestsRelayPublicOnlyMode(t *testing.T) {
 		if r.URL.Query().Get("clientId") != "client-123" {
 			t.Errorf("clientId = %q", r.URL.Query().Get("clientId"))
 		}
-		if r.URL.Query().Get("userId") != "gm-user-456" {
+		if r.URL.Query().Get("userId") != "service-user-456" {
 			t.Errorf("userId = %q", r.URL.Query().Get("userId"))
 		}
-		if r.URL.Query().Get("publicOnly") != "true" {
-			t.Errorf("publicOnly = %q, want true", r.URL.Query().Get("publicOnly"))
+		if r.URL.Query().Has("publicOnly") {
+			t.Errorf("publicOnly is not a Relay 4.0 parameter; query = %q", r.URL.RawQuery)
 		}
 		if r.Header.Get("x-api-key") != "scoped-chat-subscribe-key" {
 			t.Errorf("x-api-key = %q", r.Header.Get("x-api-key"))
@@ -105,7 +105,7 @@ func TestConsumeFoundryChatStreamRequestsRelayPublicOnlyMode(t *testing.T) {
 	b := &bot{
 		relayBaseURL: server.URL, relayClientID: "client-123",
 		relayChatReadAPIKey: "scoped-chat-subscribe-key",
-		relayChatReadUserID: "gm-user-456",
+		relayChatReadUserID: "service-user-456",
 	}
 	err := b.consumeFoundryChatStream(context.Background(), nil, make(map[string]struct{}), &[]string{})
 	if err == nil || !strings.Contains(err.Error(), "stream closed") {
@@ -161,32 +161,36 @@ func TestPublicFoundryChatEventRequiresExplicitPublicMetadata(t *testing.T) {
 	}
 }
 
-func TestValidateRelayChatReadConfigAllowsGMIdentity(t *testing.T) {
+func TestValidateRelayChatReadConfigRequiresCompleteUserScopedCredentials(t *testing.T) {
 	tests := []struct {
 		name                                                        string
 		apiKey, userID, headlessUserID, relayBaseURL, relayClientID string
 		wantErr                                                     bool
 	}{
 		{
-			name:   "GM reader distinct from headless",
-			apiKey: "read-key", userID: "gm-user", headlessUserID: "puffy-user",
+			name:   "scoped integration reader distinct from headless",
+			apiKey: "read-key", userID: "service-user", headlessUserID: "puffy-user",
 			relayBaseURL: "https://relay.example.test", relayClientID: "client-1",
 		},
 		{
-			name:   "GM reader may equal headless session user",
-			apiKey: "read-key", userID: "gm-user", headlessUserID: "gm-user",
+			name:   "non-GM reader may also be the Headless user",
+			apiKey: "read-key", userID: "puffy-user", headlessUserID: "puffy-user",
 			relayBaseURL: "https://relay.example.test", relayClientID: "client-1",
 		},
 		{
 			name: "all reader settings omitted",
 		},
 		{
+			name:           "write-only bridge may set Headless identity without read key",
+			headlessUserID: "puffy-user",
+		},
+		{
 			name:   "partial reader settings rejected",
-			apiKey: "read-key", userID: "gm-user", wantErr: true,
+			apiKey: "read-key", userID: "service-user", wantErr: true,
 		},
 		{
 			name:   "missing Relay client rejected",
-			apiKey: "read-key", userID: "gm-user", headlessUserID: "puffy-user",
+			apiKey: "read-key", userID: "service-user", headlessUserID: "puffy-user",
 			relayBaseURL: "https://relay.example.test", wantErr: true,
 		},
 	}
@@ -197,5 +201,32 @@ func TestValidateRelayChatReadConfigAllowsGMIdentity(t *testing.T) {
 				t.Fatalf("validateRelayChatReadConfig() error = %v, wantErr %v", err, tt.wantErr)
 			}
 		})
+	}
+}
+
+func TestValidateRelayChatReadChannelConfigRequiresChannel(t *testing.T) {
+	if err := validateRelayChatReadChannelConfig("", "read-key"); err == nil {
+		t.Fatal("read key without a Discord channel should be rejected")
+	}
+	if err := validateRelayChatReadChannelConfig("channel", "read-key"); err != nil {
+		t.Fatalf("complete read configuration rejected: %v", err)
+	}
+	if err := validateRelayChatReadChannelConfig("channel", ""); err != nil {
+		t.Fatalf("write-only bridge configuration rejected: %v", err)
+	}
+}
+
+func TestValidateRelayChatWriteConfigRequiresChannel(t *testing.T) {
+	if err := validateRelayChatWriteConfig("", "service-user", "puffy-user"); err == nil {
+		t.Fatal("write user without a Discord channel should be rejected")
+	}
+	if err := validateRelayChatWriteConfig("channel", "service-user", "puffy-user"); err != nil {
+		t.Fatalf("complete write configuration rejected: %v", err)
+	}
+	if err := validateRelayChatWriteConfig("channel", "", "puffy-user"); err != nil {
+		t.Fatalf("read-only bridge configuration rejected: %v", err)
+	}
+	if err := validateRelayChatWriteConfig("channel", "puffy-user", "puffy-user"); err != nil {
+		t.Fatalf("Headless user may also be the non-GM write user: %v", err)
 	}
 }

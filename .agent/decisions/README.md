@@ -13,5 +13,8 @@ Store material decisions as append-only Architecture Decision Records (ADRs).
 - [ADR-0001: PAD baseline](ADR-0001-pad-baseline.md)
 - [ADR-0002: полные артефакты проекта](ADR-0002-project-artifacts.md)
 - [ADR-0003: Foundry — источник истины; Relay read-only, кроме GM item management](ADR-0003-foundry-authority-and-read-only-relay.md)
+- [ADR-0004: Foundry ↔ Discord chat bridge (custom Relay, historical)](ADR-0004-foundry-discord-chat-bridge.md)
+- [ADR-0005: ограниченные операции с предметами и сделки](ADR-0005-item-deals-and-bounded-relay-operations.md)
+- [ADR-0006: адаптация к upstream Foundry REST API Relay 4.0.0](ADR-0006-upstream-relay-v4-integration.md)
 
 `ADR-0001-template.md` — исходный шаблон записи, а не второе принятое решение с тем же id. Не использовать его metadata как реальный ADR.

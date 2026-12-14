@@ -242,7 +242,7 @@ Then test:
 
 ## Foundry Chat bridge architecture
 
-The current implementation and setup are documented in the [automatic Discord ↔ Foundry text chat bridge section](#automatic-discord--foundry-text-chat-bridge), [TASK-021](../../.agent/tasks/TASK-021-foundry-chat-discord.md) and [ADR-0004](../../.agent/decisions/ADR-0004-foundry-discord-chat-bridge.md). There is no slash command: the configured channel itself is the allow-list. The bridge code is in feat/v0.3; owner-confirmed end-to-end acceptance is complete. Before enabling it in another environment, apply migration 0010, configure the separate client-bound keys and channel allow-list, and pass the deployment checks.
+The current implementation and setup are documented in the [automatic Discord ↔ Foundry text chat bridge section](#automatic-discord--foundry-text-chat-bridge), [TASK-021](../../.agent/tasks/TASK-021-foundry-chat-discord.md), [ADR-0004](../../.agent/decisions/ADR-0004-foundry-discord-chat-bridge.md) and the upstream migration decision [ADR-0006](../../.agent/decisions/ADR-0006-upstream-relay-v4-integration.md). There is no slash command: the configured channel itself is the allow-list. TASK-021 acceptance refers to the previous custom Relay; upstream Relay 4.0.0 requires the new scopes, non-GM user bindings, DELETE proxy guard and a fresh DEV acceptance. Apply migration 0010 to an existing DB before enabling the bridge.
 
 Dice-roll forwarding/execution and Foundry Item/spell/action cards remain deferred.
 
@@ -252,48 +252,63 @@ Dice-roll forwarding/execution and Foundry Item/spell/action cards remain deferr
 
 The bridge uses one dedicated public Discord text channel. There is no slash command: every ordinary human-authored text message in the configured channel is forwarded to Foundry automatically.
 
-### Discord → Foundry (implemented and manually accepted)
+### Discord → Foundry (Relay 4.0.0)
 
-**Relay prerequisite:** необходимые scopes уже опубликованы из ветки [deploy/v14-headless-scoped](https://github.com/alex-jienexa/foundryvtt-rest-api-relay/tree/deploy/v14-headless-scoped), commit `1641b88e14bb2f3ae3000e033dabb1a27c42d081` (merged PR #13); immutable image: `ghcr.io/alex-jienexa/foundryvtt-rest-api-relay:sha-1641b88e14bb2f3ae3000e033dabb1a27c42d081`. Relay Go CI and image publication passed (workflow runs `46658431857` and `46658431669`). Scope `chat:send` разрешает только `POST /chat`, `chat:subscribe` — только `GET /chat/subscribe` с client scoping и server-side public-only privacy filtering; `userId` в query не даёт доступ к приватным сообщениям и не требует `scopedUserId` binding. Перед включением моста проверьте, что используется именно этот или более новый совместимый образ. Не заменяйте `chat:send` на `chat:write`: последний также разрешает удалять отдельные сообщения и очищать историю чата.
+The original Relay 4.0.0 no longer has the custom `chat:send` scope. The upstream `chat:write` scope covers message creation and deletion, so the integration uses a dedicated user-bound key and an additional reverse-proxy method restriction.
 
-1. Create a dedicated public campaign chat channel and copy its ID with Developer Mode. Do not reuse DISCORD_ADMIN_CHANNEL_ID; that channel is reserved for master audit/actions.
-2. In Discord Developer Portal → Bot → Privileged Gateway Intents, enable **Message Content Intent**. The bot requests Guild Messages and Message Content intents only when DISCORD_CHAT_CHANNEL_ID is configured.
-3. Give the bot View Channel and Send Messages access to the chat channel (plus Embed Links only if other bot features require it). Ordinary bot messages, webhook messages, system events, other channels and attachment-only messages are ignored.
-4. In the Relay dashboard, create a separate scoped API key with **chat:send only**, bound to the single configured Foundry clientId. Do not add entity:write, roll:execute or other write scopes. Keep this key separate from FOUNDRY_RELAY_API_KEY.
-5. Set the same channel ID in API and bot configuration:
-   - DISCORD_CHAT_CHANNEL_ID=the-dedicated-discord-channel-id
-   - FOUNDRY_RELAY_CHAT_API_KEY=the-client-bound-chat-send-key (API only)
-6. Apply migration 0010 to an existing DEV database before enabling the environment variables:
-   ```sh
-   docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 \
-     -U foundry_admin -d foundry_marches < docs/database/migrations/0010_discord_chat_bridge.sql
+1. Create a dedicated public Discord text channel. Do not reuse `DISCORD_ADMIN_CHANNEL_ID`.
+2. Enable **Message Content Intent** in Discord Developer Portal → Bot → Privileged Gateway Intents. The bot requests Guild Messages and Message Content intents only when the write direction is enabled.
+3. In Relay, create a dedicated scoped key with:
+   - scope: `chat:write` only;
+   - `scopedClientId`: the single Foundry world client ID;
+   - `scopedUserId`: a regular non-GM Foundry integration user;
+   - `endpointAllowlist`: exactly `/chat`.
+4. **Required security control:** Relay 4.0.0 `chat:write` also permits `DELETE /chat` (flush all chat history). The exact `/chat` allowlist excludes `/chat/{messageId}`, but it cannot distinguish POST from DELETE on `/chat`. Configure the public reverse proxy to reject all `DELETE /chat*` paths (and keep the Relay's direct listener inaccessible from the Internet). For Caddy, add a method/path matcher before the catch-all Relay proxy:
+   ```caddyfile
+   @relayChatFlush {
+       path /chat*
+       method DELETE
+   }
+   respond @relayChatFlush "Method not allowed" 405
    ```
-   The migration is included in fresh-volume Compose initialization. Existing volumes are not migrated automatically.
-7. Rebuild and restart only the DEV API and bot after configuring the DEV environment:
+   Verify from outside that `DELETE /chat?clientId=...` and `DELETE /chat/{messageId}?clientId=...` return 405 while `POST /chat?clientId=...` still reaches Relay. Do not enable the bridge until this guard is active.
+5. Set the same channel ID in API and bot configuration:
+   - `DISCORD_CHAT_CHANNEL_ID`
+   - `FOUNDRY_RELAY_CHAT_API_KEY` — the dedicated `chat:write` key (API only)
+   - `FOUNDRY_RELAY_CHAT_WRITE_USER_ID` — the same Foundry user ID configured as `scopedUserId`;
+   - `FOUNDRY_RELAY_HEADLESS_USER_ID` — the Headless session user's ID (required even if Foundry → Discord is disabled). It may be the same ID as the write user if Headless runs under that non-GM account.
+6. The Backend API sends `userId` and `clientId` explicitly. Relay enforces the key's scoped client/user values, so callers cannot substitute another user. The new message is authored by the scoped integration user; the bot suppresses echoes from both this user and the Headless user.
+7. Discord messages are forwarded only from the configured guild/channel and only when human-authored. The backend revalidates the allow-list, escapes the sender display name and content, and sends a public OOC message with an explicit empty whisper list. Attachments, embeds, bots, webhooks and system messages are ignored.
+8. Apply migration `0010_discord_chat_bridge.sql` to an existing DEV database before enabling the bridge. Fresh Compose bootstrap includes it.
+9. Rebuild and restart only the DEV API and bot:
    ```sh
    docker compose config --quiet
    docker compose up -d --build api discord-bot
    docker compose logs --tail=100 api discord-bot
    ```
 
-Messages appear in Foundry as `[Discord display name]: message`, formatted using escaped HTML, with the current Headless session user Puffy as author (confirmed during manual acceptance). The bridge sends only public OOC ChatMessages, an explicit empty whisper list, and no caller-controlled Foundry fields.
+The Relay POST is not retried automatically: a timeout can happen after Foundry accepted the message. The backend's message-ID reservation prevents blind duplicate delivery; ambiguous outcomes require manual reconciliation.
 
-The backend independently checks the configured guild and channel. It stores Discord message IDs and delivery status, but never stores message bodies. Relay POST requests are not retried automatically because an HTTP timeout can happen after Foundry has accepted the message. An ambiguous delivery is marked unknown and must be reconciled before any manual retry.
+### Foundry → Discord (Relay 4.0.0)
 
-### Foundry → Discord (implemented and manually accepted)
+1. In Relay, create a separate scoped key with:
+   - scope: `events:subscribe` only;
+   - `scopedClientId`: the single Foundry world client ID;
+   - `scopedUserId`: a regular **non-GM** Foundry integration user;
+   - `endpointAllowlist`: exactly `/chat/subscribe`.
+2. Set:
+   - `FOUNDRY_RELAY_CHAT_READ_API_KEY` — the dedicated key above;
+   - `FOUNDRY_RELAY_CHAT_READ_USER_ID` — the same user ID configured as `scopedUserId`;
+   - `FOUNDRY_RELAY_HEADLESS_USER_ID` — the Headless Foundry user's ID; it may match the read user if Headless runs under that non-GM account;
+   - `DISCORD_CHAT_CHANNEL_ID` — the destination channel.
+3. The bot connects to `GET /chat/subscribe?clientId=...&userId=...`. Do **not** send `publicOnly=true`: that parameter belongs to the old custom Relay and is not part of upstream 4.0.0. The upstream SSE payload is the chat message object itself (flat fields such as `id`, `content`, `type`, `author`, `speaker`, `whisper`, `blind`, `isRoll`, and `rolls`), so the current flat event decoder is retained.
+4. The upstream user binding limits the stream to messages the non-GM integration user can read. A whisper addressed to that user can still arrive; therefore the bot independently fails closed unless the event has a message ID, `type=base`, an explicitly empty `whisper`, `blind=false`, `isRoll=false`, and a non-empty author ID. It rejects missing visibility metadata, private whispers, blind messages, rolls, non-base types, rich Item cards and malformed events.
+5. The bot ignores messages authored by either the Headless user or the configured chat-write integration user, preventing Discord-originated messages from looping back to Discord. Foundry messages authored as a character use the public author/speaker fields only; actor, scene and token identifiers are not forwarded.
+6. Only `chat-create` is forwarded. Updates/deletes are ignored. HTML is stripped, Foundry UUID/Compendium references and rich cards are rejected, and Discord mentions are disabled.
 
-1. In Relay, create a separate API key bound to the single configured Foundry `clientId` and grant **only** `chat:subscribe`. Do not grant `chat:write`, `chat:send`, or unrelated scopes. For this subscription mode, the key does not need a `scopedUserId` binding; the Relay enforces a strict server-side public-only event allowlist before writing SSE data.
-2. Set `FOUNDRY_RELAY_CHAT_READ_API_KEY` to this client-bound key, `FOUNDRY_RELAY_CHAT_READ_USER_ID` to the Foundry GM User ID, and `FOUNDRY_RELAY_HEADLESS_USER_ID` to Puffy's Foundry User ID. The GM ID may be the same as the headless session's user ID; the bot no longer rejects that configuration. These IDs are still required by the bot configuration, but the public-only Relay filter does not use the requested `userId` to authorize or expose private messages. The read key is never sent to Discord users.
-3. The bot subscribes to Relay GET `/chat/subscribe?clientId=<client-id>&userId=<gm-user-id>&publicOnly=true`. The `publicOnly=true` parameter is mandatory. For the observed Foundry V14 module payload, Relay accepts a newly created `type=base` message with an explicitly empty `whisper` array and empty `rolls`; V14 may omit the default `blind=false`, `isRoll=false` and presentation `style` fields. Relay rejects non-empty whisper lists (including GM-only, blind and self-only messages in the verified test sequence), explicit `blind=true`, rolls, non-base document types, updates/deletes, malformed visibility metadata and rich content. Only after this source-side check does Relay emit a normalized allowlisted payload with `blind=false` and `isRoll=false` for the bot's second validation layer.
-4. The bot independently fails closed unless the normalized event has a message ID, base type, empty `whisper`, `blind=false`, `isRoll=false`, a non-empty author ID, and is not authored by Puffy. It sends accepted text to the configured Discord channel with mentions disabled, strips HTML, and rejects Foundry UUID/Compendium item references and rich Item cards.
-5. For Foundry messages authored as a character, Relay formats the author as `[Character Name (User Name)]`, using the public `speaker.alias` and `author.name`; actor, scene and token identifiers are not forwarded.
+Use a non-GM integration user for both keys if convenient; the two keys remain separate and have independent scopes/endpoint allowlists. The Headless session may use that same account. If Headless must run as a GM, keep both Relay keys scoped to a separate non-GM user; never bind the subscription key to a GM because a GM can read private messages.
 
-The Relay SSE stream is live rather than a durable queue: reconnect restores the subscription but does not replay events missed while the bot was offline. The bridge therefore guarantees bounded in-process deduplication, not offline catch-up or exactly-once delivery across process restarts.
-
-This design does not require a dedicated Non-GM Foundry user or a permanently active second Foundry session. The Relay's server-side public-only allowlist is the primary privacy boundary; the bot applies a second fail-closed validation layer. Owner-confirmed manual acceptance on 2026-12-01 verified the working chat flow and the public/private Foundry V14 message variants. For any new environment, repeat the deployment-specific checks after applying migration 0010 and configuring the two separate Relay keys.
-
-Dice-roll rendering/execution, Item/spell cards, attachments and message edit/delete synchronization are not part of this first text-only scope.
-
+The SSE stream is live rather than a durable queue. Reconnection restores the subscription but does not replay events missed while the bot was offline. The bot provides bounded in-process deduplication, not offline catch-up or exactly-once delivery across process restarts.
 
 ## Приключения (TASK-005)
 
