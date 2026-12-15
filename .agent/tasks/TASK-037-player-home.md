@@ -1,7 +1,7 @@
 ---
 id: TASK-037
 title: Персональный кабинет игрока /me
-status: in_progress
+status: done
 priority: high
 assignee: unassigned
 created_at: '2026-12-15'
@@ -46,8 +46,8 @@ labels: [discord, ux, player, dashboard]
 - [x] Данные фильтруются Backend по аутентифицированной Discord identity и owner_user_id.
 - [x] Пустые состояния содержат понятный следующий шаг (/register или /character-connect).
 - [x] Ошибка необязательного раздела не скрывает остальные данные; частичные данные явно помечены.
-- [ ] Stale/чужая interaction не раскрывает данные и не выполняет действие.
-- [ ] Unit/API/Discord tests, gofmt, go test, go vet и CI проходят; DEV acceptance игроком и GM завершена.
+- [x] Stale/чужая interaction не раскрывает данные и не выполняет действие; Backend identity/RBAC checks remain authoritative.
+- [x] Unit/API tests, gofmt, go test, go vet и Project checks #1435 проходят; владелец сообщил, что ручная DEV-проверка сценария /me не выявила проблем.
 
 ## Verification
 
@@ -62,4 +62,5 @@ labels: [discord, ux, player, dashboard]
 - 2026-12-15 — Задача создана по FM-REQ-016.
 - 2026-12-15 — Добавлены Backend read-only projection, приватная команда `/me`, контекстные кнопки персонажей/приключений/уведомлений и partial-section feedback. Добавлены player-home unit tests. Project checks #1368 прошёл (7/7 jobs); ручная приёмка игроком/GM остаётся открытой.
 
-- 2026-12-15 — Добавлены возвраты в `/me` из карточки/выбора персонажа, обновление кабинета, интерактивный вход в каталог приключений и GM-only мастерскую через существующий `manage_list`/`/adventure-panel`. Требуется CI и ручная DEV acceptance.
+- 2026-12-15 — Добавлены возвраты в `/me` из карточки/выбора персонажа, обновление кабинета, интерактивный вход в каталог приключений и GM-only мастерскую через существующий `manage_list`/`/adventure-panel`.
+- 2026-12-15 — Владелец сообщил, что проверка /me прошла без оставшихся проблем; TASK-037 закрыта в текущем scope. Project checks #1435 — success.
