@@ -267,8 +267,8 @@ func TestCharacterNavigationHighlightsAndDisablesActivePage(t *testing.T) {
 	second := components[1].(discordgo.ActionsRow)
 	third := components[2].(discordgo.ActionsRow)
 	buttons := append(append(append([]discordgo.MessageComponent{}, first.Components...), second.Components...), third.Components...)
-	if len(buttons) != 7 {
-		t.Fatalf("navigation buttons = %d, want 7", len(buttons))
+	if len(buttons) != 8 {
+		t.Fatalf("navigation buttons = %d, want 8", len(buttons))
 	}
 	labels := make([]string, 0, len(buttons))
 	activeFound := false
@@ -772,8 +772,8 @@ func TestCharacterDetailButtonsStayOnOneMessage(t *testing.T) {
 			}
 			total += len(row.Components)
 		}
-		if total != 7 {
-			t.Fatalf("%s navigation buttons = %d, want 7", section, total)
+		if total != 8 {
+			t.Fatalf("%s navigation buttons = %d, want 8", section, total)
 		}
 	}
 }
