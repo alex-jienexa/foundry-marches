@@ -220,7 +220,9 @@ func (b *bot) handlePlayerHomeComponent(s *discordgo.Session, i *discordgo.Inter
 			return true
 		}
 		returnKey := ""
-		if len(parts) == 5 { returnKey = parts[4] }
+		if len(parts) == 5 {
+			returnKey = parts[4]
+		}
 		b.showPlayerHomeAdventureDetails(s, i, id, parts[2], page, returnKey)
 	case customID == "fm-home-notifications":
 		b.showNotifications(s, i, id, 1, "all")
@@ -246,7 +248,9 @@ func characterCardReturnComponents(key string) []discordgo.MessageComponent {
 
 func adventureCatalogSelectID(page int, returnKey string) string {
 	id := fmt.Sprintf("fm-home-adventure-select:%d", page)
-	if returnKey != "" { id += ":" + returnKey }
+	if returnKey != "" {
+		id += ":" + returnKey
+	}
 	return id
 }
 
@@ -264,11 +268,17 @@ func adventureCatalogRefreshID(page int, returnKey string) string {
 
 func parseAdventureCatalogID(customID, prefix string) (int, string, bool) {
 	parts := strings.Split(customID, ":")
-	if len(parts) < 2 || parts[0] != prefix || len(parts) > 3 { return 0, "", false }
+	if len(parts) < 2 || parts[0] != prefix || len(parts) > 3 {
+		return 0, "", false
+	}
 	page, err := strconv.Atoi(parts[1])
-	if err != nil || page < 1 { return 0, "", false }
+	if err != nil || page < 1 {
+		return 0, "", false
+	}
 	key := ""
-	if len(parts) == 3 { key = parts[2] }
+	if len(parts) == 3 {
+		key = parts[2]
+	}
 	return page, key, true
 }
 
