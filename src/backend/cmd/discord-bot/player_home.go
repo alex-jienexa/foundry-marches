@@ -249,9 +249,9 @@ func (b *bot) showPlayerHomeAdventures(s *discordgo.Session, i *discordgo.Intera
 		end = len(result.Adventures)
 	}
 	embed := &discordgo.MessageEmbed{
-		Title: "Каталог приключений",
+		Title:       "Каталог приключений",
 		Description: "Выбери приключение в списке ниже, чтобы открыть подробности и подать заявку. Показаны опубликованные приключения активной кампании.",
-		Color: 0x5865F2,
+		Color:       0x5865F2,
 	}
 	options := make([]discordgo.SelectMenuOption, 0, end-start)
 	for _, adventure := range result.Adventures[start:end] {
@@ -330,14 +330,14 @@ func (b *bot) showPlayerHomeGMAdventures(s *discordgo.Session, i *discordgo.Inte
 		end = len(result.Adventures)
 	}
 	embed := &discordgo.MessageEmbed{
-		Title: "Мастерская приключений",
+		Title:       "Мастерская приключений",
 		Description: "Выбери приключение, чтобы открыть существующую панель состава, очереди, расписания и управления состоянием.",
-		Color: 0x5865F2,
+		Color:       0x5865F2,
 	}
 	options := make([]discordgo.SelectMenuOption, 0, end-start)
 	for _, adventure := range result.Adventures[start:end] {
 		embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{
-			Name: truncateLabel(adventure.Title),
+			Name:  truncateLabel(adventure.Title),
 			Value: "Состояние: **" + adventureStatusLabel(adventure.Status) + "**",
 			Inline: false,
 		})
