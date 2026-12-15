@@ -62,3 +62,36 @@ func TestNotificationsEmbedAndComponents(t *testing.T) {
 		}
 	}
 }
+
+func TestAdventureCatalogNavigationPreservesCharacterCardContext(t *testing.T) {
+	const key = "opaque-flow-key"
+	for _, test := range []struct {
+		name, id, prefix string
+	}{
+		{name: "select", id: adventureCatalogSelectID(2, key), prefix: "fm-home-adventure-select"},
+		{name: "page", id: adventureCatalogPageID(3, key), prefix: "fm-home-adventures-page"},
+		{name: "refresh", id: adventureCatalogRefreshID(1, key), prefix: "fm-home-adventures-refresh"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			page, gotKey, ok := parseAdventureCatalogID(test.id, test.prefix)
+			if !ok || page == 0 || gotKey != key {
+				t.Fatalf("parseAdventureCatalogID(%q) = (%d, %q, %t)", test.id, page, gotKey, ok)
+			}
+		})
+	}
+}
+
+func TestCharacterCardReturnComponentsUseOpaqueFlowKey(t *testing.T) {
+	components := characterCardReturnComponents("opaque-flow-key")
+	if len(components) != 1 {
+		t.Fatalf("return components rows = %d, want 1", len(components))
+	}
+	row := components[0].(discordgo.ActionsRow)
+	if len(row.Components) != 2 {
+		t.Fatalf("return buttons = %d, want 2", len(row.Components))
+	}
+	back := row.Components[0].(discordgo.Button)
+	if back.CustomID != "fm-detail:opaque-flow-key:overview" || back.Label != "К персонажу" {
+		t.Fatalf("unexpected character return action: %+v", back)
+	}
+}
