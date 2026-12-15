@@ -69,7 +69,7 @@ ADR-0003 applies to every task:
 | TASK-036 | Character roleplay | review |
 | TASK-037 | Player home /me | in_progress |
 | TASK-038 | /say alias and single-character auto-selection | in_progress |
-| TASK-039 | Adventure browser | ready |
+| TASK-039 | Adventure browser | in_progress |
 | TASK-040 | User notification center | in_progress |
 | TASK-041 | Character card action hub | ready |
 | TASK-042 | Contextual /help refresh | backlog |
@@ -87,7 +87,7 @@ ADR-0003 applies to every task:
 - TASK-035 is done: owner confirmed upstream Relay 4.0.0 DEV acceptance on 2026-12-15; Project checks #1365 passed. TASK-036 is review: owner clarified the HTTP 400 acknowledgement defect had already been fixed; final live acceptance evidence is not yet written into the task.
 - TASK-003/004 remain in_progress while production operations, full RBAC/audit and sync outage/recovery acceptance are outstanding.
 - TASK-006–013 are the long-term roadmap backlog; completed calendar/Discord vertical tasks do not close these stages.
-- TASK-037, TASK-038 and TASK-040 have implementation in this branch and remain in_progress pending DEV acceptance. Project checks #1368 passed on `c2d8673`, including the Master-speaker addition; DEV acceptance remains open. TASK-039 and TASK-041 remain ready; TASK-042 remains backlog. TASK-043 has the repeatable acceptance procedure and dated audit report; it remains in review pending independent owner review.
+- TASK-037, TASK-038 and TASK-040 have implementation in this branch and remain in_progress pending DEV acceptance. Project checks #1368 passed on `c2d8673`, including the Master-speaker addition; DEV acceptance remains open. TASK-039 has a first integrated catalog/GM-workspace implementation and remains in_progress pending CI and DEV acceptance; TASK-041 remains ready; TASK-042 remains backlog. TASK-043 has the repeatable acceptance procedure and dated audit report; it remains in review pending independent owner review.
 
 ## Последний аудит и CI
 
