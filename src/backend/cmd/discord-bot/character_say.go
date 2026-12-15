@@ -512,3 +512,81 @@ func (b *bot) roleplayAvatarURL(image string) string {
 	}
 	return strings.TrimRight(b.foundryPublicBaseURL, "/") + "/" + image
 }
+
+func (b *bot) openCharacterCardSayModal(s *discordgo.Session, i *discordgo.InteractionCreate, key string) {
+	modal := &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseModal,
+		Data: &discordgo.InteractionResponseData{
+			CustomID: "fm-character-card-say-modal:" + key,
+			Title:    "Сообщение от персонажа",
+			Components: []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+				discordgo.TextInput{CustomID: "message", Label: "Текст сообщения", Style: discordgo.TextInputParagraph, Placeholder: "Что говорит или делает персонаж?", Required: true, MinLength: 1, MaxLength: 2000},
+			}}},
+		},
+	}
+	if err := s.InteractionRespond(i.Interaction, modal); err != nil {
+		log.Printf("Discord character card say modal failed: %v", err)
+	}
+}
+
+// handleCharacterCardSayModal publishes through the same Backend ownership
+// resolution and webhook path as /say. The opaque flow key never exposes an
+// Actor UUID in Discord component data.
+func (b *bot) handleCharacterCardSayModal(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
+	data := i.ModalSubmitData()
+	if !strings.HasPrefix(data.CustomID, "fm-character-card-say-modal:") {
+		return false
+	}
+	u := interactionUser(i)
+	key := strings.TrimPrefix(data.CustomID, "fm-character-card-say-modal:")
+	if u == nil || key == "" {
+		b.reply(s, i, "Не удалось определить пользователя или персонажа. Открой карточку заново.", nil)
+		return true
+	}
+	b.mu.Lock()
+	flow, exists := b.flows[key]
+	valid := exists && flow.mode == "detail" && flow.stage == "details" &&
+		flow.discordID == u.ID && flow.guildID == i.GuildID && time.Now().Before(flow.expiresAt)
+	actorUUID := ""
+	if valid {
+		actorUUID = flow.actorUUID
+	}
+	b.mu.Unlock()
+	if !valid || actorUUID == "" {
+		b.reply(s, i, "Карточка устарела или больше недоступна. Открой персонажа заново.", nil)
+		return true
+	}
+	values := adventureModalTextInputs(data.Components)
+	message := strings.TrimSpace(values["message"])
+	if message == "" {
+		b.reply(s, i, "Сообщение не должно быть пустым.", nil)
+		return true
+	}
+	if utf8.RuneCountInString(message) > 2000 {
+		b.reply(s, i, "Сообщение превышает лимит Discord в 2000 символов.", nil)
+		return true
+	}
+	if b.roleplayChannelID == "" {
+		b.reply(s, i, "Ролевой чат не настроен. Мастеру нужно задать DISCORD_ROLEPLAY_CHANNEL_ID.", nil)
+		return true
+	}
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseDeferredChannelMessageWithSource,
+		Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral},
+	}); err != nil {
+		return true
+	}
+	if i.ChannelID != b.roleplayChannelID {
+		b.offerRoleplayRepost(s, i, actorUUID, message)
+		return true
+	}
+	if _, err := b.publishRoleplayMessage(s, b.identity(i, u), actorUUID, message, b.roleplayChannelID); err != nil {
+		log.Printf("Discord character card roleplay publish failed: %v", err)
+		b.edit(s, i, "Не удалось опубликовать сообщение от лица персонажа. Проверь доступ к персонажу и права бота.", nil)
+		return true
+	}
+	if err := s.InteractionResponseDelete(i.Interaction); err != nil {
+		log.Printf("Discord character card roleplay acknowledgement cleanup failed: %v", err)
+	}
+	return true
+}
