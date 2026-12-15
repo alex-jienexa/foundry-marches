@@ -221,7 +221,10 @@ func (b *bot) handleNotificationComponent(s *discordgo.Session, i *discordgo.Int
 			SignupID string `json:"signup_id"`
 		}{id, decision, parts[1]}
 		if err := b.post(AdventureSignupPath, payload, &result); err != nil {
-			b.edit(s, i, "Не удалось обработать предложение: "+err.Error(), nil)
+			b.edit(s, i, "Не удалось обработать предложение: "+err.Error(), []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.Button{Label: "К уведомлениям", Style: discordgo.SecondaryButton, CustomID: "fm-home-notifications"},
+			discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
+		}}})
 			return true
 		}
 		readPayload := struct {
@@ -230,7 +233,10 @@ func (b *bot) handleNotificationComponent(s *discordgo.Session, i *discordgo.Int
 			NotificationID string `json:"notification_id"`
 		}{id, "read", parts[2]}
 		if err := b.post(UserNotificationsPath, readPayload, &result); err != nil {
-			b.edit(s, i, "Решение по предложению сохранено, но уведомление не удалось отметить прочитанным: "+err.Error(), nil)
+			b.edit(s, i, "Решение по предложению сохранено, но уведомление не удалось отметить прочитанным: "+err.Error(), []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.Button{Label: "К уведомлениям", Style: discordgo.SecondaryButton, CustomID: "fm-home-notifications"},
+			discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
+		}}})
 			return true
 		}
 		b.showNotifications(s, i, id, 1, "all")
@@ -277,7 +283,10 @@ func (b *bot) handleNotificationComponent(s *discordgo.Session, i *discordgo.Int
 			NotificationID string `json:"notification_id"`
 		}{id, "read", parts[1]}
 		if err := b.post(UserNotificationsPath, payload, &response); err != nil {
-			b.edit(s, i, "Не удалось отметить уведомление: "+err.Error(), nil)
+			b.edit(s, i, "Не удалось отметить уведомление: "+err.Error(), []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.Button{Label: "К уведомлениям", Style: discordgo.SecondaryButton, CustomID: "fm-home-notifications"},
+			discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
+		}}})
 			return true
 		}
 		page, _ := strconv.Atoi(parts[2])
