@@ -22,7 +22,7 @@ type userNotificationView struct {
 	EventKind      string  `json:"event_kind"`
 	EventType      string  `json:"event_type,omitempty"`
 	AdventureID    *string `json:"adventure_id,omitempty"`
-	AdventureTitle string `json:"adventure_title,omitempty"`
+	AdventureTitle string  `json:"adventure_title,omitempty"`
 	SignupID       *string `json:"signup_id,omitempty"`
 	CreatedAt      string  `json:"created_at"`
 	ReadAt         *string `json:"read_at,omitempty"`

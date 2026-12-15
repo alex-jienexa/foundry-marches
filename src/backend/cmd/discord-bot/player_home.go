@@ -55,8 +55,8 @@ func playerHomeEmbed(home playerHomeResult) *discordgo.MessageEmbed {
 		embed.Description = "Активная кампания сейчас не определена."
 	}
 	embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{
-		Name:  "Персонажи",
-		Value: fmt.Sprintf("Слотов занято: **%d/%d** · свободно: **%d**", home.ActiveSlots, home.MaxActiveSlots, home.RemainingSlots),
+		Name:   "Персонажи",
+		Value:  fmt.Sprintf("Слотов занято: **%d/%d** · свободно: **%d**", home.ActiveSlots, home.MaxActiveSlots, home.RemainingSlots),
 		Inline: false,
 	})
 	if len(home.Characters) == 0 {

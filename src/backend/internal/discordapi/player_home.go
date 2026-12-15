@@ -33,7 +33,7 @@ type playerHomeSignup struct {
 type playerHomeResponse struct {
 	Status              string                `json:"status"`
 	CampaignName        string                `json:"campaign_name,omitempty"`
-	Characters         []playerHomeCharacter `json:"characters"`
+	Characters          []playerHomeCharacter `json:"characters"`
 	ActiveSlots         int                   `json:"active_slots"`
 	MaxActiveSlots      int                   `json:"max_active_slots"`
 	RemainingSlots      int                   `json:"remaining_slots"`
