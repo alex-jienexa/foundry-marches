@@ -99,4 +99,4 @@ labels:
 - 2026-12-14 — Задача создана от main после merge PR #7; рабочая ветка `feat/relay-v4-adaptation`.
 - 2026-12-14 — Обновлены Relay chat clients, env-конфигурация, независимое включение направлений bridge, проверки scoped users, health handling и migration-документация.
 - 2026-12-14 — Project CI прошёл: Go formatting/tests/vet, Compose validation/build, documentation/operations checks и PostgreSQL 15/16/18 matrix.
-- 2026-12-15 — Владелец подтвердил завершение DEV-приёмки на upstream Relay 4.0.0. Повторный Project checks #1361 прошёл все 7 jobs. Задача закрыта.
+- 2026-12-15 — Владелец подтвердил завершение DEV-приёмки на upstream Relay 4.0.0. Повторный Project checks #1365 прошёл все 7 jobs. Задача закрыта.

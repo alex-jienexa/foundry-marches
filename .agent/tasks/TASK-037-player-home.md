@@ -58,4 +58,4 @@ labels: [discord, ux, player, dashboard]
 ## Progress log
 
 - 2026-12-15 — Задача создана по FM-REQ-016.
-- 2026-12-15 — Добавлены Backend read-only projection, приватная команда `/me`, контекстные кнопки персонажей/приключений/уведомлений и partial-section feedback. Добавлены player-home unit tests. CI текущей ветки и ручная приёмка игроком/GM остаются открытыми.
+- 2026-12-15 — Добавлены Backend read-only projection, приватная команда `/me`, контекстные кнопки персонажей/приключений/уведомлений и partial-section feedback. Добавлены player-home unit tests. Project checks #1365 прошёл (7/7 jobs); ручная приёмка игроком/GM остаётся открытой.

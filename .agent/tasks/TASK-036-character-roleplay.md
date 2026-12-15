@@ -64,3 +64,7 @@ labels:
 - [x] Backend повторно проверяет права при отправке.
 - [x] Webhook удаляется после публикации; токен не сохраняется.
 - [ ] Unit tests, backend build/test/vet and Compose build pass; backend authorization integration and live Discord acceptance remain pending.
+
+## Progress log
+
+- 2026-12-15 — Владелец сообщил, что прежняя ошибка HTTP 400 на acknowledgement была исправлена до текущей сессии. Статус остаётся `review` до записи финального live Discord acceptance; код не менялся в рамках этого уточнения.

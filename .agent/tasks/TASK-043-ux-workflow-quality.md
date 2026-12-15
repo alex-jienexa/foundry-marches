@@ -48,8 +48,10 @@ labels: [process, ux, acceptance, pad]
 - [x] Task registry and state snapshot agree with task frontmatter and repository evidence; dated reconciliation is recorded.
 - [x] Status changes cite concrete evidence or explain why a task remains open.
 - [x] Repeatable checklist covers player, GM, operator, no/one/multiple choices, stale interaction, privacy and integration failure.
-- [ ] Documentation validation and Project CI pass on this branch; status reconciliation is independently reviewed by the owner.
+- [x] Documentation validation and Project CI pass on this branch (Project checks #1365, 7/7 jobs on `e6a5c9e`).
+- [ ] Status reconciliation is independently reviewed by the owner.
 
 ## Progress log
 
 - 2026-12-15 — Задача создана как процессная задача UX-инициативы.
+- 2026-12-15 — Project checks #1365 завершился success (7/7 jobs) на `e6a5c9e`; независимый owner review статусов остаётся открытым.

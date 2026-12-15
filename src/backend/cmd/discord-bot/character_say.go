@@ -18,8 +18,25 @@ type roleplayActor struct {
 	Image     string `json:"image,omitempty"`
 }
 
+const masterRoleplaySpeakerValue = "__master__"
+
 type roleplayActorList struct {
-	Actors []roleplayActor `json:"actors"`
+	Actors    []roleplayActor `json:"actors"`
+	CanManage bool            `json:"can_manage"`
+}
+
+func roleplayMasterAvatarURL(user *discordgo.User) string {
+	if user == nil {
+		return ""
+	}
+	return user.AvatarURL("256")
+}
+
+func autoSelectRoleplayActor(actors []roleplayActor, canManage bool) (roleplayActor, bool) {
+	if canManage {
+		return roleplayActor{}, false
+	}
+	return soleRoleplayActor(actors)
 }
 
 func soleRoleplayActor(actors []roleplayActor) (roleplayActor, bool) {
@@ -58,10 +75,10 @@ func sayCommand() *discordgo.ApplicationCommand {
 func characterSayCommandNamed(name string) *discordgo.ApplicationCommand {
 	return &discordgo.ApplicationCommand{
 		Name:        name,
-		Description: "Отправить сообщение от лица персонажа; если он один, выбор не требуется",
+		Description: "Отправить RP-сообщение от персонажа или Мастера",
 		Options: []*discordgo.ApplicationCommandOption{
 			{Name: "message", Description: "Сообщение с поддержкой форматирования Discord", Type: discordgo.ApplicationCommandOptionString, Required: true, MaxLength: 2000},
-			{Name: "character", Description: "Персонаж (необязательно, если доступен ровно один)", Type: discordgo.ApplicationCommandOptionString, Required: false, Autocomplete: true},
+			{Name: "character", Description: "Персонаж или Мастер (для GM с foundry.manage)", Type: discordgo.ApplicationCommandOptionString, Required: false, Autocomplete: true},
 		},
 	}
 }
@@ -88,6 +105,9 @@ func (b *bot) handleCharacterSayAutocomplete(s *discordgo.Session, i *discordgo.
 			if err := b.post(CharacterRoleplayPath, payload, &result); err != nil {
 				log.Printf("Discord character autocomplete failed: %v", err)
 			} else {
+				if result.CanManage && (query == "" || strings.Contains(strings.ToLower("Мастер"), strings.ToLower(query))) {
+					choices = append(choices, &discordgo.ApplicationCommandOptionChoice{Name: "Мастер", Value: masterRoleplaySpeakerValue})
+				}
 				for _, actor := range result.Actors {
 					label := actor.Name
 					if actor.Status == "npc" {
@@ -127,6 +147,25 @@ func (b *bot) handleCharacterSay(s *discordgo.Session, i *discordgo.InteractionC
 		b.edit(s, i, "Сообщение превышает лимит Discord в 2000 символов. Сократи его и повтори команду.", nil)
 		return
 	}
+	if actorUUID == masterRoleplaySpeakerValue {
+		if i.ChannelID != b.roleplayChannelID {
+			if _, err := b.requireMasterRoleplayPermission(id); err != nil {
+				b.edit(s, i, "Писать от имени Мастера могут только пользователи с правом foundry.manage.", nil)
+				return
+			}
+			b.offerRoleplayRepost(s, i, masterRoleplaySpeakerValue, message)
+			return
+		}
+		if err := b.publishMasterRoleplayMessage(s, id, message, b.roleplayChannelID); err != nil {
+			log.Printf("Discord master roleplay publish failed: %v", err)
+			b.edit(s, i, "Не удалось опубликовать сообщение от имени Мастера. Проверь права бота в ролевом канале.", nil)
+			return
+		}
+		if err := s.InteractionResponseDelete(i.Interaction); err != nil {
+			log.Printf("Discord master roleplay acknowledgement cleanup failed: %v", err)
+		}
+		return
+	}
 	if actorUUID == "" {
 		var result roleplayActorList
 		payload := struct {
@@ -137,14 +176,15 @@ func (b *bot) handleCharacterSay(s *discordgo.Session, i *discordgo.InteractionC
 			b.edit(s, i, "Не удалось определить доступных персонажей: "+err.Error(), nil)
 			return
 		}
-		if len(result.Actors) == 0 {
+		if len(result.Actors) == 0 && !result.CanManage {
 			b.edit(s, i, "Нет доступных активных персонажей. Зарегистрируйся командой /register и привяжи персонажа через /character-connect.", nil)
 			return
 		}
-		if actor, ok := soleRoleplayActor(result.Actors); ok {
+		if actor, ok := autoSelectRoleplayActor(result.Actors, result.CanManage); ok {
 			actorUUID = actor.ActorUUID
 		} else {
-			b.offerRoleplayCharacterSelection(s, i, result.Actors, message)
+			// A GM has an additional valid speaker (Мастер), so selection is required.
+			b.offerRoleplayCharacterSelection(s, i, result.Actors, message, result.CanManage)
 			return
 		}
 	}
@@ -165,18 +205,11 @@ func (b *bot) handleCharacterSay(s *discordgo.Session, i *discordgo.InteractionC
 	}
 }
 
-func (b *bot) offerRoleplayCharacterSelection(s *discordgo.Session, i *discordgo.InteractionCreate, actors []roleplayActor, message string) {
-	u := interactionUser(i)
-	if u == nil {
-		b.edit(s, i, "Не удалось определить пользователя.", nil)
-		return
+func roleplaySpeakerOptions(actors []roleplayActor, includeMaster bool) []discordgo.SelectMenuOption {
+	options := make([]discordgo.SelectMenuOption, 0, len(actors)+1)
+	if includeMaster {
+		options = append(options, discordgo.SelectMenuOption{Label: "Мастер", Value: masterRoleplaySpeakerValue, Description: "Общее сообщение от имени Мастера"})
 	}
-	key, err := randomKey()
-	if err != nil {
-		b.edit(s, i, "Не удалось подготовить выбор персонажа.", nil)
-		return
-	}
-	options := make([]discordgo.SelectMenuOption, 0, len(actors))
 	for _, actor := range actors {
 		if actor.ActorUUID == "" || len(options) == 25 {
 			continue
@@ -187,6 +220,21 @@ func (b *bot) offerRoleplayCharacterSelection(s *discordgo.Session, i *discordgo
 		}
 		options = append(options, discordgo.SelectMenuOption{Label: truncateButtonLabel(label), Value: actor.ActorUUID})
 	}
+	return options
+}
+
+func (b *bot) offerRoleplayCharacterSelection(s *discordgo.Session, i *discordgo.InteractionCreate, actors []roleplayActor, message string, includeMaster bool) {
+	u := interactionUser(i)
+	if u == nil {
+		b.edit(s, i, "Не удалось определить пользователя.", nil)
+		return
+	}
+	key, err := randomKey()
+	if err != nil {
+		b.edit(s, i, "Не удалось подготовить выбор персонажа.", nil)
+		return
+	}
+	options := roleplaySpeakerOptions(actors, includeMaster)
 	if len(options) == 0 {
 		b.edit(s, i, "Нет доступных персонажей для выбора. Проверь привязку или права доступа.", nil)
 		return
@@ -215,7 +263,7 @@ func (b *bot) offerRoleplayCharacterSelection(s *discordgo.Session, i *discordgo
 		discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-roleplay-character:" + key,
 			Placeholder: "Выбери персонажа", MinValues: &minValues, MaxValues: 1, Options: options},
 	}}}
-	b.edit(s, i, "Доступно несколько персонажей. Выбери, от чьего лица отправить реплику; публикация произойдёт только после выбора.", components)
+	b.edit(s, i, "Выбери автора сообщения. Вариант «Мастер» предназначен для общих описаний и результатов; публикация произойдёт только после выбора.", components)
 }
 
 func (b *bot) handleRoleplayCharacterSelect(s *discordgo.Session, i *discordgo.InteractionCreate) {
@@ -239,6 +287,26 @@ func (b *bot) handleRoleplayCharacterSelect(s *discordgo.Session, i *discordgo.I
 		return
 	}
 	actorUUID := i.MessageComponentData().Values[0]
+	if actorUUID == masterRoleplaySpeakerValue {
+		id := b.identity(i, u)
+		if i.ChannelID != b.roleplayChannelID {
+			if _, err := b.requireMasterRoleplayPermission(id); err != nil {
+				b.edit(s, i, "Писать от имени Мастера могут только пользователи с правом foundry.manage.", nil)
+				return
+			}
+			b.offerRoleplayRepost(s, i, masterRoleplaySpeakerValue, pending.Message)
+			return
+		}
+		if err := b.publishMasterRoleplayMessage(s, id, pending.Message, b.roleplayChannelID); err != nil {
+			log.Printf("Discord selected master roleplay publish failed: %v", err)
+			b.edit(s, i, "Не удалось опубликовать сообщение от имени Мастера. Проверь права бота.", nil)
+			return
+		}
+		if err := s.InteractionResponseDelete(i.Interaction); err != nil {
+			log.Printf("Discord master roleplay selection acknowledgement cleanup failed: %v", err)
+		}
+		return
+	}
 	if i.ChannelID != b.roleplayChannelID {
 		b.offerRoleplayRepost(s, i, actorUUID, pending.Message)
 		return
@@ -297,7 +365,7 @@ func (b *bot) offerRoleplayRepost(s *discordgo.Session, i *discordgo.Interaction
 			discordgo.Button{Label: "Открыть ролевой чат", Style: discordgo.LinkButton, URL: channelURL},
 		}},
 	}
-	b.edit(s, i, fmt.Sprintf("Команда вызвана не в ролевом канале. Сообщение **не опубликовано**. Отправить его от лица выбранного персонажа в <#%s>? Подтверждение действует 5 минут.", b.roleplayChannelID), components)
+	b.edit(s, i, fmt.Sprintf("Команда вызвана не в ролевом канале. Сообщение **не опубликовано**. Отправить его от выбранного автора в <#%s>? Подтверждение действует 5 минут.", b.roleplayChannelID), components)
 }
 
 func (b *bot) handleRoleplayPublishConfirm(s *discordgo.Session, i *discordgo.InteractionCreate) {
@@ -327,8 +395,14 @@ func (b *bot) handleRoleplayPublishConfirm(s *discordgo.Session, i *discordgo.In
 		log.Printf("Discord roleplay repost acknowledgement failed: %v", err)
 		return
 	}
-	if _, err := b.publishRoleplayMessage(s, b.identity(i, u), pending.ActorUUID, pending.Message, b.roleplayChannelID); err != nil {
-		log.Printf("Discord confirmed roleplay repost failed: %v", err)
+	var publishErr error
+	if pending.ActorUUID == masterRoleplaySpeakerValue {
+		publishErr = b.publishMasterRoleplayMessage(s, b.identity(i, u), pending.Message, b.roleplayChannelID)
+	} else {
+		_, publishErr = b.publishRoleplayMessage(s, b.identity(i, u), pending.ActorUUID, pending.Message, b.roleplayChannelID)
+	}
+	if publishErr != nil {
+		log.Printf("Discord confirmed roleplay repost failed: %v", publishErr)
 		b.edit(s, i, "Не удалось опубликовать сообщение. Повтори команду в ролевом канале.", nil)
 		return
 	}
@@ -354,6 +428,32 @@ func (b *bot) publishRoleplayMessage(s *discordgo.Session, id identity, actorUUI
 		return "", err
 	}
 	return actor.Name, nil
+}
+
+func (b *bot) requireMasterRoleplayPermission(id identity) (bool, error) {
+	var result roleplayActorList
+	payload := struct {
+		identity
+		Action string `json:"action"`
+	}{id, "list"}
+	if err := b.post(CharacterRoleplayPath, payload, &result); err != nil {
+		return false, err
+	}
+	if !result.CanManage {
+		return false, fmt.Errorf("missing permission: foundry.manage")
+	}
+	return true, nil
+}
+
+func (b *bot) publishMasterRoleplayMessage(s *discordgo.Session, id identity, message, channelID string) error {
+	if _, err := b.requireMasterRoleplayPermission(id); err != nil {
+		return err
+	}
+	var user *discordgo.User
+	if s != nil && s.State != nil {
+		user = s.State.User
+	}
+	return b.sendRoleplayWebhook(s, channelID, "Мастер", roleplayMasterAvatarURL(user), message)
 }
 
 func (b *bot) publishFoundryRoleplayMessage(s *discordgo.Session, alias, message string) error {

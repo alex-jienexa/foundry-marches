@@ -78,21 +78,21 @@ ADR-0003 applies to every task:
 ## Status notes and evidence boundaries
 
 - TASK-021 is done per its task frontmatter and owner acceptance dated 2026-12-01; its acceptance on the custom Relay is historical. Upstream Relay 4.0.0 compatibility is separately tracked by TASK-035.
-- TASK-025 is done: owner confirmed DEV acceptance on 2026-12-15; Project checks #1361 passed.
+- TASK-025 is done: owner confirmed DEV acceptance on 2026-12-15; Project checks #1365 passed.
 - TASK-026 and TASK-027 are in_progress: code paths are documented/partly implemented, but required manual DEV acceptance remains. Any Foundry write acceptance requires a new active credential and explicit owner approval; the previously revoked credential must not be used.
 - TASK-028 is blocked pending read-only Party Sheet research and a separate owner decision; no Party Actor write is authorized.
 - TASK-029 is in_progress: reward operation history exists; draft reward management and safe recovery remain.
 - TASK-030–033 are in_progress: negotiation work exists, but execution, admin outbox delivery, full tests and safe Relay contract verification remain. No Production mutation.
 - TASK-034 is done as a UX specification/implementation slice; multi-user live acceptance is limited by the current single-owner test setup and must not be represented as verified.
-- TASK-035 is done: owner confirmed upstream Relay 4.0.0 DEV acceptance on 2026-12-15; Project checks #1361 passed. TASK-036 is review: owner clarified the HTTP 400 acknowledgement defect had already been fixed; final live acceptance evidence is not yet written into the task.
+- TASK-035 is done: owner confirmed upstream Relay 4.0.0 DEV acceptance on 2026-12-15; Project checks #1365 passed. TASK-036 is review: owner clarified the HTTP 400 acknowledgement defect had already been fixed; final live acceptance evidence is not yet written into the task.
 - TASK-003/004 remain in_progress while production operations, full RBAC/audit and sync outage/recovery acceptance are outstanding.
 - TASK-006–013 are the long-term roadmap backlog; completed calendar/Discord vertical tasks do not close these stages.
-- TASK-037, TASK-038 and TASK-040 have implementation in this branch and remain in_progress pending the new branch CI and DEV acceptance. TASK-039 and TASK-041 remain ready; TASK-042 remains backlog. TASK-043 has the repeatable acceptance procedure and dated audit report; it remains in review pending independent owner review.
+- TASK-037, TASK-038 and TASK-040 have implementation in this branch and remain in_progress pending DEV acceptance. Project checks #1365 passed on `e6a5c9e`; the subsequent Master-speaker addition to TASK-038 still requires its own CI run. TASK-039 and TASK-041 remain ready; TASK-042 remains backlog. TASK-043 has the repeatable acceptance procedure and dated audit report; it remains in review pending independent owner review.
 
 ## Последний аудит и CI
 
 - 2026-12-15: status audit TASK-001–043 recorded in [task status audit](../../docs/development/task-status-audit-2026-12-15.md). Status counts after owner acceptance: 10 done, 16 in_progress, 2 review, 3 ready, 11 backlog, 1 blocked. TASK-025 and TASK-035 closed on owner confirmation; TASK-036 is review after owner clarified the HTTP 400 was already fixed.
-- Project checks [#1361](https://github.com/alex-jienexa/foundry-marches/actions/runs/49519987881) завершился success на commit 6ccc0bdb (7/7 jobs: backend, Compose, docs, operations, PG15/16/18). Это подтверждает предыдущий documentation/status checkpoint, но не новый код TASK-037/038/040, который добавляется следующим коммитом.
+- Project checks [#1365](https://github.com/alex-jienexa/foundry-marches/actions/runs/49526825972) завершился success на commit `e6a5c9e` (7/7 jobs: Backend, Compose, Documentation, Operations, PostgreSQL 15/16/18). Backend gofmt, `go test ./...`, `go vet ./...`; DB migration 0027, notification SQL tests, migration re-run и concurrency tests прошли. Этот run проверяет TASK-037/038/040 до дополнительного режима «Мастер» в TASK-038; новая итерация требует отдельного CI.
 
 ## Dependency and sequencing guidance
 

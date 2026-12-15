@@ -30,7 +30,10 @@ labels: [discord, roleplay, character, ux]
 - /say message: при ровно одном доступном активном персонаже разрешает его Backend по аутентифицированной Discord identity.
 - Если персонажей несколько, показать обязательный выбор; не выбирать произвольно.
 - Если персонажей нет, объяснить регистрацию/привязку.
-- GM с foundry.manage может выбрать активного персонажа/NPC; при неоднозначности выбор обязателен.
+- GM с `foundry.manage` видит первым дополнительный вариант «Мастер» для общих RP-сообщений; далее идут активные персонажи/NPC.
+- Выбор «Мастер» доступен только при `foundry.manage`; Backend возвращает capability из собственной RBAC-проверки, а не из клиентского флага. Право повторно проверяется при выборе, публикации и подтверждении перепубликации.
+- Сообщение от имени Мастера публикуется с username `Мастер` и аватаром Discord-бота; Actor avatar/name остаются для персонажей.
+- Если у GM ровно один Actor, авто-выбор не применяется: выбор между Actor и «Мастер» неоднозначен. Если у GM нет Actor, доступен только «Мастер».
 - Backend повторно проверяет ownership/status/permission при отправке. Нельзя доверять UUID из Discord interaction.
 - Сохранить ограничения TASK-036: выделенный ролевой канал, подтверждение перепубликации вне канала, Discord лимит, mention suppression, ephemeral feedback и webhook cleanup.
 - Discord schema: character не required; автоматический выбор только при count=1.
@@ -47,10 +50,12 @@ labels: [discord, roleplay, character, ux]
 - [x] /say и /character-say работают через одну реализацию.
 - [x] GM/NPC access и ownership повторно проверяются Backend на каждом действии.
 - [x] Wrong-channel confirmation, лимиты, mentions и webhook lifecycle сохранены.
-- [ ] Тесты покрывают 0/1/2+ персонажей, forged UUID, GM/NPC и обе команды.
+- [x] Unit tests покрывают порядок «Мастер» первым, отсутствие выбора «Мастер» для игрока и использование аватара бота.
+- [ ] API authorization tests и DEV acceptance подтверждают отказ игроку/подменённому interaction и успешную публикацию GM.
 - [ ] DEV acceptance подтверждает сценарий игрока и GM.
 
 ## Progress log
 
 - 2026-12-15 — UX-расширение TASK-036, не заменяет приёмку исходной задачи.
-- 2026-12-15 — Добавлен `/say` как alias общего handler, необязательный character option, строгий авто-выбор только при одном доступном Actor и одноразовый приватный выбор при нескольких. Сохранены backend resolve, wrong-channel confirmation и webhook lifecycle. Добавлены тесты команд и single-Actor auto-selection; CI и DEV acceptance ожидаются.
+- 2026-12-15 — Добавлен `/say` как alias общего handler, необязательный character option, строгий авто-выбор только при одном доступном Actor и одноразовый приватный выбор при нескольких. Сохранены backend resolve, wrong-channel confirmation и webhook lifecycle. Добавлены тесты команд и single-Actor auto-selection; Project checks #1365 прошёл до добавления режима «Мастер»; CI новой итерации и DEV acceptance ожидаются.
+- 2026-12-15 — Добавлен режим общего RP-автора «Мастер» для `foundry.manage`: первый пункт autocomplete/dropdown, bot avatar, повторная Backend RBAC-проверка на submit/selection/confirmation. Для GM отключён авто-выбор даже при одном Actor, поскольку доступен второй автор. Добавлены unit tests для списка авторов и аватара; новая CI-проверка и DEV acceptance ожидаются.

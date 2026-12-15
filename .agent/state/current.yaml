@@ -5,11 +5,11 @@ updated_at: '2026-12-15'
 current_focus: "Одновременная реализация TASK-037 /me, TASK-038 /say и TASK-040 /notifications"
 active_task: TASK-037
 active_branch: docs/ux-improvement-plan
-last_checkpoint: "2026-12-15: Project checks #1361 завершился success (7/7 jobs). Владелец подтвердил DEV acceptance TASK-025 и TASK-035; TASK-036 HTTP 400 уже исправлена и переведена в review до записи live evidence. Начата реализация TASK-037/038/040: player home projection, /say single-character flow, per-user inbox migration 0027 и /notifications."
-last_verified_commit: 6ccc0bdb6ae818f96ac03947cdc9adb0d64eb8d7
+last_checkpoint: "2026-12-15: Project checks #1365 завершился success (7/7 jobs) на e6a5c9e; последующее расширение /say режимом «Мастер» ожидает CI. Владелец подтвердил DEV acceptance TASK-025 и TASK-035; TASK-036 HTTP 400 уже исправлена и переведена в review до записи live evidence. Начата реализация TASK-037/038/040: player home projection, /say single-character flow, per-user inbox migration 0027 и /notifications."
+last_verified_commit: e6a5c9eaa3c12f3716501e9d6bfd13e0bbb3ad77
 open_blockers:
   - "TASK-036: владелец подтвердил исправление acknowledgement HTTP 400; требуется записать результат финальной live Discord acceptance."
-  - "TASK-037/TASK-038/TASK-040: implementation в docs/ux-improvement-plan; ожидаются CI текущего коммита и DEV acceptance по docs/testing/player-ux-dev-acceptance.md."
+  - "TASK-037/TASK-038/TASK-040: implementation в docs/ux-improvement-plan; Project checks #1365 passed; ожидаются DEV acceptance и CI новой итерации /say."
   - "TASK-043: требуется независимый owner review сценарного UX process."
   - "TASK-026/TASK-027: обязательная ручная DEV acceptance; любые Foundry writes требуют нового credential и отдельного явного разрешения владельца. Отозванный ключ не использовать."
   - "TASK-028: blocked до read-only исследования Party Sheet и отдельного решения владельца; Party Actor write не разрешён."
@@ -18,17 +18,16 @@ open_blockers:
   - "TASK-003/TASK-004/TASK-014/TASK-018: остаются production backup/restore, RBAC/audit, deployment gate и sync recovery acceptance."
   - "Production CD и любые Production Foundry mutations остаются запрещены без отдельного одобрения владельца."
 next_actions:
-  - "Завершить текущий coherent implementation commit для TASK-037/038/040 и запустить Project checks."
-  - "Исправить ошибки CI, если они относятся к текущему коммиту; не переписывать историю."
-  - "Провести DEV acceptance трёх сценариев по docs/testing/player-ux-dev-acceptance.md."
+  - "Завершить проверку CI добавленного режима «Мастер» в /say."
+  - "Провести DEV acceptance TASK-037/038/040 по docs/testing/player-ux-dev-acceptance.md."
   - "Записать финальную live acceptance TASK-036 после уже выполненного исправления."
   - "Получить независимый owner review TASK-043."
 recent_changes:
-  - "2026-12-15: Project checks #1361 success на commit 6ccc0bd (Backend, Compose, Docs, Operations, PG15/16/18)."
+  - "2026-12-15: Project checks #1365 success на commit e6a5c9e (7/7 jobs: Backend, Compose, Documentation, Operations, PostgreSQL 15/16/18)."
   - "2026-12-15: владелец подтвердил DEV acceptance TASK-025/TASK-035; TASK-036 HTTP 400 acknowledgement уже исправлена."
-  - "2026-12-15: в работе реализация TASK-037 /me, TASK-038 /say и TASK-040 /notifications одной функциональной серией."
+  - "2026-12-15: TASK-037/038/040 прошли CI #1365; добавлен режим /say «Мастер» с Backend RBAC-проверкой, новая итерация ожидает CI."
 risks:
-  - "Новый код TASK-037/038/040 ещё не прошёл CI и ручную DEV acceptance; не объявлять эти задачи done до evidence."
+  - "TASK-037/038/040 прошли CI #1365 на исходной реализации; DEV acceptance открыта, а режим «Мастер» требует отдельного CI. Не объявлять задачи done до evidence."
   - "Inbox migration 0027 должна применяться в DEV до запуска API-кода, который читает user_notifications."
   - "Foundry остаётся source of truth; ни одна новая функция не пишет Actor sheet или Foundry Items."
   - "Production deploy, credential changes и Production Foundry mutations не выполнялись и не разрешены."
