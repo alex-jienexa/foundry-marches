@@ -43,7 +43,7 @@
 - TASK-036 final live evidence ещё не записана, хотя владелец подтвердил, что ошибка уже исправлена.
 
 ## Следующие действия
-1. Проверить CI новой итерации /say «Мастер».
-2. Провести DEV acceptance по docs/testing/player-ux-dev-acceptance.md.
-3. Обновить статусы 037/038/040 только после требуемых доказательств.
+1. Провести DEV acceptance по docs/testing/player-ux-dev-acceptance.md.
+2. Обновить статусы 037/038/040 только после требуемых доказательств.
+3. Записать финальный live acceptance TASK-036 и получить независимый owner review TASK-043.
 4. Не делать Production deploy, не использовать отозванный Relay credential и не выполнять запрещённые Foundry writes.

@@ -64,7 +64,7 @@
 | TASK-040 | in_progress | Аудированы migrations 0018–0021; добавлены migration 0027, user inbox API, /notifications, pagination/read-state. Project checks #1368 прошёл, DEV acceptance ожидается. |
 | TASK-041 | ready | Карточка персонажа описана как hub существующих действий; не дублировать доменную логику и не показывать незавершённые функции. |
 | TASK-042 | backlog | /help зависит от появления и принятия сценариев TASK-037–041. |
-| TASK-043 | review | Процесс, role matrix, acceptance checklist и статусный аудит добавлены; ожидаются CI текущей ветки и независимая проверка владельцем. |
+| TASK-043 | review | Процесс, role matrix, acceptance checklist и статусный аудит добавлены; Project checks #1368 прошёл, остаётся независимая проверка владельцем. |
 
 ## CI evidence
 
@@ -79,7 +79,7 @@
 - Проверка включает новую реализацию /say с автором «Мастер».
 - Owner confirmed TASK-025 and TASK-035 DEV acceptance complete; TASK-036 acknowledgement defect already fixed.
 
-Этот run проверяет реализацию TASK-037/038/040 до последующего расширения /say режимом «Мастер». Новое расширение требует отдельного CI run.
+Этот run проверяет реализацию TASK-037/038/040, включая расширение /say режимом «Мастер».
 
 ## Общие блокеры и безопасность
 
@@ -95,8 +95,7 @@
 
 ## Следующий порядок
 
-1. Проверить CI коммитов реализации TASK-037/038/040 на всех 7 jobs.
-2. Провести DEV acceptance для /me, /say и /notifications по docs/testing/player-ux-dev-acceptance.md.
-3. Записать финальный live acceptance TASK-036 после подтверждённого исправления acknowledgement.
-4. Получить независимый owner review TASK-043.
+1. Провести DEV acceptance для /me, /say (включая «Мастер») и /notifications по docs/testing/player-ux-dev-acceptance.md.
+2. Записать финальный live acceptance TASK-036 после подтверждённого исправления acknowledgement.
+3. Получить независимый owner review TASK-043.
 5. Сохранять operational/security blockers отдельно; не затрагивать Production или запрещённые Foundry writes.

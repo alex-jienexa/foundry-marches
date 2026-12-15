@@ -5,7 +5,7 @@ updated_at: '2026-12-15'
 current_focus: "Одновременная реализация TASK-037 /me, TASK-038 /say и TASK-040 /notifications"
 active_task: TASK-037
 active_branch: docs/ux-improvement-plan
-last_checkpoint: "2026-12-15: Project checks #1368 завершился success (7/7 jobs) на c2d8673; /say поддерживает выбор автора «Мастер» для foundry.manage с аватаром бота и повторной Backend RBAC-проверкой. Владелец подтвердил DEV acceptance TASK-025 и TASK-035; TASK-036 HTTP 400 уже исправлена и переведена в review до записи live evidence. Начата реализация TASK-037/038/040: player home projection, /say single-character flow, per-user inbox migration 0027 и /notifications."
+last_checkpoint: "2026-12-15: Project checks #1368 завершился success (7/7 jobs) на c2d8673; /say поддерживает выбор автора «Мастер» для foundry.manage с аватаром бота и повторной Backend RBAC-проверкой. Владелец подтвердил DEV acceptance TASK-025 и TASK-035; TASK-036 HTTP 400 уже исправлена и переведена в review до записи live evidence. Реализованы TASK-037/038/040: player home projection, /say с автором «Мастер», per-user inbox migration 0027 и /notifications."
 last_verified_commit: c2d867316de35c0bb399715b40706a2bf6889edb
 open_blockers:
   - "TASK-036: владелец подтвердил исправление acknowledgement HTTP 400; требуется записать результат финальной live Discord acceptance."
