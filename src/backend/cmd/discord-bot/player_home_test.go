@@ -12,7 +12,7 @@ func TestPlayerHomeEmbedCoversUnregisteredAndPartialStates(t *testing.T) {
 	}
 	partial := playerHomeEmbed(playerHomeResult{
 		Status: "partial", ActiveSlots: 1, MaxActiveSlots: 2, RemainingSlots: 1,
-		Characters: []playerHomeCharacter{{Name: "Андрей", Level: 4, Status: "active"}},
+		Characters:    []playerHomeCharacter{{Name: "Андрей", Level: 4, Status: "active"}},
 		SectionErrors: []string{"notifications"},
 	})
 	if len(partial.Fields) < 3 || !strings.Contains(partial.Fields[0].Value, "1/2") ||

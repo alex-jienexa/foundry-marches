@@ -29,15 +29,15 @@ type playerHomeSignup struct {
 }
 
 type playerHomeResult struct {
-	Status              string               `json:"status"`
-	CampaignName        string               `json:"campaign_name,omitempty"`
+	Status              string                `json:"status"`
+	CampaignName        string                `json:"campaign_name,omitempty"`
 	Characters          []playerHomeCharacter `json:"characters"`
-	ActiveSlots         int                  `json:"active_slots"`
-	MaxActiveSlots      int                  `json:"max_active_slots"`
-	RemainingSlots      int                  `json:"remaining_slots"`
-	Signups             []playerHomeSignup   `json:"signups"`
-	UnreadNotifications int                  `json:"unread_notifications"`
-	SectionErrors       []string             `json:"section_errors,omitempty"`
+	ActiveSlots         int                   `json:"active_slots"`
+	MaxActiveSlots      int                   `json:"max_active_slots"`
+	RemainingSlots      int                   `json:"remaining_slots"`
+	Signups             []playerHomeSignup    `json:"signups"`
+	UnreadNotifications int                   `json:"unread_notifications"`
+	SectionErrors       []string              `json:"section_errors,omitempty"`
 }
 
 func playerHomeEmbed(home playerHomeResult) *discordgo.MessageEmbed {
@@ -55,7 +55,7 @@ func playerHomeEmbed(home playerHomeResult) *discordgo.MessageEmbed {
 		embed.Description = "Активная кампания сейчас не определена."
 	}
 	embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{
-		Name: "Персонажи",
+		Name:  "Персонажи",
 		Value: fmt.Sprintf("Слотов занято: **%d/%d** · свободно: **%d**", home.ActiveSlots, home.MaxActiveSlots, home.RemainingSlots),
 		Inline: false,
 	})

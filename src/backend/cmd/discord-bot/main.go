@@ -689,9 +689,13 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	case "notifications":
 		o := commandOptions(i.ApplicationCommandData().Options)
 		page, _ := strconv.Atoi(o["page"])
-		if page < 1 { page = 1 }
+		if page < 1 {
+			page = 1
+		}
 		filter := o["filter"]
-		if filter == "" { filter = "all" }
+		if filter == "" {
+			filter = "all"
+		}
 		b.showNotifications(s, i, id, page, filter)
 	case "help":
 		var status helpStatus

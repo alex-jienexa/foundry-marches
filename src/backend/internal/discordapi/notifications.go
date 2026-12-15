@@ -20,15 +20,15 @@ type userNotificationsRequest struct {
 }
 
 type userNotificationView struct {
-	ID           string  `json:"id"`
-	EventKind    string  `json:"event_kind"`
-	EventType    string  `json:"event_type,omitempty"`
-	AdventureID  *string `json:"adventure_id,omitempty"`
+	ID             string  `json:"id"`
+	EventKind      string  `json:"event_kind"`
+	EventType      string  `json:"event_type,omitempty"`
+	AdventureID    *string `json:"adventure_id,omitempty"`
 	AdventureTitle string `json:"adventure_title,omitempty"`
-	SignupID     *string `json:"signup_id,omitempty"`
-	CreatedAt    string  `json:"created_at"`
-	ReadAt       *string `json:"read_at,omitempty"`
-	NeedsAction  bool    `json:"needs_action"`
+	SignupID       *string `json:"signup_id,omitempty"`
+	CreatedAt      string  `json:"created_at"`
+	ReadAt         *string `json:"read_at,omitempty"`
+	NeedsAction    bool    `json:"needs_action"`
 }
 
 func (h *Handler) userNotifications(w http.ResponseWriter, r *http.Request) {
@@ -200,10 +200,14 @@ RETURNING read_at::text
 
 func isNotificationUUID(value string) bool {
 	value = strings.TrimSpace(value)
-	if len(value) != 36 { return false }
+	if len(value) != 36 {
+		return false
+	}
 	for index, char := range value {
 		if index == 8 || index == 13 || index == 18 || index == 23 {
-			if char != '-' { return false }
+			if char != '-' {
+				return false
+			}
 			continue
 		}
 		if !((char >= '0' && char <= '9') || (char >= 'a' && char <= 'f') || (char >= 'A' && char <= 'F')) {

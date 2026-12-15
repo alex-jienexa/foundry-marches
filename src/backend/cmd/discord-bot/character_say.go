@@ -165,7 +165,6 @@ func (b *bot) handleCharacterSay(s *discordgo.Session, i *discordgo.InteractionC
 	}
 }
 
-
 func (b *bot) offerRoleplayCharacterSelection(s *discordgo.Session, i *discordgo.InteractionCreate, actors []roleplayActor, message string) {
 	u := interactionUser(i)
 	if u == nil {

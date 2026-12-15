@@ -206,11 +206,13 @@ func (b *bot) handleNotificationComponent(s *discordgo.Session, i *discordgo.Int
 		}
 		id := b.identity(i, u)
 		decision := "accept"
-		if parts[3] == "d" { decision = "decline" }
+		if parts[3] == "d" {
+			decision = "decline"
+		}
 		var result map[string]string
 		payload := struct {
 			identity
-			Action string `json:"action"`
+			Action   string `json:"action"`
 			SignupID string `json:"signup_id"`
 		}{id, decision, parts[1]}
 		if err := b.post(AdventureSignupPath, payload, &result); err != nil {
@@ -219,7 +221,7 @@ func (b *bot) handleNotificationComponent(s *discordgo.Session, i *discordgo.Int
 		}
 		readPayload := struct {
 			identity
-			Action string `json:"action"`
+			Action         string `json:"action"`
 			NotificationID string `json:"notification_id"`
 		}{id, "read", parts[2]}
 		if err := b.post(UserNotificationsPath, readPayload, &result); err != nil {

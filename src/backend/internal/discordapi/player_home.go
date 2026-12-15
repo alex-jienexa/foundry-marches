@@ -14,14 +14,14 @@ type playerHomeRequest struct {
 }
 
 type playerHomeCharacter struct {
-	ID         string  `json:"id"`
-	Name       string  `json:"name"`
-	Portrait   *string `json:"portrait_url,omitempty"`
-	Level      int     `json:"level"`
-	XP         int     `json:"xp"`
-	Ancestry   string  `json:"ancestry,omitempty"`
-	Class      string  `json:"class,omitempty"`
-	Status     string  `json:"status"`
+	ID       string  `json:"id"`
+	Name     string  `json:"name"`
+	Portrait *string `json:"portrait_url,omitempty"`
+	Level    int     `json:"level"`
+	XP       int     `json:"xp"`
+	Ancestry string  `json:"ancestry,omitempty"`
+	Class    string  `json:"class,omitempty"`
+	Status   string  `json:"status"`
 }
 
 type playerHomeSignup struct {
@@ -33,15 +33,15 @@ type playerHomeSignup struct {
 }
 
 type playerHomeResponse struct {
-	Status             string               `json:"status"`
-	CampaignName       string               `json:"campaign_name,omitempty"`
+	Status              string                `json:"status"`
+	CampaignName        string                `json:"campaign_name,omitempty"`
 	Characters         []playerHomeCharacter `json:"characters"`
-	ActiveSlots        int                  `json:"active_slots"`
-	MaxActiveSlots     int                  `json:"max_active_slots"`
-	RemainingSlots     int                  `json:"remaining_slots"`
-	Signups            []playerHomeSignup   `json:"signups"`
-	UnreadNotifications int                 `json:"unread_notifications"`
-	SectionErrors      []string             `json:"section_errors,omitempty"`
+	ActiveSlots         int                   `json:"active_slots"`
+	MaxActiveSlots      int                   `json:"max_active_slots"`
+	RemainingSlots      int                   `json:"remaining_slots"`
+	Signups             []playerHomeSignup    `json:"signups"`
+	UnreadNotifications int                   `json:"unread_notifications"`
+	SectionErrors       []string              `json:"section_errors,omitempty"`
 }
 
 func (h *Handler) playerHome(w http.ResponseWriter, r *http.Request) {

@@ -31,10 +31,10 @@ func TestSayCommandIsAliasWithTheSameOptionalCharacterFlow(t *testing.T) {
 
 func TestSoleRoleplayActorOnlyAutoSelectsExactlyOne(t *testing.T) {
 	tests := []struct {
-		name string
+		name   string
 		actors []roleplayActor
-		want string
-		ok bool
+		want   string
+		ok     bool
 	}{
 		{name: "none", actors: nil, ok: false},
 		{name: "one", actors: []roleplayActor{{ActorUUID: "Actor.one", Name: "Андрей"}}, want: "Actor.one", ok: true},
