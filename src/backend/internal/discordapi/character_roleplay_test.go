@@ -2,7 +2,7 @@ package discordapi
 
 import (
 	"encoding/json"
-	"testing
+	"testing"
 )
 
 func TestCharacterRoleplayRosterResponseIncludesManageCapability(t *testing.T) {
