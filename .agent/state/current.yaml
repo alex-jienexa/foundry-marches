@@ -5,8 +5,8 @@ updated_at: '2026-12-15'
 current_focus: "Manual Discord review TASK-041 character card hub and TASK-042 contextual help; TASK-039 remaining compatibility filter"
 active_task: TASK-041
 active_branch: docs/ux-improvement-plan
-last_checkpoint: "2026-12-15: TASK-041 character card hub and TASK-042 role-aware /help implemented. Character card links inventory/spells, adventures, contextual /say modal, deal list, refresh and /me; item write action remains gated until TASK-027 acceptance. /help now uses Backend can_manage, player/GM-specific scenarios and /me button. Owner reported manual DEV checks for TASK-037/038/040 found no remaining issues; those tasks are done. Project checks #1435 success (7/7) on 3c66fc1. TASK-041/042 await manual Discord review; TASK-039 still has compatibility filter and acceptance criteria open."
-last_verified_commit: 3c66fc149d5c1ae31223af6e8afd429c378853ac
+last_checkpoint: "2026-12-15: TASK-041 and TASK-042 implementation and task status reconciliation are complete for code scope. Project checks #1435 passed on code commit 3c66fc1 (7/7); Project checks #1443 passed on final status/audit commit 5b5fa97 (7/7). Owner reported no remaining issues in manual DEV checks TASK-037/038/040; these tasks are done. TASK-041/042 remain in review pending manual Discord UX/role acceptance. TASK-039 still has compatibility filter and remaining acceptance criteria open."
+last_verified_commit: 5b5fa97ab1226828251faf093a2cd6f172d2835c
 open_blockers:
   - "TASK-039: level compatibility filter and remaining edge-case/DEV acceptance criteria are still open."
   - "TASK-041/TASK-042: automated CI passed; manual Discord visual/role acceptance is still required before done."
@@ -24,7 +24,8 @@ next_actions:
   - "Complete TASK-039 compatibility filter and remaining DEV acceptance criteria."
   - "Record final live acceptance evidence for TASK-036 and obtain independent TASK-043 owner review."
 recent_changes:
-  - "2026-12-15: Project checks #1435 success on commit 3c66fc1 (7/7 jobs: Backend, Compose, Documentation, Operations, PostgreSQL 15/16/18)."
+  - "2026-12-15: Project checks #1443 success on final status/audit commit 5b5fa97 (7/7 jobs: Backend, Compose, Documentation, Operations, PostgreSQL 15/16/18)."
+  - "2026-12-15: Project checks #1435 success on implementation commit 3c66fc1 (7/7 jobs)."
   - "2026-12-15: TASK-041 adds contextual character card actions, contextual /say modal and opaque return navigation; item write control remains hidden until TASK-027 acceptance."
   - "2026-12-15: TASK-042 adds role-aware /help, Backend can_manage and /me entry button."
   - "2026-12-15: owner reported no remaining issues in manual checks of TASK-037/038/040; those tasks marked done."
