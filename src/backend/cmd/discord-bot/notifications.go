@@ -136,7 +136,7 @@ func notificationComponents(result userNotificationsResult) []discordgo.MessageC
 		if item.AdventureID != nil {
 			buttons = append(buttons, discordgo.Button{
 				Label: "Открыть приключение", Style: discordgo.PrimaryButton,
-				CustomID: "fm-notification-open:" + *item.AdventureID,
+				CustomID: "fm-notification-open:" + *item.AdventureID + ":" + item.ID,
 			})
 		}
 		if len(buttons) > 0 && len(components) < 4 {
@@ -278,10 +278,12 @@ func (b *bot) handleNotificationComponent(s *discordgo.Session, i *discordgo.Int
 		page, _ := strconv.Atoi(parts[2])
 		b.showNotifications(s, i, id, page, parts[3])
 	case "fm-notification-open":
-		if len(parts) != 2 {
+		if len(parts) != 3 || parts[2] == "" {
 			b.edit(s, i, "Ссылка на приключение устарела. Открой /notifications заново.", nil)
 			return true
 		}
+		// The notification ID keeps buttons unique when several events refer to one adventure.
+		// The details endpoint still performs the actual access check.
 		var detail adventureDetails
 		payload := struct {
 			identity
