@@ -1,7 +1,7 @@
 ---
 id: TASK-042
 title: Обновить контекстную справку /help
-status: ready
+status: backlog
 priority: medium
 assignee: unassigned
 created_at: '2026-12-15'
@@ -47,4 +47,4 @@ labels: [help, discord, ux, documentation]
 
 ## Progress log
 
-- 2026-12-15 — Задача создана по FM-REQ-016.
+- 2026-12-15 — Задача создана; реализацию отложить до готовности сценариев, которые справка будет описывать.
