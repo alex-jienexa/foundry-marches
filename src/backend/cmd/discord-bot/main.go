@@ -1866,21 +1866,8 @@ func (b *bot) handleCharacterDetailButton(s *discordgo.Session, i *discordgo.Int
 		b.edit(s, i, "Управление предметами из карточки пока закрыто до завершения приёмки TASK-027. Просмотр инвентаря доступен во вкладке «Снаряжение».", characterCardReturnComponents(key))
 		return
 	}
-		var targets struct {
-			Characters []character `json:"characters"`
-		}
-		if err := b.post(ItemTargetsPath, id, &targets); err != nil {
-			b.edit(s, i, "Не удалось открыть управление инвентарём: "+err.Error(), nil)
-			return
-		}
-		for _, target := range targets.Characters {
-			if target.ActorUUID == actorUUID {
-				b.showItemInventory(s, i, u, target.ID, target.Name)
-				return
-			}
-		}
-		b.edit(s, i, "Не удалось сопоставить персонажа с актуальным инвентарём Foundry. Обнови список персонажей и попробуй снова.", nil)
-		return
+	if section == "refresh" {
+		section = "overview"
 	}
 	payload := map[string]any{"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs, "actor_uuid": actorUUID}
 	var details characterDetails
@@ -1891,7 +1878,7 @@ func (b *bot) handleCharacterDetailButton(s *discordgo.Session, i *discordgo.Int
 	details.Identity.Image = characterPortraitURL(details.Identity.Image, b.foundryPublicBaseURL)
 	var embed *discordgo.MessageEmbed
 	switch section {
-	case "overview", "refresh":
+	case "overview":
 		embed = characterEmbed(details)
 	case "abilities":
 		embed = characterAbilitiesEmbed(details)
