@@ -67,8 +67,8 @@ ADR-0003 applies to every task:
 | TASK-034 | Item deals UX | done |
 | TASK-035 | Upstream Relay 4.0.0 adaptation | done |
 | TASK-036 | Character roleplay | review |
-| TASK-037 | Player home /me | in_progress |
-| TASK-038 | /say alias and single-character auto-selection | in_progress |
+| TASK-037 | Player home /me | done |
+| TASK-038 | /say alias and single-character auto-selection | done |
 | TASK-039 | Adventure browser | in_progress |
 | TASK-040 | User notification center | done |
 | TASK-041 | Character card action hub | review |
@@ -87,7 +87,7 @@ ADR-0003 applies to every task:
 - TASK-035 is done: owner confirmed upstream Relay 4.0.0 DEV acceptance on 2026-12-15; Project checks #1365 passed. TASK-036 is review: owner clarified the HTTP 400 acknowledgement defect had already been fixed; final live acceptance evidence is not yet written into the task.
 - TASK-003/004 remain in_progress while production operations, full RBAC/audit and sync outage/recovery acceptance are outstanding.
 - TASK-006–013 are the long-term roadmap backlog; completed calendar/Discord vertical tasks do not close these stages.
-- TASK-037, TASK-038 and TASK-040 were accepted by the owner after manual DEV verification on 2026-12-15 and are done. TASK-039 remains in_progress because its level-compatibility filter and full acceptance criteria are not complete. Project checks #1402 passed on `8508f65` (7/7 jobs), including the navigation, notification custom_id fix and adventure catalog/GM workspace. TASK-039 still has the compatibility filter and manual acceptance open. TASK-041 and TASK-042 have implementation and automated tests; manual Discord review remains. TASK-043 has the repeatable acceptance procedure and dated audit report; it remains in review pending independent owner review.
+- TASK-037, TASK-038 and TASK-040 were accepted by the owner after manual DEV verification on 2026-12-15 and are done. TASK-039 remains in_progress because its level-compatibility filter and full acceptance criteria are not complete. Project checks #1435 passed on `3c66fc1` (7/7 jobs), including the TASK-041 character card hub and TASK-042 contextual help. TASK-039 still has the compatibility filter and manual acceptance open. TASK-041 and TASK-042 have implementation and automated tests; manual Discord review remains. TASK-043 has the repeatable acceptance procedure and dated audit report; it remains in review pending independent owner review.
 
 ## Последний аудит и CI
 
