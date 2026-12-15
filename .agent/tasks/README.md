@@ -71,8 +71,8 @@ ADR-0003 applies to every task:
 | TASK-038 | /say alias and single-character auto-selection | in_progress |
 | TASK-039 | Adventure browser | in_progress |
 | TASK-040 | User notification center | in_progress |
-| TASK-041 | Character card action hub | ready |
-| TASK-042 | Contextual /help refresh | backlog |
+| TASK-041 | Character card action hub | review |
+| TASK-042 | Contextual /help refresh | review |
 | TASK-043 | Scenario-first UX process and acceptance | review |
 
 ## Status notes and evidence boundaries
@@ -87,13 +87,13 @@ ADR-0003 applies to every task:
 - TASK-035 is done: owner confirmed upstream Relay 4.0.0 DEV acceptance on 2026-12-15; Project checks #1365 passed. TASK-036 is review: owner clarified the HTTP 400 acknowledgement defect had already been fixed; final live acceptance evidence is not yet written into the task.
 - TASK-003/004 remain in_progress while production operations, full RBAC/audit and sync outage/recovery acceptance are outstanding.
 - TASK-006–013 are the long-term roadmap backlog; completed calendar/Discord vertical tasks do not close these stages.
-- TASK-037, TASK-038, TASK-039 and TASK-040 have implementation in this branch and remain in_progress pending DEV acceptance. Project checks #1402 passed on `8508f65` (7/7 jobs), including the navigation, notification custom_id fix and adventure catalog/GM workspace. TASK-039 still has the compatibility filter and manual acceptance open; TASK-041 remains ready; TASK-042 remains backlog. TASK-043 has the repeatable acceptance procedure and dated audit report; it remains in review pending independent owner review.
+- TASK-037, TASK-038, TASK-039 and TASK-040 have implementation in this branch and remain in_progress pending DEV acceptance. Project checks #1402 passed on `8508f65` (7/7 jobs), including the navigation, notification custom_id fix and adventure catalog/GM workspace. TASK-039 still has the compatibility filter and manual acceptance open. TASK-041 and TASK-042 have implementation and tests, moved to review pending CI and manual Discord acceptance. TASK-043 has the repeatable acceptance procedure and dated audit report; it remains in review pending independent owner review.
 
 ## Последний аудит и CI
 
 - Project checks [#1402](https://github.com/alex-jienexa/foundry-marches/actions/runs/49549014422) завершился success на commit `8508f65` (7/7 jobs: Backend, Compose, Documentation, Operations, PostgreSQL 15/16/18). Проверены gofmt, `go test ./...`, `go vet ./...`, Compose build, документация и DB matrix. Включает TASK-037 навигацию, TASK-039 интерактивный каталог и GM-only мастерскую, TASK-040 уникальные component IDs и переходы назад. DEV acceptance остаётся открытой.
 
-- 2026-12-15: status audit TASK-001–043 recorded in [task status audit](../../docs/development/task-status-audit-2026-12-15.md). Status counts after owner acceptance: 10 done, 17 in_progress, 2 review, 2 ready, 11 backlog, 1 blocked. TASK-025 and TASK-035 closed on owner confirmation; TASK-036 is review after owner clarified the HTTP 400 was already fixed.
+- 2026-12-15: status audit TASK-001–043 recorded in [task status audit](../../docs/development/task-status-audit-2026-12-15.md). Status counts after owner acceptance: 10 done, 17 in_progress, 4 review, 1 ready, 10 backlog, 1 blocked. TASK-025 and TASK-035 closed on owner confirmation; TASK-036 is review after owner clarified the HTTP 400 was already fixed.
 - Project checks [#1368](https://github.com/alex-jienexa/foundry-marches/actions/runs/49529794387) завершился success на commit `c2d8673` (7/7 jobs: Backend, Compose, Documentation, Operations, PostgreSQL 15/16/18). Backend gofmt, `go test ./...`, `go vet ./...`; Compose build; DB migration 0027, notification SQL tests, migration re-run, integration and concurrency tests прошли. Run включает режим «Мастер» в TASK-038. DEV acceptance TASK-037/038/040 остаётся открытой.
 
 ## Dependency and sequencing guidance
@@ -102,4 +102,4 @@ ADR-0003 applies to every task:
 2. TASK-043 establishes scenario-first process and status reconciliation.
 3. Build player-facing entry points in a coherent order: TASK-037 (/me), TASK-038 (/say), TASK-039 (adventures), TASK-040 (notifications), TASK-041 (character card), TASK-042 (/help).
 4. TASK-040 must audit and reuse existing outbox/inbox mechanisms before proposing schema changes.
-5. TASK-041 must connect only implemented capabilities; do not make incomplete deal/reward functions appear available.
+5. TASK-041 connects only implemented capabilities; item write controls stay hidden until TASK-027 acceptance, and incomplete deal/reward workflows are not advertised in /help.
