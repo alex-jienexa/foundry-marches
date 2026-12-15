@@ -73,7 +73,7 @@ ADR-0003 applies to every task:
 | TASK-040 | User notification center | ready |
 | TASK-041 | Character card action hub | ready |
 | TASK-042 | Contextual /help refresh | backlog |
-| TASK-043 | Scenario-first UX process and acceptance | review |
+| TASK-043 | Scenario-first UX process and acceptance | ready |
 
 ## Status notes and evidence boundaries
 
