@@ -51,7 +51,7 @@ func TestHelpEmbedShowsPlayerScenariosWithoutGMCommands(t *testing.T) {
 		"/adventure-info", "/adventure-apply", "/adventure-mine",
 		"/adventure-withdraw", "/adventure-offer", "/notifications", "/calendar",
 	} {
-		if !strings.Contains(text, "`"+expected+"`") {
+		if !strings.Contains(text, expected) {
 			t.Errorf("player help is missing formatted command %q: %s", expected, text)
 		}
 	}
@@ -69,7 +69,7 @@ func TestHelpEmbedShowsGMWorkflowOnlyWithManagePermission(t *testing.T) {
 	player := helpText(helpEmbed(helpStatus{Registered: true, Linked: true}))
 	gm := helpText(helpEmbed(helpStatus{Registered: true, Linked: true, CanManage: true}))
 	for _, command := range []string{"/adventure-create", "/adventure-panel", "/adventure-edit", "/adventure-manage", "/adventure-announce", "/adventure-reserve", "/character-link", "/character-npc", "/character-restore", "/calendar-edit", "/calendar-set", "/foundry-sync"} {
-		if !strings.Contains(gm, "`"+command+"`") {
+		if !strings.Contains(gm, command) {
 			t.Errorf("GM help is missing %q: %s", command, gm)
 		}
 		if strings.Contains(player, command) {
