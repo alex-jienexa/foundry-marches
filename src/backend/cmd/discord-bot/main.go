@@ -1274,7 +1274,9 @@ func (b *bot) startMyCharacterLookup(s *discordgo.Session, i *discordgo.Interact
 		return
 	}
 	if len(result.Actors) == 0 {
-		b.edit(s, i, "У тебя пока нет привязанного и подтверждённого персонажа. Попроси мастера связать персонажа с твоим Discord-аккаунтом через /character-link.", nil)
+		b.edit(s, i, "У тебя пока нет привязанного и подтверждённого персонажа. Попроси мастера связать персонажа с твоим Discord-аккаунтом через /character-link.", []discordgo.MessageComponent{
+			discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"}}},
+		})
 		return
 	}
 	if len(result.Actors) == 1 {
@@ -1781,10 +1783,10 @@ func characterDetailComponents(key, activeSection string) []discordgo.MessageCom
 			Label:    section.label, Style: style, Disabled: disabled,
 		})
 	}
-	buttons = append(buttons, discordgo.Button{
-		CustomID: "fm-detail:" + key + ":inventory-manage",
-		Label:    "Управлять инвентарём", Style: discordgo.SuccessButton,
-	})
+	buttons = append(buttons,
+		discordgo.Button{CustomID: "fm-detail:" + key + ":inventory-manage", Label: "Управлять инвентарём", Style: discordgo.SuccessButton},
+		discordgo.Button{CustomID: "fm-detail:" + key + ":home", Label: "В кабинет", Style: discordgo.SecondaryButton},
+	)
 	return []discordgo.MessageComponent{
 		discordgo.ActionsRow{Components: buttons[:3]},
 		discordgo.ActionsRow{Components: buttons[3:6]},
@@ -1830,6 +1832,10 @@ func (b *bot) handleCharacterDetailButton(s *discordgo.Session, i *discordgo.Int
 		return
 	}
 	id := b.identity(i, u)
+	if section == "home" {
+		b.showPlayerHome(s, i, id)
+		return
+	}
 	if section == "inventory-manage" {
 		var targets struct {
 			Characters []character `json:"characters"`
@@ -1885,6 +1891,11 @@ func (b *bot) actorSelectionComponents(key string, flow *selectionFlow) []discor
 	rows := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-actor:" + key, Placeholder: "Выбери Foundry Actor", MinValues: &minValues, MaxValues: 1, Options: options}}}}
 	if len(flow.actors) > 25 {
 		rows = append(rows, pageButtons("fm-page:"+key+":"+flow.stage, flow.page, len(flow.actors)))
+	}
+	if flow.mode == "view" {
+		rows = append(rows, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
+		}})
 	}
 	return rows
 }
