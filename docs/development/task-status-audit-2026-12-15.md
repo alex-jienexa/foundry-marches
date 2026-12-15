@@ -58,10 +58,10 @@
 | TASK-034 | done | Закрыта по явно ограниченному owner-approved single-owner acceptance. Межпользовательский live сценарий отложен до второго тестировщика и не считается проверенным. |
 | TASK-035 | done | Владелец подтвердил завершение DEV-приёмки upstream Relay 4.0.0 2026-12-15; Project checks #1365 прошёл. Production не затрагивался. |
 | TASK-036 | review | Владелец уточнил 2026-12-15, что HTTP 400 acknowledgement defect уже был исправлен. Задача ждёт записи финального live Discord acceptance в task evidence; CI #1368 зелёный; live acceptance исходного acknowledgement fix по-прежнему не записана. |
-| TASK-037 | in_progress | Реализованы приватная /me projection и кнопки существующих сценариев; Project checks #1368 прошёл, DEV player/GM acceptance ожидается. |
+| TASK-037 | in_progress | Реализованы приватная /me projection и кнопки существующих сценариев; Project checks #1402 прошёл, DEV player/GM acceptance ожидается. |
 | TASK-038 | in_progress | Реализован /say alias, строгий авто-выбор при одном Actor и явный приватный выбор при нескольких; Project checks #1368 прошёл (7/7 jobs), включая режим «Мастер»; DEV acceptance ожидается. |
-| TASK-039 | in_progress | Реализованы каталог из /me, локальная пагинация, детали/signup и GM-only мастерская через manage_list и существующую /adventure-panel; CI и DEV acceptance ожидаются. |
-| TASK-040 | in_progress | Аудированы migrations 0018–0021; добавлены migration 0027, user inbox API, /notifications, pagination/read-state. Project checks #1368 прошёл, DEV acceptance ожидается. |
+| TASK-039 | in_progress | Реализованы каталог из /me и /adventures, локальная пагинация, детали/signup и GM-only мастерская через manage_list и существующую /adventure-panel; Project checks #1402 passed, ручная DEV acceptance и фильтр совместимости остаются открыты. |
+| TASK-040 | in_progress | Аудированы migrations 0018–0021; добавлены migration 0027, user inbox API, /notifications, pagination/read-state. Project checks #1402 прошёл, DEV acceptance ожидается. |
 | TASK-041 | ready | Карточка персонажа описана как hub существующих действий; не дублировать доменную логику и не показывать незавершённые функции. |
 | TASK-042 | backlog | /help зависит от появления и принятия сценариев TASK-037–041. |
 | TASK-043 | review | Процесс, role matrix, acceptance checklist и статусный аудит добавлены; Project checks #1368 прошёл, остаётся независимая проверка владельцем. |
@@ -69,6 +69,9 @@
 ## CI evidence
 
 Последний подтверждённый Project checks run на ветке `docs/ux-improvement-plan`:
+- Run: [49549014422](https://github.com/alex-jienexa/foundry-marches/actions/runs/49549014422) — Project checks #1402 (latest UX integration).
+- Commit: `8508f65879147bad214cc86ca877a5eab05a8b85`.
+- Result: success, 7/7 jobs. Backend gofmt, `go test ./...`, `go vet ./...`; Compose, Documentation, Operations and PostgreSQL 15/16/18 all success.
 - Run: [49529794387](https://github.com/alex-jienexa/foundry-marches/actions/runs/49529794387) — Project checks #1368.
 - Commit: `c2d867316de35c0bb399715b40706a2bf6889edb`.
 - Дата: 2026-12-15.
@@ -79,7 +82,7 @@
 - Проверка включает новую реализацию /say с автором «Мастер».
 - Owner confirmed TASK-025 and TASK-035 DEV acceptance complete; TASK-036 acknowledgement defect already fixed.
 
-Этот run является baseline до последней итерации навигации и TASK-039. Новые commits после c2d8673 ещё не прошли CI.
+Project checks #1402 включает новую итерацию навигации, интерактивный TASK-039 каталог и GM workspace, а также исправление notification custom_id. Ручная DEV acceptance всё ещё не выполнена.
 
 ## Общие блокеры и безопасность
 
@@ -95,7 +98,7 @@
 
 ## Следующий порядок
 
-1. Проверить CI текущего HEAD; затем провести DEV acceptance для /me, каталога приключений TASK-039, /say (включая «Мастер») и /notifications по docs/testing/player-ux-dev-acceptance.md.
+1. Провести DEV acceptance для /me, каталога приключений TASK-039, /say (включая «Мастер») и /notifications по docs/testing/player-ux-dev-acceptance.md; завершить фильтр совместимости TASK-039.
 2. Записать финальный live acceptance TASK-036 после подтверждённого исправления acknowledgement.
 3. Получить независимый owner review TASK-043.
 5. Сохранять operational/security blockers отдельно; не затрагивать Production или запрещённые Foundry writes.
