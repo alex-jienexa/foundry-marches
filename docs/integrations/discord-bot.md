@@ -395,3 +395,12 @@ The command never publishes directly outside `DISCORD_ROLEPLAY_CHANNEL_ID`; inst
 - In Discord Developer Portal → OAuth2 → URL Generator, the bot installation uses the existing `bot` and `applications.commands` scopes. If reinstalling/reauthorizing the bot, include the **Manage Webhooks** bot permission alongside View Channels and Send Messages. If it is already installed, you can grant Manage Webhooks to its server role and channel override without changing intents.
 - In Server Settings → Integrations → FoundryMarches bot → Commands → `/character-say`, add a channel override: allow the dedicated roleplay channel and deny all other channels. This makes Discord hide the command outside the roleplay channel; Backend still rejects a wrong-channel interaction.
 - The Backend service token remains server-to-server; no Relay write key or additional Foundry write scope is used.
+
+
+## Личный кабинет, /say и центр уведомлений
+
+- `/me` открывает приватный кабинет: регистрация, собственные подтверждённые персонажи и слоты, активные заявки и число непрочитанных уведомлений. Кабинет — read-only projection; подробные действия переходят в существующие команды.
+- `/say message:<текст>` — короткий путь к ролевому сообщению. Если доступен ровно один персонаж, он выбирается автоматически; при нескольких открывается обязательный приватный выбор. `/character-say` остаётся совместимой командой. Backend повторно проверяет Actor UUID и права.
+- `/notifications` показывает личный inbox с фильтрами, страницами и отметкой прочтения. Inbox строится из существующего `event_outbox` миграцией 0027; успешная DM-доставка не означает прочтение. Сейчас в inbox попадают только уже производимые события приключений. Сделки подключаются после завершения TASK-030–033 и появления принятых событий.
+
+Все три интерфейса отвечают ephemeral. Никакие игровые данные Foundry не изменяются.

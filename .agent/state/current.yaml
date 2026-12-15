@@ -2,15 +2,15 @@ schema_version: '1.0'
 project_status: active
 health: at_risk
 updated_at: '2026-12-15'
-current_focus: "Сценарная UX-приёмка и сверка статусов задач TASK-001–043"
-active_task: TASK-043
+current_focus: "Одновременная реализация TASK-037 /me, TASK-038 /say и TASK-040 /notifications"
+active_task: TASK-037
 active_branch: docs/ux-improvement-plan
-last_checkpoint: "2026-12-15: TASK-043: добавлены role matrix, edge-case checklist, шаблон DEV acceptance и feedback record; создан датированный аудит TASK-001–043. TASK-036 переведена в in_progress из-за наблюдаемого Discord interaction HTTP 400. Проверки CI на новой ветке ожидаются."
-last_verified_commit: 87394b783a0585a24c40880bf159d8f36bac311c
+last_checkpoint: "2026-12-15: Project checks #1361 завершился success (7/7 jobs). Владелец подтвердил DEV acceptance TASK-025 и TASK-035; TASK-036 HTTP 400 уже исправлена и переведена в review до записи live evidence. Начата реализация TASK-037/038/040: player home projection, /say single-character flow, per-user inbox migration 0027 и /notifications."
+last_verified_commit: 6ccc0bdb6ae818f96ac03947cdc9adb0d64eb8d7
 open_blockers:
-  - "TASK-035: требуется owner DEV acceptance на чистом upstream Relay 4.0.0; не выполнять Production deploy."
-  - "TASK-036: in_progress; последний сообщённый Discord interaction завершился HTTP 400. Исправить lifecycle ответа/acknowledgement и повторить authorization integration + live Discord acceptance."
-  - "TASK-025: review; требуется owner DEV acceptance и независимый stale-interaction/RBAC review."
+  - "TASK-036: владелец подтвердил исправление acknowledgement HTTP 400; требуется записать результат финальной live Discord acceptance."
+  - "TASK-037/TASK-038/TASK-040: implementation в docs/ux-improvement-plan; ожидаются CI текущего коммита и DEV acceptance по docs/testing/player-ux-dev-acceptance.md."
+  - "TASK-043: требуется независимый owner review сценарного UX process."
   - "TASK-026/TASK-027: обязательная ручная DEV acceptance; любые Foundry writes требуют нового credential и отдельного явного разрешения владельца. Отозванный ключ не использовать."
   - "TASK-028: blocked до read-only исследования Party Sheet и отдельного решения владельца; Party Actor write не разрешён."
   - "TASK-029: draft reward management и safe recovery/retry не реализованы."
@@ -18,14 +18,17 @@ open_blockers:
   - "TASK-003/TASK-004/TASK-014/TASK-018: остаются production backup/restore, RBAC/audit, deployment gate и sync recovery acceptance."
   - "Production CD и любые Production Foundry mutations остаются запрещены без отдельного одобрения владельца."
 next_actions:
-  - "Дождаться Project checks для текущего коммита docs/ux-improvement-plan; устранить только ошибки, относящиеся к этой ветке."
-  - "Получить независимую проверку TASK-043 и согласовать UX acceptance process."
-  - "После review начать TASK-037 (/me), затем TASK-038 (/say); не смешивать сценарии."
-  - "Перед TASK-040 проверить migrations 0018–0021 и существующий outbox."
-  - "Исправить TASK-036 HTTP 400 до повторной DEV acceptance; не закрывать review/in_progress без evidence."
+  - "Завершить текущий coherent implementation commit для TASK-037/038/040 и запустить Project checks."
+  - "Исправить ошибки CI, если они относятся к текущему коммиту; не переписывать историю."
+  - "Провести DEV acceptance трёх сценариев по docs/testing/player-ux-dev-acceptance.md."
+  - "Записать финальную live acceptance TASK-036 после уже выполненного исправления."
+  - "Получить независимый owner review TASK-043."
 recent_changes:
-  - "2026-12-15: создан FM-REQ-016 и задачи TASK-037–043 для /me, /say, каталога приключений, notification center, карточки персонажа, /help и UX процесса."
-  - "2026-12-15: выполнен аудит TASK-001–043; отчёт docs/development/task-status-audit-2026-12-15.md. README синхронизирован с frontmatter, TASK-036 переведена в in_progress по новому дефекту."
+  - "2026-12-15: Project checks #1361 success на commit 6ccc0bd (Backend, Compose, Docs, Operations, PG15/16/18)."
+  - "2026-12-15: владелец подтвердил DEV acceptance TASK-025/TASK-035; TASK-036 HTTP 400 acknowledgement уже исправлена."
+  - "2026-12-15: в работе реализация TASK-037 /me, TASK-038 /say и TASK-040 /notifications одной функциональной серией."
 risks:
-  - "Аудит сверяет task frontmatter, acceptance evidence в документации, доступный кодовый контекст и актуальный CI; не выполнялись все ручные DEV-сценарии, Production host проверки и полный повторный запуск каждого исторического CI."
-  - "Новые UX задачи описывают план и не означают, что соответствующие функции уже реализованы."
+  - "Новый код TASK-037/038/040 ещё не прошёл CI и ручную DEV acceptance; не объявлять эти задачи done до evidence."
+  - "Inbox migration 0027 должна применяться в DEV до запуска API-кода, который читает user_notifications."
+  - "Foundry остаётся source of truth; ни одна новая функция не пишет Actor sheet или Foundry Items."
+  - "Production deploy, credential changes и Production Foundry mutations не выполнялись и не разрешены."

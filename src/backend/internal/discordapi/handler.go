@@ -42,6 +42,8 @@ const (
 	CharacterReviewPath    = "/api/internal/discord/characters/connect/review"
 	CharacterLifecyclePath = "/api/internal/discord/characters/lifecycle"
 	HelpStatusPath         = "/api/internal/discord/help-status"
+	PlayerHomePath         = "/api/internal/discord/player-home"
+	UserNotificationsPath  = "/api/internal/discord/notifications"
 	ItemSearchPath         = "/api/internal/discord/items/search"
 	ItemDetailPath         = "/api/internal/discord/items/detail"
 	ItemTargetsPath        = "/api/internal/discord/items/targets"
@@ -167,6 +169,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.characterLifecycle(w, r)
 	case HelpStatusPath:
 		h.helpStatus(w, r)
+	case PlayerHomePath:
+		h.playerHome(w, r)
+	case UserNotificationsPath:
+		h.userNotifications(w, r)
 	case ItemSearchPath:
 		h.searchItems(w, r)
 	case ItemDetailPath:

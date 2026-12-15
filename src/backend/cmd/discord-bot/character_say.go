@@ -22,6 +22,13 @@ type roleplayActorList struct {
 	Actors []roleplayActor `json:"actors"`
 }
 
+func soleRoleplayActor(actors []roleplayActor) (roleplayActor, bool) {
+	if len(actors) != 1 || actors[0].ActorUUID == "" {
+		return roleplayActor{}, false
+	}
+	return actors[0], true
+}
+
 type pendingRoleplayMessage struct {
 	DiscordUserID string
 	GuildID       string
@@ -41,12 +48,20 @@ func validateRoleplayChannelConfig(roleplayChannelID, chatChannelID, adminChanne
 }
 
 func characterSayCommand() *discordgo.ApplicationCommand {
+	return characterSayCommandNamed("character-say")
+}
+
+func sayCommand() *discordgo.ApplicationCommand {
+	return characterSayCommandNamed("say")
+}
+
+func characterSayCommandNamed(name string) *discordgo.ApplicationCommand {
 	return &discordgo.ApplicationCommand{
-		Name:        "character-say",
-		Description: "Отправить сообщение от лица своего персонажа или NPC",
+		Name:        name,
+		Description: "Отправить сообщение от лица персонажа; если он один, выбор не требуется",
 		Options: []*discordgo.ApplicationCommandOption{
-			{Name: "character", Description: "Выбери персонажа (доступные варианты зависят от твоих прав)", Type: discordgo.ApplicationCommandOptionString, Required: true, Autocomplete: true},
 			{Name: "message", Description: "Сообщение с поддержкой форматирования Discord", Type: discordgo.ApplicationCommandOptionString, Required: true, MaxLength: 2000},
+			{Name: "character", Description: "Персонаж (необязательно, если доступен ровно один)", Type: discordgo.ApplicationCommandOptionString, Required: false, Autocomplete: true},
 		},
 	}
 }
@@ -104,13 +119,34 @@ func (b *bot) handleCharacterSay(s *discordgo.Session, i *discordgo.InteractionC
 	options := commandOptions(i.ApplicationCommandData().Options)
 	actorUUID := strings.TrimSpace(options["character"])
 	message := options["message"]
-	if actorUUID == "" || strings.TrimSpace(message) == "" {
-		b.edit(s, i, "Нужно выбрать персонажа и написать непустое сообщение.", nil)
+	if strings.TrimSpace(message) == "" {
+		b.edit(s, i, "Напиши непустое сообщение.", nil)
 		return
 	}
 	if utf8.RuneCountInString(message) > 2000 {
 		b.edit(s, i, "Сообщение превышает лимит Discord в 2000 символов. Сократи его и повтори команду.", nil)
 		return
+	}
+	if actorUUID == "" {
+		var result roleplayActorList
+		payload := struct {
+			identity
+			Action string `json:"action"`
+		}{id, "list"}
+		if err := b.post(CharacterRoleplayPath, payload, &result); err != nil {
+			b.edit(s, i, "Не удалось определить доступных персонажей: "+err.Error(), nil)
+			return
+		}
+		if len(result.Actors) == 0 {
+			b.edit(s, i, "Нет доступных активных персонажей. Зарегистрируйся командой /register и привяжи персонажа через /character-connect.", nil)
+			return
+		}
+		if actor, ok := soleRoleplayActor(result.Actors); ok {
+			actorUUID = actor.ActorUUID
+		} else {
+			b.offerRoleplayCharacterSelection(s, i, result.Actors, message)
+			return
+		}
 	}
 	if i.ChannelID != b.roleplayChannelID {
 		b.offerRoleplayRepost(s, i, actorUUID, message)
@@ -126,6 +162,95 @@ func (b *bot) handleCharacterSay(s *discordgo.Session, i *discordgo.InteractionC
 	}
 	if err := s.InteractionResponseDelete(i.Interaction); err != nil {
 		log.Printf("Discord character roleplay acknowledgement cleanup failed: %v", err)
+	}
+}
+
+
+func (b *bot) offerRoleplayCharacterSelection(s *discordgo.Session, i *discordgo.InteractionCreate, actors []roleplayActor, message string) {
+	u := interactionUser(i)
+	if u == nil {
+		b.edit(s, i, "Не удалось определить пользователя.", nil)
+		return
+	}
+	key, err := randomKey()
+	if err != nil {
+		b.edit(s, i, "Не удалось подготовить выбор персонажа.", nil)
+		return
+	}
+	options := make([]discordgo.SelectMenuOption, 0, len(actors))
+	for _, actor := range actors {
+		if actor.ActorUUID == "" || len(options) == 25 {
+			continue
+		}
+		label := actor.Name
+		if actor.Status == "npc" {
+			label += " · NPC"
+		}
+		options = append(options, discordgo.SelectMenuOption{Label: truncateButtonLabel(label), Value: actor.ActorUUID})
+	}
+	if len(options) == 0 {
+		b.edit(s, i, "Нет доступных персонажей для выбора. Проверь привязку или права доступа.", nil)
+		return
+	}
+	b.mu.Lock()
+	if b.pendingRoleplayMessages == nil {
+		b.pendingRoleplayMessages = make(map[string]pendingRoleplayMessage)
+	}
+	now := time.Now()
+	for existingKey, pending := range b.pendingRoleplayMessages {
+		if now.After(pending.ExpiresAt) {
+			delete(b.pendingRoleplayMessages, existingKey)
+		}
+	}
+	if len(b.pendingRoleplayMessages) >= 100 {
+		b.mu.Unlock()
+		b.edit(s, i, "Слишком много ожидающих действий. Подожди немного и повтори команду.", nil)
+		return
+	}
+	b.pendingRoleplayMessages[key] = pendingRoleplayMessage{
+		DiscordUserID: u.ID, GuildID: i.GuildID, Message: message, ExpiresAt: now.Add(5 * time.Minute),
+	}
+	b.mu.Unlock()
+	minValues := 1
+	components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-roleplay-character:" + key,
+			Placeholder: "Выбери персонажа", MinValues: &minValues, MaxValues: 1, Options: options},
+	}}}
+	b.edit(s, i, "Доступно несколько персонажей. Выбери, от чьего лица отправить реплику; публикация произойдёт только после выбора.", components)
+}
+
+func (b *bot) handleRoleplayCharacterSelect(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	key := strings.TrimPrefix(i.MessageComponentData().CustomID, "fm-roleplay-character:")
+	u := interactionUser(i)
+	if key == "" || u == nil || len(i.MessageComponentData().Values) != 1 {
+		b.reply(s, i, "Выбор персонажа некорректен. Повтори /say.", nil)
+		return
+	}
+	b.mu.Lock()
+	pending, exists := b.pendingRoleplayMessages[key]
+	if exists {
+		delete(b.pendingRoleplayMessages, key)
+	}
+	b.mu.Unlock()
+	if !exists || pending.DiscordUserID != u.ID || pending.GuildID != i.GuildID || time.Now().After(pending.ExpiresAt) {
+		b.reply(s, i, "Выбор устарел или принадлежит другому пользователю. Повтори /say.", nil)
+		return
+	}
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+		return
+	}
+	actorUUID := i.MessageComponentData().Values[0]
+	if i.ChannelID != b.roleplayChannelID {
+		b.offerRoleplayRepost(s, i, actorUUID, pending.Message)
+		return
+	}
+	if _, err := b.publishRoleplayMessage(s, b.identity(i, u), actorUUID, pending.Message, b.roleplayChannelID); err != nil {
+		log.Printf("Discord selected character roleplay publish failed: %v", err)
+		b.edit(s, i, "Не удалось опубликовать сообщение от лица персонажа. Проверь доступ к персонажу и права бота.", nil)
+		return
+	}
+	if err := s.InteractionResponseDelete(i.Interaction); err != nil {
+		log.Printf("Discord roleplay selection acknowledgement cleanup failed: %v", err)
 	}
 }
 

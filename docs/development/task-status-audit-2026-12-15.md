@@ -10,10 +10,10 @@
 
 | Статус | Количество | Задачи |
 |---|---:|---|
-| done | 8 | 001, 002, 005, 021, 022, 023, 024, 034 |
-| in_progress | 14 | 003, 004, 014, 015, 017, 019, 026, 027, 029, 030, 031, 032, 033, 036 |
-| review | 2 | 025, 035 |
-| ready | 6 | 016, 037, 038, 039, 040, 041 |
+| done | 10 | 001, 002, 005, 021, 022, 023, 024, 025, 034, 035 |
+| in_progress | 16 | 003, 004, 014, 015, 017, 019, 026, 027, 029, 030, 031, 032, 033, 037, 038, 040 |
+| review | 2 | 036, 043 |
+| ready | 3 | 016, 039, 041 |
 | backlog | 11 | 006–013, 018, 020, 042 |
 | blocked | 1 | 028 |
 | **Всего** | **43** | |
@@ -46,7 +46,7 @@
 | TASK-022 | done | DB clock, grants, race checks, CI и DEV GM/player acceptance подтверждены. |
 | TASK-023 | done | DB-driven calendar engine, PostgreSQL CI и DEV acceptance подтверждены. |
 | TASK-024 | done | Campaign/world/calendar integration, CI и новые Discord-команды приняты владельцем. |
-| TASK-025 | review | Реализация и CI описаны; обязательны свежая DEV acceptance и независимый stale-interaction/RBAC review. |
+| TASK-025 | done | Владелец подтвердил завершение DEV-приёмки 2026-12-15; Project checks #1361 прошёл все 7 jobs. |
 | TASK-026 | in_progress | Item search/reward pipeline частично реализованы; ручная проверка последних pagination/search изменений и оставшиеся reward сценарии открыты. |
 | TASK-027 | in_progress | Fixed GM item-give path и idempotency/read-back реализованы; требуется завершить task-specific DEV acceptance и подтвердить remaining criteria. |
 | TASK-028 | blocked | Требуются read-only исследование Party Sheet и отдельное решение владельца; Party Actor write запрещён до такого решения. |
@@ -56,12 +56,12 @@
 | TASK-032 | in_progress | GM deal flow и ограниченное удаление требуют завершения и подтверждения authorization/audit/recovery. |
 | TASK-033 | in_progress | Административная доставка/outbox и полный аудит/тесты остаются открыты. |
 | TASK-034 | done | Закрыта по явно ограниченному owner-approved single-owner acceptance. Межпользовательский live сценарий отложен до второго тестировщика и не считается проверенным. |
-| TASK-035 | review | Нужна чистая DEV установка upstream Relay 4.0.0 и проверка ключей/scopes/chat contracts; Production не затрагивать. |
-| TASK-036 | in_progress | По предоставленным владельцем логам 14.12 Discord interaction acknowledgement возвращал HTTP 400, из-за чего команда зависала. До исправления и повторной live acceptance сценарий не принят. |
-| TASK-037 | ready | /me описан; реализация не начата. |
-| TASK-038 | ready | /say alias описан; реализация не начата. Автовыбор только при ровно одном доступном персонаже. |
+| TASK-035 | done | Владелец подтвердил завершение DEV-приёмки upstream Relay 4.0.0 2026-12-15; Project checks #1361 прошёл. Production не затрагивался. |
+| TASK-036 | review | Владелец уточнил 2026-12-15, что HTTP 400 acknowledgement defect уже был исправлен. Задача ждёт записи финального live Discord acceptance в task evidence; CI #1361 зелёный. |
+| TASK-037 | in_progress | Реализованы приватная /me projection и кнопки существующих сценариев; новый branch CI и DEV player/GM acceptance ожидаются. |
+| TASK-038 | in_progress | Реализован /say alias, строгий авто-выбор при одном Actor и явный приватный выбор при нескольких; новый CI и DEV acceptance ожидаются. |
 | TASK-039 | ready | Каталог приключений и signup flow описаны; реализация не начата. |
-| TASK-040 | ready | Центр уведомлений описан; перед реализацией обязателен аудит и повторное использование существующего outbox/inbox. |
+| TASK-040 | in_progress | Аудированы migrations 0018–0021; добавлены migration 0027, user inbox API, /notifications, pagination/read-state. Новый CI и DEV acceptance ожидаются. |
 | TASK-041 | ready | Карточка персонажа описана как hub существующих действий; не дублировать доменную логику и не показывать незавершённые функции. |
 | TASK-042 | backlog | /help зависит от появления и принятия сценариев TASK-037–041. |
 | TASK-043 | review | Процесс, role matrix, acceptance checklist и статусный аудит добавлены; ожидаются CI текущей ветки и независимая проверка владельцем. |
@@ -69,12 +69,13 @@
 ## CI evidence
 
 Последний подтверждённый Project checks run на main:
-- Run: [49402805638](https://github.com/alex-jienexa/foundry-marches/actions/runs/49402805638)
-- Commit: 1bbe7b8b5e713afa8fecf544988ca979cbd0956a
-- Дата: 2026-12-14
-- Результат: success. Backend (format/tests/vet), Compose, Documentation, Operations и PostgreSQL 15/16/18 jobs завершились успешно.
+- Run: [49519987881](https://github.com/alex-jienexa/foundry-marches/actions/runs/49519987881) — Project checks #1361.
+- Commit: 6ccc0bdb6ae818f96ac03947cdc9adb0d64eb8d7.
+- Дата: 2026-12-15.
+- Результат: success, 7/7 jobs (Backend, Compose, Documentation, Operations, PostgreSQL 15/16/18).
+- Owner confirmed TASK-025 and TASK-035 DEV acceptance complete; TASK-036 acknowledgement defect already fixed.
 
-На ветке docs/ux-improvement-plan до текущего изменения workflow runs отсутствовали. Этот CI baseline не является результатом проверки текущего коммита и не подтверждает ручную DEV acceptance.
+Этот run относится к документационному/status checkpoint и не является CI нового кода TASK-037/038/040, который ожидает отдельного запуска.
 
 ## Общие блокеры и безопасность
 
@@ -90,8 +91,8 @@
 
 ## Следующий порядок
 
-1. Исправить TASK-036 interaction acknowledgement и пройти live Discord acceptance.
-2. Получить owner review TASK-043 и текущей UX инициативы.
-3. Выполнить TASK-025 и TASK-035 acceptance при доступности DEV окружения.
-4. После согласования начать TASK-037, затем TASK-038 — по одному пользовательскому сценарию.
-5. Держать operational/security blockers отдельно от пользовательских UX задач.
+1. Проверить CI коммитов реализации TASK-037/038/040 на всех 7 jobs.
+2. Провести DEV acceptance для /me, /say и /notifications по docs/testing/player-ux-dev-acceptance.md.
+3. Записать финальный live acceptance TASK-036 после подтверждённого исправления acknowledgement.
+4. Получить независимый owner review TASK-043.
+5. Сохранять operational/security blockers отдельно; не затрагивать Production или запрещённые Foundry writes.

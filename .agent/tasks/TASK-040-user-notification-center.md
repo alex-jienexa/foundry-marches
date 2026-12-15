@@ -1,7 +1,7 @@
 ---
 id: TASK-040
 title: Центр уведомлений пользователя
-status: ready
+status: in_progress
 priority: high
 assignee: unassigned
 created_at: '2026-12-15'
@@ -42,14 +42,15 @@ labels: [notifications, discord, ux, player]
 
 ## Acceptance criteria
 
-- [ ] Уведомление сохраняется независимо от успешности/прочтения DM согласно утверждённой модели; retry delivery не создаёт дубликат inbox entry.
-- [ ] Пользователь видит только собственные уведомления.
-- [ ] Статус прочтения не меняет исходный статус заявки/приключения/сделки.
-- [ ] Кнопки ведут к существующему объекту и перепроверяют доступ Backend.
-- [ ] Повторный клик, stale interaction и чужой component ID безопасны.
-- [ ] Пагинация и unread count согласованы с БД при конкурентном обновлении.
+- [x] Уведомление создаётся транзакционно из event_outbox независимо от DM delivery; уникальность source_event_id + user_id защищает от дубликатов.
+- [x] API разрешает list/read только по Discord identity и фильтрует строки по user_id.
+- [x] Read-state меняет только user_notifications.read_at и не вызывает доменные операции.
+- [x] Кнопка открытия приключения использует существующий details endpoint с повторной Backend проверкой доступа.
+- [x] Mark-read идемпотентен; API проверяет owner, UUID и существование уведомления.
+- [x] Page rows, total и unread count читаются в одном PostgreSQL REPEATABLE READ snapshot.
 - [ ] DB race/authorization/idempotency tests, API/Discord tests и DEV acceptance проходят.
 
 ## Progress log
 
 - 2026-12-15 — Задача создана; требуется аудит outbox/inbox перед выбором схемы.
+- 2026-12-15 — Аудит migrations 0018–0021 завершён. Добавлена migration 0027: per-user inbox projection из существующего `event_outbox`, dedupe по source event + recipient, runtime grants только SELECT и UPDATE(read_at). Добавлены API/Discord `/notifications`, фильтры, пагинация, mark-read, безопасное открытие приключения и кнопки принятия/отклонения offer через существующий signup endpoint. SQL test проверяет recipient routing, idempotency, cross-user isolation и grants. Новая система DM delivery/event bus не создавалась. CI и DEV acceptance ожидают.

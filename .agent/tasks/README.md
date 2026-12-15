@@ -55,7 +55,7 @@ ADR-0003 applies to every task:
 | TASK-022 | Calendar clock persistence | done |
 | TASK-023 | DB-driven calendar engine | done |
 | TASK-024 | Campaign/world/calendar integration | done |
-| TASK-025 | Adventure GM panel | review |
+| TASK-025 | Adventure GM panel | done |
 | TASK-026 | v0.2.6 Foundry Items and rewards | in_progress |
 | TASK-027 | Item give to character | in_progress |
 | TASK-028 | PF2e Party Sheet research | blocked |
@@ -65,12 +65,12 @@ ADR-0003 applies to every task:
 | TASK-032 | GM item deals | in_progress |
 | TASK-033 | Deal admin audit | in_progress |
 | TASK-034 | Item deals UX | done |
-| TASK-035 | Upstream Relay 4.0.0 adaptation | review |
-| TASK-036 | Character roleplay | in_progress |
-| TASK-037 | Player home /me | ready |
-| TASK-038 | /say alias and single-character auto-selection | ready |
+| TASK-035 | Upstream Relay 4.0.0 adaptation | done |
+| TASK-036 | Character roleplay | review |
+| TASK-037 | Player home /me | in_progress |
+| TASK-038 | /say alias and single-character auto-selection | in_progress |
 | TASK-039 | Adventure browser | ready |
-| TASK-040 | User notification center | ready |
+| TASK-040 | User notification center | in_progress |
 | TASK-041 | Character card action hub | ready |
 | TASK-042 | Contextual /help refresh | backlog |
 | TASK-043 | Scenario-first UX process and acceptance | review |
@@ -78,25 +78,25 @@ ADR-0003 applies to every task:
 ## Status notes and evidence boundaries
 
 - TASK-021 is done per its task frontmatter and owner acceptance dated 2026-12-01; its acceptance on the custom Relay is historical. Upstream Relay 4.0.0 compatibility is separately tracked by TASK-035.
-- TASK-025 is review: implementation exists, but owner DEV acceptance and independent stale-interaction/RBAC review remain.
+- TASK-025 is done: owner confirmed DEV acceptance on 2026-12-15; Project checks #1361 passed.
 - TASK-026 and TASK-027 are in_progress: code paths are documented/partly implemented, but required manual DEV acceptance remains. Any Foundry write acceptance requires a new active credential and explicit owner approval; the previously revoked credential must not be used.
 - TASK-028 is blocked pending read-only Party Sheet research and a separate owner decision; no Party Actor write is authorized.
 - TASK-029 is in_progress: reward operation history exists; draft reward management and safe recovery remain.
 - TASK-030–033 are in_progress: negotiation work exists, but execution, admin outbox delivery, full tests and safe Relay contract verification remain. No Production mutation.
 - TASK-034 is done as a UX specification/implementation slice; multi-user live acceptance is limited by the current single-owner test setup and must not be represented as verified.
-- TASK-035 is review pending clean upstream Relay 4.0.0 DEV acceptance. TASK-036 is in_progress: the latest reported Discord interaction returns HTTP 400; fix acknowledgement/response lifecycle and repeat live checks.
+- TASK-035 is done: owner confirmed upstream Relay 4.0.0 DEV acceptance on 2026-12-15; Project checks #1361 passed. TASK-036 is review: owner clarified the HTTP 400 acknowledgement defect had already been fixed; final live acceptance evidence is not yet written into the task.
 - TASK-003/004 remain in_progress while production operations, full RBAC/audit and sync outage/recovery acceptance are outstanding.
 - TASK-006–013 are the long-term roadmap backlog; completed calendar/Discord vertical tasks do not close these stages.
-- TASK-037–042 remain planning tasks; no implementation is claimed by this branch. TASK-043 now has the repeatable acceptance procedure and a dated audit report; it is in review pending branch CI and independent owner review.
+- TASK-037, TASK-038 and TASK-040 have implementation in this branch and remain in_progress pending the new branch CI and DEV acceptance. TASK-039 and TASK-041 remain ready; TASK-042 remains backlog. TASK-043 has the repeatable acceptance procedure and dated audit report; it remains in review pending independent owner review.
 
 ## Последний аудит и CI
 
-- 2026-12-15: status audit TASK-001–043 recorded in [task status audit](../../docs/development/task-status-audit-2026-12-15.md). Status counts: 8 done, 14 in_progress, 2 review, 6 ready, 11 backlog, 1 blocked. TASK-036 moved from review to in_progress because the latest reported Discord interaction returns HTTP 400 and the required live acceptance is not complete.
-- Последний подтверждённый Project checks run на main: [49402805638](https://github.com/alex-jienexa/foundry-marches/actions/runs/49402805638), success на commit 1bbe7b8. Он не подтверждает ручную DEV acceptance и не относится к новым изменениям этой ветки.
+- 2026-12-15: status audit TASK-001–043 recorded in [task status audit](../../docs/development/task-status-audit-2026-12-15.md). Status counts after owner acceptance: 10 done, 16 in_progress, 2 review, 3 ready, 11 backlog, 1 blocked. TASK-025 and TASK-035 closed on owner confirmation; TASK-036 is review after owner clarified the HTTP 400 was already fixed.
+- Project checks [#1361](https://github.com/alex-jienexa/foundry-marches/actions/runs/49519987881) завершился success на commit 6ccc0bdb (7/7 jobs: backend, Compose, docs, operations, PG15/16/18). Это подтверждает предыдущий documentation/status checkpoint, но не новый код TASK-037/038/040, который добавляется следующим коммитом.
 
 ## Dependency and sequencing guidance
 
-1. Preserve production/security blockers and finish outstanding mandatory acceptance on TASK-025, TASK-035/036 and operational TASK-014/018 as credentials/environments permit.
+1. Preserve production/security blockers; record final TASK-036 live evidence and finish operational TASK-014/018 acceptance as environments permit.
 2. TASK-043 establishes scenario-first process and status reconciliation.
 3. Build player-facing entry points in a coherent order: TASK-037 (/me), TASK-038 (/say), TASK-039 (adventures), TASK-040 (notifications), TASK-041 (character card), TASK-042 (/help).
 4. TASK-040 must audit and reuse existing outbox/inbox mechanisms before proposing schema changes.

@@ -1,7 +1,7 @@
 ---
 id: TASK-038
 title: Команда /say и автоматический выбор единственного персонажа
-status: ready
+status: in_progress
 priority: high
 assignee: unassigned
 created_at: '2026-12-15'
@@ -41,15 +41,16 @@ labels: [discord, roleplay, character, ux]
 
 ## Acceptance criteria
 
-- [ ] /say message: отправляет от единственного доступного персонажа без дополнительного шага.
-- [ ] При 0 персонажей выводится полезный следующий шаг.
-- [ ] При 2+ персонажах требуется явный выбор; сообщение не публикуется до него.
-- [ ] /say и /character-say работают через одну реализацию.
-- [ ] GM/NPC access и ownership проверяются Backend на каждом действии.
-- [ ] Wrong-channel confirmation, лимиты, mentions и webhook lifecycle сохранены.
+- [x] /say message: отправляет от единственного доступного персонажа без дополнительного шага.
+- [x] При 0 персонажей выводится полезный следующий шаг.
+- [x] При 2+ персонажах требуется явный приватный выбор; сообщение не публикуется до него.
+- [x] /say и /character-say работают через одну реализацию.
+- [x] GM/NPC access и ownership повторно проверяются Backend на каждом действии.
+- [x] Wrong-channel confirmation, лимиты, mentions и webhook lifecycle сохранены.
 - [ ] Тесты покрывают 0/1/2+ персонажей, forged UUID, GM/NPC и обе команды.
 - [ ] DEV acceptance подтверждает сценарий игрока и GM.
 
 ## Progress log
 
 - 2026-12-15 — UX-расширение TASK-036, не заменяет приёмку исходной задачи.
+- 2026-12-15 — Добавлен `/say` как alias общего handler, необязательный character option, строгий авто-выбор только при одном доступном Actor и одноразовый приватный выбор при нескольких. Сохранены backend resolve, wrong-channel confirmation и webhook lifecycle. Добавлены тесты команд и single-Actor auto-selection; CI и DEV acceptance ожидаются.

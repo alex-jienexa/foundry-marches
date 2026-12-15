@@ -496,6 +496,7 @@ func itemGiveCommandOptions() []*discordgo.ApplicationCommandOption {
 func registerCommands(s *discordgo.Session, appID, guildID string) error {
 	commands := []*discordgo.ApplicationCommand{
 		{Name: "help", Description: "Показать справку по боту"},
+		{Name: "me", Description: "Открыть персональный игровой кабинет"},
 		{Name: "register", Description: "Зарегистрироваться в FoundryMarches"},
 		{Name: "foundry-actors", Description: "Показать несвязанных персонажей Foundry"},
 		{Name: "characters", Description: "Показать список персонажей приложения"},
@@ -572,7 +573,8 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 			}
 		}
 	}
-	commands = append(commands, characterSayCommand())
+	commands = append(commands, notificationsCommand())
+	commands = append(commands, characterSayCommand(), sayCommand())
 	commands = append(commands, adventureCommands()...)
 	for _, cmd := range commands {
 		if _, err := s.ApplicationCommandCreate(appID, guildID, cmd); err != nil {
@@ -659,7 +661,7 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		return
 	}
 	if i.Type == discordgo.InteractionApplicationCommandAutocomplete {
-		if i.ApplicationCommandData().Name == "character-say" {
+		if i.ApplicationCommandData().Name == "character-say" || i.ApplicationCommandData().Name == "say" {
 			b.handleCharacterSayAutocomplete(s, i)
 		} else {
 			b.handleAdventureAutocomplete(s, i)
@@ -680,8 +682,17 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	}
 	id := b.identity(i, u)
 	switch i.ApplicationCommandData().Name {
-	case "character-say":
+	case "character-say", "say":
 		b.handleCharacterSay(s, i, id)
+	case "me":
+		b.showPlayerHome(s, i, id)
+	case "notifications":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		page, _ := strconv.Atoi(o["page"])
+		if page < 1 { page = 1 }
+		filter := o["filter"]
+		if filter == "" { filter = "all" }
+		b.showNotifications(s, i, id, page, filter)
 	case "help":
 		var status helpStatus
 		if err := b.post(HelpStatusPath, id, &status); err != nil {
@@ -1287,6 +1298,16 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		}
 		return i.Message.ID
 	}())
+	if strings.HasPrefix(data.CustomID, "fm-roleplay-character:") {
+		b.handleRoleplayCharacterSelect(s, i)
+		return
+	}
+	if b.handleNotificationComponent(s, i) {
+		return
+	}
+	if b.handlePlayerHomeComponent(s, i) {
+		return
+	}
 	if strings.HasPrefix(data.CustomID, "fm-roleplay-publish:") {
 		b.handleRoleplayPublishConfirm(s, i)
 		return
