@@ -225,22 +225,34 @@ func (b *bot) handlePlayerHomeComponent(s *discordgo.Session, i *discordgo.Inter
 	return true
 }
 
-func (b *bot) showPlayerHomeAdventures(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, page int) {
+func characterCardReturnComponents(key string) []discordgo.MessageComponent {
+	if key == "" {
+		return []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
+		}}}
+	}
+	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{Label: "К персонажу", Style: discordgo.SecondaryButton, CustomID: "fm-detail:" + key + ":overview"},
+		discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
+	}}}
+}
+
+func (b *bot) showPlayerHomeAdventures(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, page int, returnDetailKey ...string) {
+	returnKey := ""
+	if len(returnDetailKey) > 0 {
+		returnKey = returnDetailKey[0]
+	}
 	var result adventureListResponse
 	payload := map[string]any{
 		"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID,
 		"discord_role_ids": id.DiscordRoleIDs, "action": "list",
 	}
 	if err := b.post(AdventureSignupPath, payload, &result); err != nil {
-		b.edit(s, i, "Не удалось получить приключения: "+err.Error(), []discordgo.MessageComponent{
-			discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"}}},
-		})
+		b.edit(s, i, "Не удалось получить приключения: "+err.Error(), characterCardReturnComponents(returnKey))
 		return
 	}
 	if len(result.Adventures) == 0 {
-		b.edit(s, i, "Сейчас нет опубликованных приключений в активной кампании.", []discordgo.MessageComponent{
-			discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"}}},
-		})
+		b.edit(s, i, "Сейчас нет опубликованных приключений в активной кампании.", characterCardReturnComponents(returnKey))
 		return
 	}
 	const pageSize = 25
@@ -286,7 +298,7 @@ func (b *bot) showPlayerHomeAdventures(s *discordgo.Session, i *discordgo.Intera
 	minValues := 1
 	components := []discordgo.MessageComponent{
 		discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{
-			MenuType: discordgo.StringSelectMenu, CustomID: fmt.Sprintf("fm-home-adventure-select:%d", page),
+			MenuType: discordgo.StringSelectMenu, CustomID: adventureCatalogSelectID(page, returnKey),
 			Placeholder: "Выбери приключение", MinValues: &minValues, MaxValues: 1, Options: options,
 		}}},
 	}
@@ -300,10 +312,11 @@ func (b *bot) showPlayerHomeAdventures(s *discordgo.Session, i *discordgo.Intera
 	if len(navigation) > 0 {
 		components = append(components, discordgo.ActionsRow{Components: navigation})
 	}
-	components = append(components, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+	bottom := []discordgo.MessageComponent{
 		discordgo.Button{Label: "Обновить", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-home-adventures-refresh:%d", page)},
-		discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
-	}})
+	}
+	bottom = append(bottom, characterCardReturnButtons(returnKey)...)
+	components = append(components, discordgo.ActionsRow{Components: bottom})
 	b.editEmbedWithComponents(s, i, embed, components)
 }
 
@@ -375,19 +388,22 @@ func (b *bot) showPlayerHomeGMAdventures(s *discordgo.Session, i *discordgo.Inte
 	b.editEmbedWithComponents(s, i, embed, components)
 }
 
-func (b *bot) showPlayerHomeAdventureDetails(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, adventureID string, page int) {
+func (b *bot) showPlayerHomeAdventureDetails(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, adventureID string, page int, returnDetailKey ...string) {
+	returnKey := ""
+	if len(returnDetailKey) > 0 {
+		returnKey = returnDetailKey[0]
+	}
 	var detail adventureDetails
 	payload := map[string]any{
 		"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID,
 		"discord_role_ids": id.DiscordRoleIDs, "action": "details", "adventure_id": adventureID,
 	}
 	if err := b.post(AdventureSignupPath, payload, &detail); err != nil {
-		b.edit(s, i, "Приключение больше недоступно или у тебя нет к нему доступа: "+err.Error(), []discordgo.MessageComponent{
+		b.edit(s, i, "Приключение больше недоступно или у тебя нет к нему доступа: "+err.Error(), append([]discordgo.MessageComponent{
 			discordgo.ActionsRow{Components: []discordgo.MessageComponent{
-				discordgo.Button{Label: "К каталогу", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-home-adventures-page:%d", page)},
-				discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
+				discordgo.Button{Label: "К каталогу", Style: discordgo.SecondaryButton, CustomID: adventureCatalogPageID(page, returnKey)},
 			}},
-		})
+		}, characterCardReturnComponents(returnKey)...))
 		return
 	}
 	embed := adventureAnnouncementEmbed(detail)
@@ -411,9 +427,7 @@ func (b *bot) showPlayerHomeAdventureDetails(s *discordgo.Session, i *discordgo.
 	if detail.Status == "registration_open" && detail.MyState == nil {
 		actions = append(actions, discordgo.Button{Label: "Записаться", Style: discordgo.SuccessButton, CustomID: "fm-adventure-signup:" + detail.ID})
 	}
-	actions = append(actions,
-		discordgo.Button{Label: "К каталогу", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-home-adventures-page:%d", page)},
-		discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
-	)
+	actions = append(actions, discordgo.Button{Label: "К каталогу", Style: discordgo.SecondaryButton, CustomID: adventureCatalogPageID(page, returnKey)})
+	actions = append(actions, characterCardReturnButtons(returnKey)...)
 	b.editEmbedWithComponents(s, i, embed, []discordgo.MessageComponent{discordgo.ActionsRow{Components: actions}})
 }
