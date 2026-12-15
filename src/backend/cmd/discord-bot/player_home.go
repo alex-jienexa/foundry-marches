@@ -232,7 +232,9 @@ func (b *bot) showPlayerHomeAdventures(s *discordgo.Session, i *discordgo.Intera
 		"discord_role_ids": id.DiscordRoleIDs, "action": "list",
 	}
 	if err := b.post(AdventureSignupPath, payload, &result); err != nil {
-		b.edit(s, i, "Не удалось получить приключения: "+err.Error(), nil)
+		b.edit(s, i, "Не удалось получить приключения: "+err.Error(), []discordgo.MessageComponent{
+			discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"}}},
+		})
 		return
 	}
 	if len(result.Adventures) == 0 {
