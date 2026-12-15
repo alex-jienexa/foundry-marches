@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -77,5 +78,27 @@ func TestHelpEmbedShowsGMWorkflowOnlyWithManagePermission(t *testing.T) {
 	}
 	if strings.Contains(gm, "/item-give") || strings.Contains(gm, "/adventure-rewards") || strings.Contains(gm, "/item-deal") {
 		t.Fatalf("GM help advertises unfinished item/deal/reward workflows: %s", gm)
+	}
+}
+
+func TestHelpStatusDecodesBackendGMCapability(t *testing.T) {
+	var status helpStatus
+	if err := json.Unmarshal([]byte(`{"registered":true,"linked":true,"can_manage":true}`), &status); err != nil {
+		t.Fatal(err)
+	}
+	if !status.CanManage {
+		t.Fatal("can_manage must be decoded from Backend help status")
+	}
+}
+
+func TestHelpHidesRoleplayWhenDedicatedChannelIsDisabled(t *testing.T) {
+	for _, status := range []helpStatus{
+		{Registered: true, Linked: true},
+		{Registered: true, Linked: true, CanManage: true},
+	} {
+		text := helpText(helpEmbed(status, false))
+		if strings.Contains(text, "/say") {
+			t.Fatalf("roleplay command must be hidden when the channel is not configured: %s", text)
+		}
 	}
 }
