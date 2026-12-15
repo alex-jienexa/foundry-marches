@@ -179,7 +179,9 @@ func (b *bot) showNotifications(s *discordgo.Session, i *discordgo.InteractionCr
 		Page   int    `json:"page"`
 	}{id, "list", filter, page}
 	if err := b.post(UserNotificationsPath, payload, &result); err != nil {
-		b.edit(s, i, "Не удалось получить уведомления: "+err.Error(), nil)
+		b.edit(s, i, "Не удалось получить уведомления: "+err.Error(), []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
+		}}})
 		return
 	}
 	b.editEmbedWithComponents(s, i, notificationsEmbed(result), notificationComponents(result))
