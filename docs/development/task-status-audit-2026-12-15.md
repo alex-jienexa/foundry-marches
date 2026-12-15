@@ -10,8 +10,8 @@
 
 | Статус | Количество | Задачи |
 |---|---:|---|
-| done | 10 | 001, 002, 005, 021, 022, 023, 024, 025, 034, 035 |
-| in_progress | 17 | 003, 004, 014, 015, 017, 019, 026, 027, 029, 030, 031, 032, 033, 037, 038, 039, 040 |
+| done | 13 | 001, 002, 005, 021, 022, 023, 024, 025, 034, 035, 037, 038, 040 |
+| in_progress | 14 | 003, 004, 014, 015, 017, 019, 026, 027, 029, 030, 031, 032, 033, 039 |
 | review | 4 | 036, 041, 042, 043 |
 | ready | 1 | 016 |
 | backlog | 10 | 006–013, 018, 020 |
@@ -58,10 +58,10 @@
 | TASK-034 | done | Закрыта по явно ограниченному owner-approved single-owner acceptance. Межпользовательский live сценарий отложен до второго тестировщика и не считается проверенным. |
 | TASK-035 | done | Владелец подтвердил завершение DEV-приёмки upstream Relay 4.0.0 2026-12-15; Project checks #1365 прошёл. Production не затрагивался. |
 | TASK-036 | review | Владелец уточнил 2026-12-15, что HTTP 400 acknowledgement defect уже был исправлен. Задача ждёт записи финального live Discord acceptance в task evidence; CI #1368 зелёный; live acceptance исходного acknowledgement fix по-прежнему не записана. |
-| TASK-037 | in_progress | Реализованы приватная /me projection и кнопки существующих сценариев; Project checks #1402 прошёл, DEV player/GM acceptance ожидается. |
-| TASK-038 | in_progress | Реализован /say alias, строгий авто-выбор при одном Actor и явный приватный выбор при нескольких; Project checks #1368 прошёл (7/7 jobs), включая режим «Мастер»; DEV acceptance ожидается. |
-| TASK-039 | in_progress | Реализованы каталог из /me и /adventures, локальная пагинация, детали/signup и GM-only мастерская через manage_list и существующую /adventure-panel; Project checks #1402 passed, ручная DEV acceptance и фильтр совместимости остаются открыты. |
-| TASK-040 | in_progress | Аудированы migrations 0018–0021; добавлены migration 0027, user inbox API, /notifications, pagination/read-state. Project checks #1402 прошёл, DEV acceptance ожидается. |
+| TASK-037 | done | Владелец сообщил, что ручная DEV-проверка /me прошла без оставшихся проблем 2026-12-15; Project checks #1435 прошёл. |
+| TASK-038 | done | Владелец сообщил, что ручная DEV-проверка /say для игрока и GM прошла без оставшихся проблем 2026-12-15; Project checks #1435 прошёл. |
+| TASK-039 | in_progress | Реализованы каталог из /me и /adventures, локальная пагинация, детали/signup и GM-only мастерская через manage_list и существующую /adventure-panel; Project checks #1435 passed; фильтр совместимости и оставшиеся критерии TASK-039 требуют завершения. |
+| TASK-040 | done | Владелец сообщил, что ручная DEV-проверка /notifications прошла без оставшихся проблем 2026-12-15; Project checks #1435 прошёл, включая уникальность custom_id. |
 | TASK-041 | review | Реализованы contextual actions (inventory/spells, adventures, /say modal, deals list, refresh, /me), opaque return context, snapshot freshness note; item-write action gated until TASK-027 acceptance. CI и manual Discord acceptance ожидаются. |
 | TASK-042 | review | Реализована контекстная /help для unregistered/registered-unlinked/player/GM, Backend can_manage, /me entry button и tests; CI и ручная проверка Embed ожидаются. |
 | TASK-043 | review | Процесс, role matrix, acceptance checklist и статусный аудит добавлены; Project checks #1368 прошёл, остаётся независимая проверка владельцем. |
@@ -69,8 +69,8 @@
 ## CI evidence
 
 Последний подтверждённый Project checks run на ветке `docs/ux-improvement-plan`:
-- Run: [49549014422](https://github.com/alex-jienexa/foundry-marches/actions/runs/49549014422) — Project checks #1402 (latest UX integration).
-- Commit: `8508f65879147bad214cc86ca877a5eab05a8b85`.
+- Run: [49559122453](https://github.com/alex-jienexa/foundry-marches/actions/runs/49559122453) — Project checks #1435 (TASK-041/042 integration).
+- Commit: `3c66fc149d5c1ae31223af6e8afd429c378853ac`.
 - Result: success, 7/7 jobs. Backend gofmt, `go test ./...`, `go vet ./...`; Compose, Documentation, Operations and PostgreSQL 15/16/18 all success.
 - Run: [49529794387](https://github.com/alex-jienexa/foundry-marches/actions/runs/49529794387) — Project checks #1368.
 - Commit: `c2d867316de35c0bb399715b40706a2bf6889edb`.
