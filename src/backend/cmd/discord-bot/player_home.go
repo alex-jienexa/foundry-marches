@@ -263,10 +263,10 @@ func (b *bot) showPlayerHomeAdventures(s *discordgo.Session, i *discordgo.Intera
 		if adventure.MyState != nil {
 			state = adventureSignupStateLabel(*adventure.MyState)
 		}
-		value := fmt.Sprintf("Уровни: **%d–%d** · Места: **%d/%d**\\n%s · Твоя заявка: **%s**",
+		value := fmt.Sprintf("Уровни: **%d–%d** · Места: **%d/%d**\n%s · Твоя заявка: **%s**",
 			adventure.MinLevel, adventure.MaxLevel, adventure.Occupied, adventure.Seats, schedule, state)
 		if adventure.Description != "" {
-			value += "\\n" + truncateLabel(adventure.Description)
+			value += "\n" + truncateLabel(adventure.Description)
 		}
 		embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{Name: truncateLabel(adventure.Title), Value: value, Inline: false})
 		options = append(options, discordgo.SelectMenuOption{
