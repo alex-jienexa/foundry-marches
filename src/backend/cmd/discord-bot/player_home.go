@@ -182,6 +182,12 @@ func (b *bot) handlePlayerHomeComponent(s *discordgo.Session, i *discordgo.Inter
 			return true
 		}
 		b.showAdventureManageCard(s, i, id, data.Values[0], "Открыта панель управления приключением.")
+	case strings.HasPrefix(customID, "fm-home-adventures-refresh:"):
+		page, _ := strconv.Atoi(strings.TrimPrefix(customID, "fm-home-adventures-refresh:"))
+		if page < 1 {
+			page = 1
+		}
+		b.showPlayerHomeAdventures(s, i, id, page)
 	case strings.HasPrefix(customID, "fm-home-adventures-page:"):
 		page, err := strconv.Atoi(strings.TrimPrefix(customID, "fm-home-adventures-page:"))
 		if err != nil || page < 1 {
@@ -293,6 +299,7 @@ func (b *bot) showPlayerHomeAdventures(s *discordgo.Session, i *discordgo.Intera
 		components = append(components, discordgo.ActionsRow{Components: navigation})
 	}
 	components = append(components, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{Label: "Обновить", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-home-adventures-refresh:%d", page)},
 		discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
 	}})
 	b.editEmbedWithComponents(s, i, embed, components)
