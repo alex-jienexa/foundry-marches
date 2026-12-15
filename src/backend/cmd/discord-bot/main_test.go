@@ -271,9 +271,20 @@ func TestCharacterNavigationHighlightsAndDisablesActivePage(t *testing.T) {
 		t.Fatalf("navigation buttons = %d, want 11", len(buttons))
 	}
 	labels := make([]string, 0, len(buttons))
+	seenIDs := make(map[string]struct{}, len(buttons))
 	activeFound := false
+	for _, rowComponent := range components {
+		row := rowComponent.(discordgo.ActionsRow)
+		if len(row.Components) > 5 {
+			t.Fatalf("Discord action row has %d components, maximum is 5", len(row.Components))
+		}
+	}
 	for _, component := range buttons {
 		button := component.(discordgo.Button)
+		if _, exists := seenIDs[button.CustomID]; exists {
+			t.Fatalf("duplicate character card custom_id %q", button.CustomID)
+		}
+		seenIDs[button.CustomID] = struct{}{}
 		labels = append(labels, button.Label)
 		if button.Label == "Навыки" {
 			activeFound = button.Style == discordgo.PrimaryButton && button.Disabled
@@ -287,6 +298,12 @@ func TestCharacterNavigationHighlightsAndDisablesActivePage(t *testing.T) {
 	}
 	if !activeFound {
 		t.Fatalf("active skills button was not highlighted and disabled: %v", labels)
+	}
+	withoutRoleplay := characterDetailComponents("flow", "overview", false)
+	for _, component := range withoutRoleplay[2].(discordgo.ActionsRow).Components {
+		if button := component.(discordgo.Button); button.Label == "Написать" {
+			t.Fatal("roleplay action must be hidden when the roleplay channel is disabled")
+		}
 	}
 	for _, expected := range []string{"Приключения", "Написать", "Сделки", "Обновить", "В кабинет"} {
 		found := false
