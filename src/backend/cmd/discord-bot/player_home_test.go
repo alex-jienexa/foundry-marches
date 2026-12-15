@@ -3,6 +3,8 @@ package main
 import (
 	"strings"
 	"testing"
+
+	"github.com/bwmarrin/discordgo"
 )
 
 func TestPlayerHomeEmbedCoversUnregisteredAndPartialStates(t *testing.T) {
@@ -30,6 +32,8 @@ func TestNotificationsEmbedAndComponents(t *testing.T) {
 		Notifications: []userNotification{
 			{ID: "22222222-2222-4222-8222-222222222222", EventKind: "adventure.signup.offered",
 				AdventureID: &adventureID, SignupID: &signupID, AdventureTitle: "Тёмный лес", NeedsAction: true},
+			{ID: "44444444-4444-4444-8444-444444444444", EventKind: "adventure.lifecycle.notification",
+				AdventureID: &adventureID, AdventureTitle: "Тёмный лес"},
 		},
 	}
 	embed := notificationsEmbed(result)
@@ -37,7 +41,24 @@ func TestNotificationsEmbedAndComponents(t *testing.T) {
 		t.Fatalf("notification summary is incomplete: %+v", embed)
 	}
 	components := notificationComponents(result)
-	if len(components) != 2 {
-		t.Fatalf("got %d component rows, want notification actions and pagination", len(components))
+	if len(components) != 3 {
+		t.Fatalf("got %d component rows, want two notification rows and pagination", len(components))
+	}
+	seen := map[string]struct{}{}
+	for _, component := range components {
+		row, ok := component.(discordgo.ActionsRow)
+		if !ok {
+			t.Fatalf("unexpected component row type %T", component)
+		}
+		for _, child := range row.Components {
+			button, ok := child.(discordgo.Button)
+			if !ok {
+				continue
+			}
+			if _, exists := seen[button.CustomID]; exists {
+				t.Fatalf("duplicate Discord custom_id %q", button.CustomID)
+			}
+			seen[button.CustomID] = struct{}{}
+		}
 	}
 }
