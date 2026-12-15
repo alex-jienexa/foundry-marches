@@ -1,7 +1,7 @@
 ---
 id: TASK-040
 title: Центр уведомлений пользователя
-status: in_progress
+status: done
 priority: high
 assignee: unassigned
 created_at: '2026-12-15'
@@ -48,7 +48,7 @@ labels: [notifications, discord, ux, player]
 - [x] Кнопка открытия приключения использует существующий details endpoint с повторной Backend проверкой доступа.
 - [x] Mark-read идемпотентен; API проверяет owner, UUID и существование уведомления.
 - [x] Page rows, total и unread count читаются в одном PostgreSQL REPEATABLE READ snapshot.
-- [ ] DB race/authorization/idempotency tests, API/Discord tests и DEV acceptance проходят.
+- [x] DB race/authorization/idempotency tests, API/Discord tests проходят; владелец сообщил, что ручная DEV-проверка уведомлений не выявила оставшихся проблем.
 - [x] Все Discord component `custom_id` на одной странице уникальны, включая несколько событий одного приключения; из карточки уведомления можно вернуться к уведомлениям или `/me`.
 
 ## Progress log
@@ -56,4 +56,5 @@ labels: [notifications, discord, ux, player]
 - 2026-12-15 — Задача создана; требуется аудит outbox/inbox перед выбором схемы.
 - 2026-12-15 — Аудит migrations 0018–0021 завершён. Добавлена migration 0027: per-user inbox projection из существующего `event_outbox`, dedupe по source event + recipient, runtime grants только SELECT и UPDATE(read_at). Добавлены API/Discord `/notifications`, фильтры, пагинация, mark-read, безопасное открытие приключения и кнопки принятия/отклонения offer через существующий signup endpoint. SQL test проверяет recipient routing, idempotency, cross-user isolation и grants. Новая система DM delivery/event bus не создавалась. Project checks #1368 прошёл, включая PostgreSQL 15/16/18 и migration re-run; DEV acceptance ожидает.
 
-- 2026-12-15 — Исправлен конфликт custom_id: кнопка открытия включает ID уведомления вместе с adventure ID; обработчик по-прежнему проверяет доступ через details API. Добавлена проверка уникальности ID в тесте; добавлены кнопки возврата из деталей и в кабинет. CI ожидается.
+- 2026-12-15 — Исправлен конфликт custom_id: кнопка открытия включает ID уведомления вместе с adventure ID; обработчик по-прежнему проверяет доступ через details API. Добавлена проверка уникальности ID в тесте; добавлены кнопки возврата из деталей и в кабинет.
+- 2026-12-15 — Владелец сообщил, что ручная DEV-проверка центра уведомлений прошла без оставшихся проблем; TASK-040 закрыта. Project checks #1435 — success.
