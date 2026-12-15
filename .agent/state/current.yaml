@@ -2,33 +2,34 @@ schema_version: '1.0'
 project_status: active
 health: at_risk
 updated_at: '2026-12-15'
-current_focus: "DEV acceptance TASK-037 /me, TASK-038 /say, TASK-039 adventure browser and TASK-040 notifications"
-active_task: TASK-039
+current_focus: "Manual Discord review TASK-041 character card hub and TASK-042 contextual help; TASK-039 remaining compatibility filter"
+active_task: TASK-041
 active_branch: docs/ux-improvement-plan
-last_checkpoint: "2026-12-15: реализованы возвраты/refresh в /me, интерактивный каталог /adventures + /me, подробности и signup, GM-only мастерская через manage_list и существующую /adventure-panel; исправлен duplicate custom_id /notifications. Project checks #1402 success (7/7) на 8508f658. Открыты ручная DEV acceptance и фильтр совместимости TASK-039."
-last_verified_commit: 8508f65879147bad214cc86ca877a5eab05a8b85
+last_checkpoint: "2026-12-15: TASK-041 character card hub and TASK-042 role-aware /help implemented. Character card links inventory/spells, adventures, contextual /say modal, deal list, refresh and /me; item write action remains gated until TASK-027 acceptance. /help now uses Backend can_manage, player/GM-specific scenarios and /me button. Owner reported manual DEV checks for TASK-037/038/040 found no remaining issues; those tasks are done. Project checks #1435 success (7/7) on 3c66fc1. TASK-041/042 await manual Discord review; TASK-039 still has compatibility filter and acceptance criteria open."
+last_verified_commit: 3c66fc149d5c1ae31223af6e8afd429c378853ac
 open_blockers:
-  - "TASK-037/TASK-038/TASK-039/TASK-040: требуется ручная DEV acceptance по docs/testing/player-ux-dev-acceptance.md; TASK-039 также ждёт фильтр совместимости по уровню персонажа."
-  - "TASK-036: владелец подтвердил исправление acknowledgement HTTP 400; требуется записать результат финальной live Discord acceptance."
-  - "TASK-043: требуется независимый owner review сценарного UX process."
-  - "TASK-026/TASK-027: обязательная ручная DEV acceptance; любые Foundry writes требуют нового credential и отдельного явного разрешения владельца. Отозванный ключ не использовать."
-  - "TASK-028: blocked до read-only исследования Party Sheet и отдельного решения владельца; Party Actor write не разрешён."
-  - "TASK-029: draft reward management и safe recovery/retry не реализованы."
-  - "TASK-030–033: переговорная модель частично реализована; execution, admin outbox delivery, тесты и безопасная проверка Relay contract остаются открыты."
-  - "TASK-003/TASK-004/TASK-014/TASK-018: остаются production backup/restore, RBAC/audit, deployment gate и sync recovery acceptance."
-  - "Production CD и любые Production Foundry mutations остаются запрещены без отдельного одобрения владельца."
+  - "TASK-039: level compatibility filter and remaining edge-case/DEV acceptance criteria are still open."
+  - "TASK-041/TASK-042: automated CI passed; manual Discord visual/role acceptance is still required before done."
+  - "TASK-036: owner confirmed acknowledgement HTTP 400 fix; final live evidence still needs recording."
+  - "TASK-043: independent owner review of scenario-first UX process is outstanding."
+  - "TASK-026/TASK-027: task-specific DEV acceptance remains; Foundry writes require a new active credential and separate explicit owner approval. Do not use revoked credential."
+  - "TASK-028: blocked pending read-only Party Sheet research and separate owner decision; no Party Actor write is authorized."
+  - "TASK-029: draft reward management and safe recovery/retry are not complete."
+  - "TASK-030–033: negotiation/execution, admin outbox delivery, full tests and safe Relay contract verification remain open."
+  - "TASK-003/TASK-004/TASK-014/TASK-018: production backup/restore, RBAC/audit, deploy gate and sync recovery acceptance remain open."
+  - "Production CD and any Production Foundry mutation remain prohibited without separate explicit owner approval."
 next_actions:
-  - "Провести DEV acceptance TASK-037/038/039/040 по docs/testing/player-ux-dev-acceptance.md."
-  - "Завершить фильтр совместимости каталога TASK-039, если он остаётся в согласованном scope."
-  - "Записать финальную live acceptance TASK-036 после уже выполненного исправления."
-  - "Получить независимый owner review TASK-043."
+  - "Manually inspect TASK-041 character card with 0/1/2 characters, player/GM permissions, /say modal, adventures and deals return navigation."
+  - "Manually inspect /help as unregistered, registered-unlinked, player, GM and with RP channel disabled."
+  - "Complete TASK-039 compatibility filter and remaining DEV acceptance criteria."
+  - "Record final live acceptance evidence for TASK-036 and obtain independent TASK-043 owner review."
 recent_changes:
-  - "2026-12-15: Project checks #1402 success на commit 8508f65 (7/7 jobs: Backend, Compose, Documentation, Operations, PostgreSQL 15/16/18)."
-  - "2026-12-15: исправлены navigation flows /me и /notifications; duplicate adventure notification custom_id покрыт тестом."
-  - "2026-12-15: TASK-039 каталог подключён к /me и /adventures; GM-only мастерская переиспользует manage_list и /adventure-panel."
-  - "2026-12-15: владелец подтвердил DEV acceptance TASK-025/TASK-035; TASK-036 HTTP 400 acknowledgement уже исправлена."
+  - "2026-12-15: Project checks #1435 success on commit 3c66fc1 (7/7 jobs: Backend, Compose, Documentation, Operations, PostgreSQL 15/16/18)."
+  - "2026-12-15: TASK-041 adds contextual character card actions, contextual /say modal and opaque return navigation; item write control remains hidden until TASK-027 acceptance."
+  - "2026-12-15: TASK-042 adds role-aware /help, Backend can_manage and /me entry button."
+  - "2026-12-15: owner reported no remaining issues in manual checks of TASK-037/038/040; those tasks marked done."
 risks:
-  - "TASK-037/038/039/040 прошли CI #1402; DEV acceptance открыта. Не объявлять задачи done до evidence."
-  - "Inbox migration 0027 должна применяться в DEV до запуска API-кода, который читает user_notifications."
-  - "Foundry остаётся source of truth; ни одна новая функция не пишет Actor sheet или Foundry Items."
-  - "Production deploy, credential changes и Production Foundry mutations не выполнялись и не разрешены."
+  - "Do not represent deal/reward/item-write flows as fully accepted; TASK-029–033 and TASK-027 remain open."
+  - "Character details are a snapshot of last Foundry sync, not live data; card refresh re-reads the current snapshot and does not trigger a Foundry write/sync."
+  - "Foundry remains source of truth; no new feature writes Actor sheet or Foundry Items."
+  - "No Production deploy, credential rotation or Production Foundry mutation was performed or authorized."
