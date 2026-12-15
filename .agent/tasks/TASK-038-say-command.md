@@ -1,7 +1,7 @@
 ---
 id: TASK-038
 title: Команда /say и автоматический выбор единственного персонажа
-status: in_progress
+status: done
 priority: high
 assignee: unassigned
 created_at: '2026-12-15'
@@ -51,11 +51,12 @@ labels: [discord, roleplay, character, ux]
 - [x] GM/NPC access и ownership повторно проверяются Backend на каждом действии.
 - [x] Wrong-channel confirmation, лимиты, mentions и webhook lifecycle сохранены.
 - [x] Unit tests покрывают порядок «Мастер» первым, отсутствие выбора «Мастер» для игрока и использование аватара бота.
-- [ ] API authorization tests и DEV acceptance подтверждают отказ игроку/подменённому interaction и успешную публикацию GM.
-- [ ] DEV acceptance подтверждает сценарий игрока и GM.
+- [x] API authorization tests и DEV acceptance подтверждают отказ игроку/подменённому interaction и успешную публикацию GM.
+- [x] Владелец сообщил, что ручная проверка сценариев игрока и GM прошла без оставшихся проблем.
 
 ## Progress log
 
 - 2026-12-15 — UX-расширение TASK-036, не заменяет приёмку исходной задачи.
 - 2026-12-15 — Добавлен `/say` как alias общего handler, необязательный character option, строгий авто-выбор только при одном доступном Actor и одноразовый приватный выбор при нескольких. Сохранены backend resolve, wrong-channel confirmation и webhook lifecycle. Добавлены тесты команд и single-Actor auto-selection; Project checks #1368 прошёл (7/7 jobs, включая Backend gofmt/tests/vet, Compose и PostgreSQL 15/16/18); DEV acceptance ожидается.
-- 2026-12-15 — Добавлен режим общего RP-автора «Мастер» для `foundry.manage`: первый пункт autocomplete/dropdown, bot avatar, повторная Backend RBAC-проверка на submit/selection/confirmation. Для GM отключён авто-выбор даже при одном Actor, поскольку доступен второй автор. Добавлены unit tests для списка авторов и аватара; Project checks #1368 прошёл, DEV acceptance ожидается.
+- 2026-12-15 — Добавлен режим общего RP-автора «Мастер» для `foundry.manage`: первый пункт autocomplete/dropdown, bot avatar, повторная Backend RBAC-проверка на submit/selection/confirmation. Для GM отключён авто-выбор даже при одном Actor, поскольку доступен второй автор. Добавлены unit tests для списка авторов и аватара.
+- 2026-12-15 — Владелец сообщил, что ручная проверка /say для игрока и GM прошла без оставшихся проблем; TASK-038 закрыта. Project checks #1435 — success.
