@@ -5,11 +5,11 @@ updated_at: '2026-12-15'
 current_focus: "Одновременная реализация TASK-037 /me, TASK-038 /say и TASK-040 /notifications"
 active_task: TASK-037
 active_branch: docs/ux-improvement-plan
-last_checkpoint: "2026-12-15: Project checks #1365 завершился success (7/7 jobs) на e6a5c9e; последующее расширение /say режимом «Мастер» ожидает CI. Владелец подтвердил DEV acceptance TASK-025 и TASK-035; TASK-036 HTTP 400 уже исправлена и переведена в review до записи live evidence. Начата реализация TASK-037/038/040: player home projection, /say single-character flow, per-user inbox migration 0027 и /notifications."
-last_verified_commit: e6a5c9eaa3c12f3716501e9d6bfd13e0bbb3ad77
+last_checkpoint: "2026-12-15: Project checks #1368 завершился success (7/7 jobs) на c2d8673; /say поддерживает выбор автора «Мастер» для foundry.manage с аватаром бота и повторной Backend RBAC-проверкой. Владелец подтвердил DEV acceptance TASK-025 и TASK-035; TASK-036 HTTP 400 уже исправлена и переведена в review до записи live evidence. Начата реализация TASK-037/038/040: player home projection, /say single-character flow, per-user inbox migration 0027 и /notifications."
+last_verified_commit: c2d867316de35c0bb399715b40706a2bf6889edb
 open_blockers:
   - "TASK-036: владелец подтвердил исправление acknowledgement HTTP 400; требуется записать результат финальной live Discord acceptance."
-  - "TASK-037/TASK-038/TASK-040: implementation в docs/ux-improvement-plan; Project checks #1365 passed; ожидаются DEV acceptance и CI новой итерации /say."
+  - "TASK-037/TASK-038/TASK-040: implementation в docs/ux-improvement-plan; Project checks #1368 passed; ожидается DEV acceptance."
   - "TASK-043: требуется независимый owner review сценарного UX process."
   - "TASK-026/TASK-027: обязательная ручная DEV acceptance; любые Foundry writes требуют нового credential и отдельного явного разрешения владельца. Отозванный ключ не использовать."
   - "TASK-028: blocked до read-only исследования Party Sheet и отдельного решения владельца; Party Actor write не разрешён."
@@ -18,16 +18,15 @@ open_blockers:
   - "TASK-003/TASK-004/TASK-014/TASK-018: остаются production backup/restore, RBAC/audit, deployment gate и sync recovery acceptance."
   - "Production CD и любые Production Foundry mutations остаются запрещены без отдельного одобрения владельца."
 next_actions:
-  - "Завершить проверку CI добавленного режима «Мастер» в /say."
   - "Провести DEV acceptance TASK-037/038/040 по docs/testing/player-ux-dev-acceptance.md."
   - "Записать финальную live acceptance TASK-036 после уже выполненного исправления."
   - "Получить независимый owner review TASK-043."
 recent_changes:
-  - "2026-12-15: Project checks #1365 success на commit e6a5c9e (7/7 jobs: Backend, Compose, Documentation, Operations, PostgreSQL 15/16/18)."
+  - "2026-12-15: Project checks #1368 success на commit c2d8673 (7/7 jobs: Backend, Compose, Documentation, Operations, PostgreSQL 15/16/18)."
   - "2026-12-15: владелец подтвердил DEV acceptance TASK-025/TASK-035; TASK-036 HTTP 400 acknowledgement уже исправлена."
-  - "2026-12-15: TASK-037/038/040 прошли CI #1365; добавлен режим /say «Мастер» с Backend RBAC-проверкой, новая итерация ожидает CI."
+  - "2026-12-15: TASK-037/038/040, включая /say «Мастер», прошли CI #1368; DEV acceptance остаётся открытой."
 risks:
-  - "TASK-037/038/040 прошли CI #1365 на исходной реализации; DEV acceptance открыта, а режим «Мастер» требует отдельного CI. Не объявлять задачи done до evidence."
+  - "TASK-037/038/040 прошли CI #1368; DEV acceptance открыта. Не объявлять задачи done до evidence."
   - "Inbox migration 0027 должна применяться в DEV до запуска API-кода, который читает user_notifications."
   - "Foundry остаётся source of truth; ни одна новая функция не пишет Actor sheet или Foundry Items."
   - "Production deploy, credential changes и Production Foundry mutations не выполнялись и не разрешены."

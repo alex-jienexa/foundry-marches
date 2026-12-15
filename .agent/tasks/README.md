@@ -87,12 +87,12 @@ ADR-0003 applies to every task:
 - TASK-035 is done: owner confirmed upstream Relay 4.0.0 DEV acceptance on 2026-12-15; Project checks #1365 passed. TASK-036 is review: owner clarified the HTTP 400 acknowledgement defect had already been fixed; final live acceptance evidence is not yet written into the task.
 - TASK-003/004 remain in_progress while production operations, full RBAC/audit and sync outage/recovery acceptance are outstanding.
 - TASK-006–013 are the long-term roadmap backlog; completed calendar/Discord vertical tasks do not close these stages.
-- TASK-037, TASK-038 and TASK-040 have implementation in this branch and remain in_progress pending DEV acceptance. Project checks #1365 passed on `e6a5c9e`; the subsequent Master-speaker addition to TASK-038 still requires its own CI run. TASK-039 and TASK-041 remain ready; TASK-042 remains backlog. TASK-043 has the repeatable acceptance procedure and dated audit report; it remains in review pending independent owner review.
+- TASK-037, TASK-038 and TASK-040 have implementation in this branch and remain in_progress pending DEV acceptance. Project checks #1368 passed on `c2d8673`, including the Master-speaker addition; DEV acceptance remains open. TASK-039 and TASK-041 remain ready; TASK-042 remains backlog. TASK-043 has the repeatable acceptance procedure and dated audit report; it remains in review pending independent owner review.
 
 ## Последний аудит и CI
 
 - 2026-12-15: status audit TASK-001–043 recorded in [task status audit](../../docs/development/task-status-audit-2026-12-15.md). Status counts after owner acceptance: 10 done, 16 in_progress, 2 review, 3 ready, 11 backlog, 1 blocked. TASK-025 and TASK-035 closed on owner confirmation; TASK-036 is review after owner clarified the HTTP 400 was already fixed.
-- Project checks [#1365](https://github.com/alex-jienexa/foundry-marches/actions/runs/49526825972) завершился success на commit `e6a5c9e` (7/7 jobs: Backend, Compose, Documentation, Operations, PostgreSQL 15/16/18). Backend gofmt, `go test ./...`, `go vet ./...`; DB migration 0027, notification SQL tests, migration re-run и concurrency tests прошли. Этот run проверяет TASK-037/038/040 до дополнительного режима «Мастер» в TASK-038; новая итерация требует отдельного CI.
+- Project checks [#1368](https://github.com/alex-jienexa/foundry-marches/actions/runs/49529794387) завершился success на commit `c2d8673` (7/7 jobs: Backend, Compose, Documentation, Operations, PostgreSQL 15/16/18). Backend gofmt, `go test ./...`, `go vet ./...`; Compose build; DB migration 0027, notification SQL tests, migration re-run, integration and concurrency tests прошли. Run включает режим «Мастер» в TASK-038. DEV acceptance TASK-037/038/040 остаётся открытой.
 
 ## Dependency and sequencing guidance
 

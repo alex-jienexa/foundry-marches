@@ -5,8 +5,8 @@
 - Репозиторий: alex-jienexa/foundry-marches
 - Ветка: docs/ux-improvement-plan
 - Базовый main на момент аудита: 1bbe7b8b5e713afa8fecf544988ca979cbd0956a
-- Последний подтверждённый commit/CI baseline: e6a5c9eaa3c12f3716501e9d6bfd13e0bbb3ad77, Project checks #1365 success (7/7 jobs).
-- TASK-037/038/040 прошли CI #1365; новое расширение /say режимом «Мастер» ожидает отдельного CI run. Локальный git clone недоступен в среде.
+- Последний подтверждённый commit/CI baseline: c2d867316de35c0bb399715b40706a2bf6889edb, Project checks #1368 success (7/7 jobs).
+- TASK-037/038/040, включая /say «Мастер», прошли CI #1368. Локальный git clone недоступен в среде.
 
 ## Owner status updates
 
@@ -37,8 +37,8 @@
 - Deals не включены, поскольку TASK-030–033 ещё не завершены и их события не приняты.
 
 ## Проверки
-- Project checks #1365: success на commit e6a5c9e; 7/7 jobs.
-- Исходный код TASK-037/038/040 прошёл gofmt, go test ./..., go vet ./..., Compose, docs и PostgreSQL 15/16/18 migration/test/re-run. Дополнение /say «Мастер» ещё требует свежего CI.
+- Project checks #1368: success на commit c2d8673; 7/7 jobs.
+- Весь код TASK-037/038/040, включая /say «Мастер», прошёл gofmt, go test ./..., go vet ./..., Compose, docs и PostgreSQL 15/16/18 migration/test/re-run.
 - Ручная DEV acceptance трёх новых UX сценариев не выполнена.
 - TASK-036 final live evidence ещё не записана, хотя владелец подтвердил, что ошибка уже исправлена.
 

@@ -57,11 +57,11 @@
 | TASK-033 | in_progress | Административная доставка/outbox и полный аудит/тесты остаются открыты. |
 | TASK-034 | done | Закрыта по явно ограниченному owner-approved single-owner acceptance. Межпользовательский live сценарий отложен до второго тестировщика и не считается проверенным. |
 | TASK-035 | done | Владелец подтвердил завершение DEV-приёмки upstream Relay 4.0.0 2026-12-15; Project checks #1365 прошёл. Production не затрагивался. |
-| TASK-036 | review | Владелец уточнил 2026-12-15, что HTTP 400 acknowledgement defect уже был исправлен. Задача ждёт записи финального live Discord acceptance в task evidence; CI #1365 зелёный на исходной реализации; новая итерация /say с «Мастером» ещё не проверена. |
-| TASK-037 | in_progress | Реализованы приватная /me projection и кнопки существующих сценариев; Project checks #1365 прошёл, DEV player/GM acceptance ожидается. |
-| TASK-038 | in_progress | Реализован /say alias, строгий авто-выбор при одном Actor и явный приватный выбор при нескольких; Project checks #1365 прошёл на исходной реализации. Дополнение «Мастер» ожидает CI и DEV acceptance. |
+| TASK-036 | review | Владелец уточнил 2026-12-15, что HTTP 400 acknowledgement defect уже был исправлен. Задача ждёт записи финального live Discord acceptance в task evidence; CI #1368 зелёный; live acceptance исходного acknowledgement fix по-прежнему не записана. |
+| TASK-037 | in_progress | Реализованы приватная /me projection и кнопки существующих сценариев; Project checks #1368 прошёл, DEV player/GM acceptance ожидается. |
+| TASK-038 | in_progress | Реализован /say alias, строгий авто-выбор при одном Actor и явный приватный выбор при нескольких; Project checks #1368 прошёл (7/7 jobs), включая режим «Мастер»; DEV acceptance ожидается. |
 | TASK-039 | ready | Каталог приключений и signup flow описаны; реализация не начата. |
-| TASK-040 | in_progress | Аудированы migrations 0018–0021; добавлены migration 0027, user inbox API, /notifications, pagination/read-state. Project checks #1365 прошёл, DEV acceptance ожидается. |
+| TASK-040 | in_progress | Аудированы migrations 0018–0021; добавлены migration 0027, user inbox API, /notifications, pagination/read-state. Project checks #1368 прошёл, DEV acceptance ожидается. |
 | TASK-041 | ready | Карточка персонажа описана как hub существующих действий; не дублировать доменную логику и не показывать незавершённые функции. |
 | TASK-042 | backlog | /help зависит от появления и принятия сценариев TASK-037–041. |
 | TASK-043 | review | Процесс, role matrix, acceptance checklist и статусный аудит добавлены; ожидаются CI текущей ветки и независимая проверка владельцем. |
@@ -69,12 +69,14 @@
 ## CI evidence
 
 Последний подтверждённый Project checks run на ветке `docs/ux-improvement-plan`:
-- Run: [49526825972](https://github.com/alex-jienexa/foundry-marches/actions/runs/49526825972) — Project checks #1365.
-- Commit: `e6a5c9eaa3c12f3716501e9d6bfd13e0bbb3ad77`.
+- Run: [49529794387](https://github.com/alex-jienexa/foundry-marches/actions/runs/49529794387) — Project checks #1368.
+- Commit: `c2d867316de35c0bb399715b40706a2bf6889edb`.
 - Дата: 2026-12-15.
 - Результат: success, 7/7 jobs (Backend, Compose, Documentation, Operations, PostgreSQL 15/16/18).
 - Backend: gofmt, `go test ./...`, `go vet ./...` — success.
-- Database matrix: migration 0027, notification SQL tests, migration re-run and concurrency tests — success.
+- Compose: development service image build — success.
+- Database matrix: migration 0027, notification SQL tests, migration re-run, integration and concurrency tests — success.
+- Проверка включает новую реализацию /say с автором «Мастер».
 - Owner confirmed TASK-025 and TASK-035 DEV acceptance complete; TASK-036 acknowledgement defect already fixed.
 
 Этот run проверяет реализацию TASK-037/038/040 до последующего расширения /say режимом «Мастер». Новое расширение требует отдельного CI run.

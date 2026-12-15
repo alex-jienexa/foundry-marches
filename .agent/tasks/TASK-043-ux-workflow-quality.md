@@ -54,4 +54,4 @@ labels: [process, ux, acceptance, pad]
 ## Progress log
 
 - 2026-12-15 — Задача создана как процессная задача UX-инициативы.
-- 2026-12-15 — Project checks #1365 завершился success (7/7 jobs) на `e6a5c9e`; независимый owner review статусов остаётся открытым.
+- 2026-12-15 — Project checks #1368 завершился success (7/7 jobs) на `c2d8673`; независимый owner review статусов остаётся открытым.
