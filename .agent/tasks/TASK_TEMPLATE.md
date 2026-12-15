@@ -16,6 +16,19 @@ labels: []
 
 # Short imperative task title
 
+## User scenario
+
+- Role:
+- User intent:
+- Entry point:
+- Preconditions:
+- Steps and choices:
+- Confirmed outcome:
+- User-visible feedback:
+- Failure and safe recovery:
+- Privacy/authorization boundary:
+- Source of truth:
+
 ## Objective
 
 Describe the outcome, not just a list of edits.
@@ -38,13 +51,15 @@ Relevant facts, constraints, decisions, and links.
 
 ## Acceptance criteria
 
-- [ ] Observable result 1.
-- [ ] Observable result 2.
+- [ ] Observable user-facing result.
+- [ ] Authorization, stale interaction and failure paths are covered.
+- [ ] Required automated and manual verification is recorded.
 
 ## Verification
 
 - Command or review procedure:
 - Expected result:
+- Manual DEV acceptance:
 
 ## Risks and rollback
 
