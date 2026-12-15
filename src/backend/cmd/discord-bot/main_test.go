@@ -267,8 +267,8 @@ func TestCharacterNavigationHighlightsAndDisablesActivePage(t *testing.T) {
 	second := components[1].(discordgo.ActionsRow)
 	third := components[2].(discordgo.ActionsRow)
 	buttons := append(append(append([]discordgo.MessageComponent{}, first.Components...), second.Components...), third.Components...)
-	if len(buttons) != 8 {
-		t.Fatalf("navigation buttons = %d, want 8", len(buttons))
+	if len(buttons) != 11 {
+		t.Fatalf("navigation buttons = %d, want 11", len(buttons))
 	}
 	labels := make([]string, 0, len(buttons))
 	activeFound := false
@@ -287,6 +287,18 @@ func TestCharacterNavigationHighlightsAndDisablesActivePage(t *testing.T) {
 	}
 	if !activeFound {
 		t.Fatalf("active skills button was not highlighted and disabled: %v", labels)
+	}
+	for _, expected := range []string{"Приключения", "Написать", "Сделки", "Обновить", "В кабинет"} {
+		found := false
+		for _, label := range labels {
+			if label == expected {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Errorf("character card action %q is missing: %v", expected, labels)
+		}
 	}
 }
 
