@@ -187,6 +187,13 @@ func (b *bot) showNotifications(s *discordgo.Session, i *discordgo.InteractionCr
 	b.editEmbedWithComponents(s, i, notificationsEmbed(result), notificationComponents(result))
 }
 
+func notificationReturnComponents() []discordgo.MessageComponent {
+	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{Label: "К уведомлениям", Style: discordgo.SecondaryButton, CustomID: "fm-home-notifications"},
+		discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
+	}}}
+}
+
 func (b *bot) handleNotificationComponent(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
 	customID := i.MessageComponentData().CustomID
 	if customID == "fm-home-notifications" {
@@ -223,10 +230,7 @@ func (b *bot) handleNotificationComponent(s *discordgo.Session, i *discordgo.Int
 			SignupID string `json:"signup_id"`
 		}{id, decision, parts[1]}
 		if err := b.post(AdventureSignupPath, payload, &result); err != nil {
-			b.edit(s, i, "Не удалось обработать предложение: "+err.Error(), []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
-			discordgo.Button{Label: "К уведомлениям", Style: discordgo.SecondaryButton, CustomID: "fm-home-notifications"},
-			discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
-		}}})
+			b.edit(s, i, "Не удалось обработать предложение: "+err.Error(), notificationReturnComponents())
 			return true
 		}
 		readPayload := struct {
@@ -235,10 +239,7 @@ func (b *bot) handleNotificationComponent(s *discordgo.Session, i *discordgo.Int
 			NotificationID string `json:"notification_id"`
 		}{id, "read", parts[2]}
 		if err := b.post(UserNotificationsPath, readPayload, &result); err != nil {
-			b.edit(s, i, "Решение по предложению сохранено, но уведомление не удалось отметить прочитанным: "+err.Error(), []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
-			discordgo.Button{Label: "К уведомлениям", Style: discordgo.SecondaryButton, CustomID: "fm-home-notifications"},
-			discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
-		}}})
+			b.edit(s, i, "Решение по предложению сохранено, но уведомление не удалось отметить прочитанным: "+err.Error(), notificationReturnComponents())
 			return true
 		}
 		b.showNotifications(s, i, id, 1, "all")
@@ -285,10 +286,7 @@ func (b *bot) handleNotificationComponent(s *discordgo.Session, i *discordgo.Int
 			NotificationID string `json:"notification_id"`
 		}{id, "read", parts[1]}
 		if err := b.post(UserNotificationsPath, payload, &response); err != nil {
-			b.edit(s, i, "Не удалось отметить уведомление: "+err.Error(), []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
-			discordgo.Button{Label: "К уведомлениям", Style: discordgo.SecondaryButton, CustomID: "fm-home-notifications"},
-			discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
-		}}})
+			b.edit(s, i, "Не удалось отметить уведомление: "+err.Error(), notificationReturnComponents())
 			return true
 		}
 		page, _ := strconv.Atoi(parts[2])
@@ -312,10 +310,7 @@ func (b *bot) handleNotificationComponent(s *discordgo.Session, i *discordgo.Int
 		}
 		embed := adventureAnnouncementEmbed(detail)
 		embed.Footer = &discordgo.MessageEmbedFooter{Text: "Открыто из личного центра уведомлений"}
-		b.editEmbedWithComponents(s, i, embed, []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
-			discordgo.Button{Label: "К уведомлениям", Style: discordgo.SecondaryButton, CustomID: "fm-home-notifications"},
-			discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
-		}}})
+		b.editEmbedWithComponents(s, i, embed, notificationReturnComponents())
 	default:
 		b.edit(s, i, "Это действие уведомления больше недоступно. Открой /notifications заново.", nil)
 	}
