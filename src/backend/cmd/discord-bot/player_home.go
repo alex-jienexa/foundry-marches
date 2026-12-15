@@ -120,6 +120,7 @@ func (b *bot) showPlayerHome(s *discordgo.Session, i *discordgo.InteractionCreat
 			discordgo.Button{Label: "Персонажи", Style: discordgo.SecondaryButton, CustomID: "fm-home-characters"},
 			discordgo.Button{Label: "Приключения", Style: discordgo.SecondaryButton, CustomID: "fm-home-adventures"},
 			discordgo.Button{Label: "Уведомления", Style: discordgo.PrimaryButton, CustomID: "fm-home-notifications"},
+			discordgo.Button{Label: "Обновить", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
 		}}}
 	}
 	b.editEmbedWithComponents(s, i, playerHomeEmbed(result), components)
