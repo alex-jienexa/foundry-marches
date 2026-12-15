@@ -29,6 +29,16 @@ type playerHomeSignup struct {
 	OfferExpiresAt *string `json:"offer_expires_at,omitempty"`
 }
 
+type playerHomeGMAdventure struct {
+	ID     string `json:"id"`
+	Title  string `json:"title"`
+	Status string `json:"status"`
+}
+
+type playerHomeGMAdventureList struct {
+	Adventures []playerHomeGMAdventure `json:"adventures"`
+}
+
 type playerHomeResult struct {
 	Status              string                `json:"status"`
 	CampaignName        string                `json:"campaign_name,omitempty"`
@@ -116,12 +126,21 @@ func (b *bot) showPlayerHome(s *discordgo.Session, i *discordgo.InteractionCreat
 	}
 	components := []discordgo.MessageComponent{}
 	if result.Status != "unregistered" {
-		components = []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		buttons := []discordgo.MessageComponent{
 			discordgo.Button{Label: "Персонажи", Style: discordgo.SecondaryButton, CustomID: "fm-home-characters"},
 			discordgo.Button{Label: "Приключения", Style: discordgo.SecondaryButton, CustomID: "fm-home-adventures"},
 			discordgo.Button{Label: "Уведомления", Style: discordgo.PrimaryButton, CustomID: "fm-home-notifications"},
 			discordgo.Button{Label: "Обновить", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
-		}}}
+		}
+		var gmList playerHomeGMAdventureList
+		gmPayload := map[string]any{
+			"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID,
+			"discord_role_ids": id.DiscordRoleIDs, "action": "manage_list",
+		}
+		if err := b.post(AdventureSignupPath, gmPayload, &gmList); err == nil {
+			buttons = append(buttons, discordgo.Button{Label: "Мастерская", Style: discordgo.SuccessButton, CustomID: "fm-home-gm-adventures"})
+		}
+		components = []discordgo.MessageComponent{discordgo.ActionsRow{Components: buttons}}
 	}
 	b.editEmbedWithComponents(s, i, playerHomeEmbed(result), components)
 }
@@ -147,6 +166,22 @@ func (b *bot) handlePlayerHomeComponent(s *discordgo.Session, i *discordgo.Inter
 		b.startMyCharacterLookup(s, i, id, u)
 	case customID == "fm-home-adventures":
 		b.showPlayerHomeAdventures(s, i, id, 1)
+	case customID == "fm-home-gm-adventures":
+		b.showPlayerHomeGMAdventures(s, i, id, 1)
+	case strings.HasPrefix(customID, "fm-home-gm-adventures-page:"):
+		page, err := strconv.Atoi(strings.TrimPrefix(customID, "fm-home-gm-adventures-page:"))
+		if err != nil || page < 1 {
+			b.edit(s, i, "Страница мастерской устарела. Открой раздел заново.", nil)
+			return true
+		}
+		b.showPlayerHomeGMAdventures(s, i, id, page)
+	case strings.HasPrefix(customID, "fm-home-gm-adventure-select:"):
+		data := i.MessageComponentData()
+		if len(data.Values) != 1 {
+			b.edit(s, i, "Выбери одно приключение.", nil)
+			return true
+		}
+		b.showAdventureManageCard(s, i, id, data.Values[0], "Открыта панель управления приключением.")
 	case strings.HasPrefix(customID, "fm-home-adventures-page:"):
 		page, err := strconv.Atoi(strings.TrimPrefix(customID, "fm-home-adventures-page:"))
 		if err != nil || page < 1 {
@@ -260,6 +295,74 @@ func (b *bot) showPlayerHomeAdventures(s *discordgo.Session, i *discordgo.Intera
 	components = append(components, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
 		discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
 	}})
+	b.editEmbedWithComponents(s, i, embed, components)
+}
+
+func (b *bot) showPlayerHomeGMAdventures(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, page int) {
+	var result playerHomeGMAdventureList
+	payload := map[string]any{
+		"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID,
+		"discord_role_ids": id.DiscordRoleIDs, "action": "manage_list",
+	}
+	if err := b.post(AdventureSignupPath, payload, &result); err != nil {
+		b.edit(s, i, "Управление приключениями недоступно: "+err.Error(), []discordgo.MessageComponent{
+			discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"}}},
+		})
+		return
+	}
+	if len(result.Adventures) == 0 {
+		b.edit(s, i, "Пока нет приключений для управления. Создай черновик командой /adventure-create.", []discordgo.MessageComponent{
+			discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"}}},
+		})
+		return
+	}
+	const pageSize = 25
+	pages := (len(result.Adventures) + pageSize - 1) / pageSize
+	if page < 1 {
+		page = 1
+	}
+	if page > pages {
+		page = pages
+	}
+	start := (page - 1) * pageSize
+	end := start + pageSize
+	if end > len(result.Adventures) {
+		end = len(result.Adventures)
+	}
+	embed := &discordgo.MessageEmbed{
+		Title: "Мастерская приключений",
+		Description: "Выбери приключение, чтобы открыть существующую панель состава, очереди, расписания и управления состоянием.",
+		Color: 0x5865F2,
+	}
+	options := make([]discordgo.SelectMenuOption, 0, end-start)
+	for _, adventure := range result.Adventures[start:end] {
+		embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{
+			Name: truncateLabel(adventure.Title),
+			Value: "Состояние: **" + adventureStatusLabel(adventure.Status) + "**",
+			Inline: false,
+		})
+		options = append(options, discordgo.SelectMenuOption{
+			Label: truncateButtonLabel(adventure.Title), Value: adventure.ID,
+			Description: truncateButtonLabel(adventureStatusLabel(adventure.Status)),
+		})
+	}
+	embed.Footer = &discordgo.MessageEmbedFooter{Text: fmt.Sprintf("Страница %d из %d · GM-only список", page, pages)}
+	minValues := 1
+	components := []discordgo.MessageComponent{
+		discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{
+			MenuType: discordgo.StringSelectMenu, CustomID: fmt.Sprintf("fm-home-gm-adventure-select:%d", page),
+			Placeholder: "Выбери приключение для управления", MinValues: &minValues, MaxValues: 1, Options: options,
+		}}},
+	}
+	navigation := make([]discordgo.MessageComponent, 0, 3)
+	if page > 1 {
+		navigation = append(navigation, discordgo.Button{Label: "Назад", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-home-gm-adventures-page:%d", page-1)})
+	}
+	if page < pages {
+		navigation = append(navigation, discordgo.Button{Label: "Далее", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-home-gm-adventures-page:%d", page+1)})
+	}
+	navigation = append(navigation, discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"})
+	components = append(components, discordgo.ActionsRow{Components: navigation})
 	b.editEmbedWithComponents(s, i, embed, components)
 }
 
