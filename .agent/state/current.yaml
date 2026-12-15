@@ -5,7 +5,7 @@ updated_at: '2026-12-15'
 current_focus: "Подготовка и согласование плана улучшения пользовательского опыта Discord"
 active_task: null
 active_branch: docs/ux-improvement-plan
-last_checkpoint: "2026-12-15: создана отдельная ветка с FM-REQ-016, TASK-037–043 и UX process. Аудит frontmatter всех TASK-001–036 выполнен; статусы индекса и current.yaml требуют синхронизации. Реализация функций не начиналась."
+last_checkpoint: "2026-12-15: создана отдельная ветка с FM-REQ-016, TASK-037–043 и UX process. Аудит frontmatter всех TASK-001–036 выполнен; реестр синхронизирован с frontmatter. Реализация новых UX функций не начиналась."
 last_verified_commit: 9b3dc5445fafc555bbd863ee54c6229419e5bce0
 open_blockers:
   - "TASK-035: требуется owner DEV acceptance на чистом upstream Relay 4.0.0; не выполнять Production deploy."
@@ -24,7 +24,7 @@ next_actions:
   - "Не закрывать review/in_progress задачи без их обязательной DEV acceptance и доказательств."
 recent_changes:
   - "2026-12-15: создан FM-REQ-016 и задачи TASK-037–043 для /me, /say, каталога приключений, notification center, карточки персонажа, /help и UX процесса."
-  - "2026-12-15: TASK-001–036 frontmatter статусы сверены; выявленные расхождения индекса описаны и исправляются."
+  - "2026-12-15: TASK-001–036 frontmatter статусы сверены; реестр README синхронизирован с task frontmatter."
 risks:
   - "Текущий status audit опирается на task frontmatter и доступную документацию; полноценная проверка каждого acceptance criterion и всех GitHub Actions runs не выполнялась."
   - "Новые UX задачи описывают план и не означают, что соответствующие функции уже реализованы."
