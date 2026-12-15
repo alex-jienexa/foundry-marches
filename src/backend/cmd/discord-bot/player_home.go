@@ -339,10 +339,10 @@ func (b *bot) showPlayerHomeAdventures(s *discordgo.Session, i *discordgo.Intera
 	}
 	navigation := make([]discordgo.MessageComponent, 0, 2)
 	if page > 1 {
-		navigation = append(navigation, discordgo.Button{Label: "Назад", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-home-adventures-page:%d", page-1)})
+		navigation = append(navigation, discordgo.Button{Label: "Назад", Style: discordgo.SecondaryButton, CustomID: adventureCatalogPageID(page-1, returnKey)})
 	}
 	if page < pages {
-		navigation = append(navigation, discordgo.Button{Label: "Далее", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-home-adventures-page:%d", page+1)})
+		navigation = append(navigation, discordgo.Button{Label: "Далее", Style: discordgo.SecondaryButton, CustomID: adventureCatalogPageID(page+1, returnKey)})
 	}
 	if len(navigation) > 0 {
 		components = append(components, discordgo.ActionsRow{Components: navigation})
