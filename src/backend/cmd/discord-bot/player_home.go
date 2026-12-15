@@ -183,40 +183,45 @@ func (b *bot) handlePlayerHomeComponent(s *discordgo.Session, i *discordgo.Inter
 		}
 		b.showAdventureManageCard(s, i, id, data.Values[0], "Открыта панель управления приключением.")
 	case strings.HasPrefix(customID, "fm-home-adventures-refresh:"):
-		page, _ := strconv.Atoi(strings.TrimPrefix(customID, "fm-home-adventures-refresh:"))
-		if page < 1 {
-			page = 1
+		page, returnKey, ok := parseAdventureCatalogID(customID, "fm-home-adventures-refresh")
+		if !ok {
+			b.edit(s, i, "Кнопка обновления устарела. Открой каталог заново.", nil)
+			return true
 		}
-		b.showPlayerHomeAdventures(s, i, id, page)
+		b.showPlayerHomeAdventures(s, i, id, page, returnKey)
 	case strings.HasPrefix(customID, "fm-home-adventures-page:"):
-		page, err := strconv.Atoi(strings.TrimPrefix(customID, "fm-home-adventures-page:"))
-		if err != nil || page < 1 {
+		page, returnKey, ok := parseAdventureCatalogID(customID, "fm-home-adventures-page")
+		if !ok {
 			b.edit(s, i, "Страница каталога устарела. Открой раздел приключений заново.", nil)
 			return true
 		}
-		b.showPlayerHomeAdventures(s, i, id, page)
+		b.showPlayerHomeAdventures(s, i, id, page, returnKey)
 	case strings.HasPrefix(customID, "fm-home-adventure-select:"):
 		data := i.MessageComponentData()
 		if len(data.Values) != 1 {
 			b.edit(s, i, "Выбери одно приключение.", nil)
 			return true
 		}
-		page, _ := strconv.Atoi(strings.TrimPrefix(customID, "fm-home-adventure-select:"))
-		if page < 1 {
-			page = 1
+		page, returnKey, ok := parseAdventureCatalogID(customID, "fm-home-adventure-select")
+		if !ok {
+			b.edit(s, i, "Выбор приключения устарел. Открой каталог заново.", nil)
+			return true
 		}
-		b.showPlayerHomeAdventureDetails(s, i, id, data.Values[0], page)
+		b.showPlayerHomeAdventureDetails(s, i, id, data.Values[0], page, returnKey)
 	case strings.HasPrefix(customID, "fm-home-adventure-detail:"):
 		parts := strings.Split(customID, ":")
-		if len(parts) != 4 {
+		if len(parts) != 4 && len(parts) != 5 {
 			b.edit(s, i, "Карточка приключения устарела. Открой каталог заново.", nil)
 			return true
 		}
-		page, _ := strconv.Atoi(parts[3])
-		if page < 1 {
-			page = 1
+		page, err := strconv.Atoi(parts[3])
+		if err != nil || page < 1 {
+			b.edit(s, i, "Страница каталога устарела. Открой каталог заново.", nil)
+			return true
 		}
-		b.showPlayerHomeAdventureDetails(s, i, id, parts[2], page)
+		returnKey := ""
+		if len(parts) == 5 { returnKey = parts[4] }
+		b.showPlayerHomeAdventureDetails(s, i, id, parts[2], page, returnKey)
 	case customID == "fm-home-notifications":
 		b.showNotifications(s, i, id, 1, "all")
 	default:
@@ -225,16 +230,46 @@ func (b *bot) handlePlayerHomeComponent(s *discordgo.Session, i *discordgo.Inter
 	return true
 }
 
-func characterCardReturnComponents(key string) []discordgo.MessageComponent {
+func characterCardReturnButtons(key string) []discordgo.MessageComponent {
 	if key == "" {
-		return []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
-			discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
-		}}}
+		return []discordgo.MessageComponent{discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"}}
 	}
-	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+	return []discordgo.MessageComponent{
 		discordgo.Button{Label: "К персонажу", Style: discordgo.SecondaryButton, CustomID: "fm-detail:" + key + ":overview"},
 		discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
-	}}}
+	}
+}
+
+func characterCardReturnComponents(key string) []discordgo.MessageComponent {
+	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: characterCardReturnButtons(key)}}
+}
+
+func adventureCatalogSelectID(page int, returnKey string) string {
+	id := fmt.Sprintf("fm-home-adventure-select:%d", page)
+	if returnKey != "" { id += ":" + returnKey }
+	return id
+}
+
+func adventureCatalogPageID(page int, returnKey string) string {
+	id := fmt.Sprintf("fm-home-adventures-page:%d", page)
+	if returnKey != "" { id += ":" + returnKey }
+	return id
+}
+
+func adventureCatalogRefreshID(page int, returnKey string) string {
+	id := fmt.Sprintf("fm-home-adventures-refresh:%d", page)
+	if returnKey != "" { id += ":" + returnKey }
+	return id
+}
+
+func parseAdventureCatalogID(customID, prefix string) (int, string, bool) {
+	parts := strings.Split(customID, ":")
+	if len(parts) < 2 || parts[0] != prefix || len(parts) > 3 { return 0, "", false }
+	page, err := strconv.Atoi(parts[1])
+	if err != nil || page < 1 { return 0, "", false }
+	key := ""
+	if len(parts) == 3 { key = parts[2] }
+	return page, key, true
 }
 
 func (b *bot) showPlayerHomeAdventures(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, page int, returnDetailKey ...string) {
@@ -313,7 +348,7 @@ func (b *bot) showPlayerHomeAdventures(s *discordgo.Session, i *discordgo.Intera
 		components = append(components, discordgo.ActionsRow{Components: navigation})
 	}
 	bottom := []discordgo.MessageComponent{
-		discordgo.Button{Label: "Обновить", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-home-adventures-refresh:%d", page)},
+		discordgo.Button{Label: "Обновить", Style: discordgo.SecondaryButton, CustomID: adventureCatalogRefreshID(page, returnKey)},
 	}
 	bottom = append(bottom, characterCardReturnButtons(returnKey)...)
 	components = append(components, discordgo.ActionsRow{Components: bottom})
