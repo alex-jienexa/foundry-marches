@@ -153,7 +153,7 @@ type selectionFlow struct {
 	dealEditAction                                                       string
 	dealTargets                                                          []character
 	dealIDs                                                              []string
-	returnDetailKey                                                     string
+	returnDetailKey                                                      string
 	expiresAt                                                            time.Time
 }
 type identity struct {
@@ -1787,7 +1787,7 @@ func characterDetailComponents(key, activeSection string, roleplayAvailable ...b
 		}
 		buttons = append(buttons, discordgo.Button{
 			CustomID: "fm-detail:" + key + ":" + section.id,
-			Label: section.label, Style: style, Disabled: disabled,
+			Label:    section.label, Style: style, Disabled: disabled,
 		})
 	}
 	actions := []discordgo.MessageComponent{
