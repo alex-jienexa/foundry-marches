@@ -1,11 +1,11 @@
 ---
 id: TASK-036
 title: Общение от лица персонажей Foundry в отдельном Discord-канале
-status: review
+status: in_progress
 priority: high
 assignee: unassigned
 created_at: '2026-12-14'
-updated_at: '2026-12-14'
+updated_at: '2026-12-15'
 estimate: null
 parent: null
 depends_on:

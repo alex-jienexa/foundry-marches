@@ -66,7 +66,7 @@ ADR-0003 applies to every task:
 | TASK-033 | Deal admin audit | in_progress |
 | TASK-034 | Item deals UX | done |
 | TASK-035 | Upstream Relay 4.0.0 adaptation | review |
-| TASK-036 | Character roleplay | review |
+| TASK-036 | Character roleplay | in_progress |
 | TASK-037 | Player home /me | ready |
 | TASK-038 | /say alias and single-character auto-selection | ready |
 | TASK-039 | Adventure browser | ready |
@@ -84,10 +84,15 @@ ADR-0003 applies to every task:
 - TASK-029 is in_progress: reward operation history exists; draft reward management and safe recovery remain.
 - TASK-030–033 are in_progress: negotiation work exists, but execution, admin outbox delivery, full tests and safe Relay contract verification remain. No Production mutation.
 - TASK-034 is done as a UX specification/implementation slice; multi-user live acceptance is limited by the current single-owner test setup and must not be represented as verified.
-- TASK-035 and TASK-036 are review, not done: each retains required clean DEV/live Discord acceptance.
+- TASK-035 is review pending clean upstream Relay 4.0.0 DEV acceptance. TASK-036 is in_progress: the latest reported Discord interaction returns HTTP 400; fix acknowledgement/response lifecycle and repeat live checks.
 - TASK-003/004 remain in_progress while production operations, full RBAC/audit and sync outage/recovery acceptance are outstanding.
 - TASK-006–013 are the long-term roadmap backlog; completed calendar/Discord vertical tasks do not close these stages.
-- TASK-037–043 are planning tasks only; no implementation is claimed by this documentation branch.
+- TASK-037–042 remain planning tasks; no implementation is claimed by this branch. TASK-043 now has the repeatable acceptance procedure and a dated audit report; it is in review pending branch CI and independent owner review.
+
+## Последний аудит и CI
+
+- 2026-12-15: status audit TASK-001–043 recorded in [task status audit](../../docs/development/task-status-audit-2026-12-15.md). Status counts: 8 done, 14 in_progress, 2 review, 6 ready, 11 backlog, 1 blocked. TASK-036 moved from review to in_progress because the latest reported Discord interaction returns HTTP 400 and the required live acceptance is not complete.
+- Последний подтверждённый Project checks run на main: [49402805638](https://github.com/alex-jienexa/foundry-marches/actions/runs/49402805638), success на commit 1bbe7b8. Он не подтверждает ручную DEV acceptance и не относится к новым изменениям этой ветки.
 
 ## Dependency and sequencing guidance
 

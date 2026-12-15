@@ -1,7 +1,7 @@
 ---
 id: TASK-043
 title: Ввести сценарную UX-приёмку и процесс улучшения пользовательского опыта
-status: ready
+status: review
 priority: high
 assignee: unassigned
 created_at: '2026-12-15'
@@ -42,13 +42,13 @@ labels: [process, ux, acceptance, pad]
 
 ## Acceptance criteria
 
-- [ ] Root agent instructions require scenario-first reasoning and link PAD principle.
-- [ ] Task template requires a user scenario when task affects user-facing behavior.
-- [ ] Workflow documents UX discovery, scenario review, implementation, automated checks, DEV acceptance and feedback.
-- [ ] Task registry and state snapshot agree with task frontmatter and repository evidence.
-- [ ] Status changes cite concrete evidence or explain why a task remains open.
-- [ ] Repeatable checklist covers player, GM, no/one/multiple character, stale interaction, privacy and integration failure.
-- [ ] Documentation validation and project CI pass; status reconciliation is independently reviewed.
+- [x] Root agent instructions require scenario-first reasoning and link PAD principle.
+- [x] Task template requires a user scenario when task affects user-facing behavior.
+- [x] Workflow documents UX discovery, scenario review, implementation, automated checks, DEV acceptance and feedback.
+- [x] Task registry and state snapshot agree with task frontmatter and repository evidence; dated reconciliation is recorded.
+- [x] Status changes cite concrete evidence or explain why a task remains open.
+- [x] Repeatable checklist covers player, GM, operator, no/one/multiple choices, stale interaction, privacy and integration failure.
+- [ ] Documentation validation and Project CI pass on this branch; status reconciliation is independently reviewed by the owner.
 
 ## Progress log
 

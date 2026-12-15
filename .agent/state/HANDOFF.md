@@ -1,47 +1,40 @@
-# Текущая точка продолжения — UX planning (2026-12-15)
+# Текущая точка продолжения — TASK-043 UX acceptance и task audit (2026-12-15)
 
-## Ветка
+## Ветка и границы
 
 - Репозиторий: alex-jienexa/foundry-marches
-- Ветка: docs/ux-improvement-plan (от main)
-- Работа: документирование требований и задач улучшения Discord UX. Production и Foundry не затрагивались.
+- Ветка: docs/ux-improvement-plan
+- Базовый main на момент аудита: 1bbe7b8b5e713afa8fecf544988ca979cbd0956a
+- HEAD до текущего набора изменений: 87394b783a0585a24c40880bf159d8f36bac311c
+- Работа ограничена документацией и task metadata. Production, Foundry, Relay credentials и deploy не затрагивались.
 
-## Создано
+## TASK-043 — выполнено в этой итерации
 
-- FM-REQ-016 — единые пользовательские сценарии Discord.
-- TASK-037 — персональный кабинет /me.
-- TASK-038 — /say как alias /character-say и автоматический выбор при ровно одном доступном персонаже.
-- TASK-039 — каталог приключений и единый signup flow.
-- TASK-040 — пользовательский центр уведомлений с аудитом существующего outbox.
-- TASK-041 — связка существующей карточки персонажа с уже доступными действиями.
-- TASK-042 — контекстное обновление /help (backlog до появления сценариев, которые оно описывает).
-- TASK-043 — сценарная UX-приёмка и улучшение процесса.
-- docs/development/ux-process.md — сценарный шаблон, UX acceptance checklist и правила статусов.
-- Root AGENTS.md и workflow/task template требуют сценарного проектирования.
+- Добавлена повторяемая матрица ролей и edge cases для DEV acceptance: docs/testing/ux-scenario-acceptance.md.
+- Добавлен dated audit TASK-001–043: docs/development/task-status-audit-2026-12-15.md.
+- Уточнён UX process и привязаны шаблоны acceptance/feedback.
+- TASK-036 переведена из review в in_progress: владелец сообщил об HTTP 400 при Discord interaction acknowledgement; исправление и повторная live acceptance обязательны.
+- TASK-043 переведена в review до CI текущей ветки и независимой проверки владельцем.
 
-## Аудит статусов TASK-001–036
+## Сводка статусов TASK-001–043
 
-Статусы frontmatter проверены для всех 36 задач и отражены в таблице README. Массового изменения task frontmatter без evidence не выполнялось.
+- done: 8 — 001, 002, 005, 021, 022, 023, 024, 034.
+- in_progress: 14 — 003, 004, 014, 015, 017, 019, 026, 027, 029, 030, 031, 032, 033, 036.
+- review: 2 — 025, 035.
+- ready: 6 — 016, 037, 038, 039, 040, 041.
+- backlog: 11 — 006–013, 018, 020, 042.
+- blocked: 1 — 028.
 
-- done: 001, 002, 005, 021, 022, 023, 024, 034.
-- in_progress: 003, 004, 014, 015, 017, 019, 026, 027, 029, 030, 031, 032, 033.
-- ready: 016.
-- backlog: 006–013, 018, 020.
-- blocked: 028.
-- review: 025, 035, 036.
+Подробные основания и ограничения — docs/development/task-status-audit-2026-12-15.md. README и task frontmatter синхронизированы.
 
-TASK-034 оставлен done согласно frontmatter; ограничение межпользовательской live acceptance отмечено в README. TASK-025/035/036 остаются review до требуемых DEV/live acceptance. TASK-021 done — приёмка custom Relay историческая; upstream Relay 4.0.0 проверяется отдельно в TASK-035.
+## Последний подтверждённый CI
 
-## Критические границы
+Project checks run 49402805638 — success на main commit 1bbe7b8 (2026-12-14). Backend, Compose, Documentation, Operations и PostgreSQL 15/16/18 jobs прошли. Это baseline, не результат изменений текущей ветки. На ветке до этого изменения CI runs не было.
 
-- Отозванный Relay credential не использовать.
-- Никаких Production writes/deploy.
-- Любые Foundry mutations требуют отдельного действующего credential и явного approval.
-- TASK-028 не даёт разрешения на Party Actor writes.
-- Не считать pending/ambiguous операции успешными.
+## Следующие действия
 
-## Следующий шаг
-
-1. Проверить branch diff и согласовать UX план.
-2. Выполнить TASK-043: проверить реестр и status reconciliation по полным acceptance evidence; текущая таблица синхронизирована с frontmatter, но полный повторный прогон всех CI/DEV проверок не выполнялся.
-3. Реализовывать UX задачи по одному пользовательскому сценарию; приёмка отдельно от CI.
+1. Проверить результат CI после push текущего коммита в docs/ux-improvement-plan.
+2. Провести независимый review TASK-043 и принять сценарный UX process.
+3. Вернуться к TASK-036: устранить HTTP 400 в Discord interaction acknowledgement; прогнать backend tests и DEV acceptance.
+4. После согласования начать TASK-037, затем TASK-038 — по одному пользовательскому сценарию.
+5. Не выполнять Production deploy или Foundry writes. Не использовать отозванный Relay credential; TASK-028 не разрешает Party Actor writes.

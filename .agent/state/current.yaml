@@ -2,14 +2,14 @@ schema_version: '1.0'
 project_status: active
 health: at_risk
 updated_at: '2026-12-15'
-current_focus: "Подготовка и согласование плана улучшения пользовательского опыта Discord"
-active_task: null
+current_focus: "Сценарная UX-приёмка и сверка статусов задач TASK-001–043"
+active_task: TASK-043
 active_branch: docs/ux-improvement-plan
-last_checkpoint: "2026-12-15: создана отдельная ветка с FM-REQ-016, TASK-037–043 и UX process. Аудит frontmatter всех TASK-001–036 выполнен; реестр синхронизирован с frontmatter. Реализация новых UX функций не начиналась."
-last_verified_commit: 9b3dc5445fafc555bbd863ee54c6229419e5bce0
+last_checkpoint: "2026-12-15: TASK-043: добавлены role matrix, edge-case checklist, шаблон DEV acceptance и feedback record; создан датированный аудит TASK-001–043. TASK-036 переведена в in_progress из-за наблюдаемого Discord interaction HTTP 400. Проверки CI на новой ветке ожидаются."
+last_verified_commit: 87394b783a0585a24c40880bf159d8f36bac311c
 open_blockers:
   - "TASK-035: требуется owner DEV acceptance на чистом upstream Relay 4.0.0; не выполнять Production deploy."
-  - "TASK-036: review; требуется CI/authorization integration verification и live Discord acceptance."
+  - "TASK-036: in_progress; последний сообщённый Discord interaction завершился HTTP 400. Исправить lifecycle ответа/acknowledgement и повторить authorization integration + live Discord acceptance."
   - "TASK-025: review; требуется owner DEV acceptance и независимый stale-interaction/RBAC review."
   - "TASK-026/TASK-027: обязательная ручная DEV acceptance; любые Foundry writes требуют нового credential и отдельного явного разрешения владельца. Отозванный ключ не использовать."
   - "TASK-028: blocked до read-only исследования Party Sheet и отдельного решения владельца; Party Actor write не разрешён."
@@ -18,13 +18,14 @@ open_blockers:
   - "TASK-003/TASK-004/TASK-014/TASK-018: остаются production backup/restore, RBAC/audit, deployment gate и sync recovery acceptance."
   - "Production CD и любые Production Foundry mutations остаются запрещены без отдельного одобрения владельца."
 next_actions:
-  - "Проверить и принять docs/ux-improvement-plan; затем начать TASK-043 (процесс и сценарная приёмка)."
-  - "После согласования начать TASK-037 /me и TASK-038 /say; не смешивать реализацию с документированием."
-  - "Перед TASK-040 провести аудит migrations 0018–0021 и существующего outbox."
-  - "Не закрывать review/in_progress задачи без их обязательной DEV acceptance и доказательств."
+  - "Дождаться Project checks для текущего коммита docs/ux-improvement-plan; устранить только ошибки, относящиеся к этой ветке."
+  - "Получить независимую проверку TASK-043 и согласовать UX acceptance process."
+  - "После review начать TASK-037 (/me), затем TASK-038 (/say); не смешивать сценарии."
+  - "Перед TASK-040 проверить migrations 0018–0021 и существующий outbox."
+  - "Исправить TASK-036 HTTP 400 до повторной DEV acceptance; не закрывать review/in_progress без evidence."
 recent_changes:
   - "2026-12-15: создан FM-REQ-016 и задачи TASK-037–043 для /me, /say, каталога приключений, notification center, карточки персонажа, /help и UX процесса."
-  - "2026-12-15: TASK-001–036 frontmatter статусы сверены; реестр README синхронизирован с task frontmatter."
+  - "2026-12-15: выполнен аудит TASK-001–043; отчёт docs/development/task-status-audit-2026-12-15.md. README синхронизирован с frontmatter, TASK-036 переведена в in_progress по новому дефекту."
 risks:
-  - "Текущий status audit опирается на task frontmatter и доступную документацию; полноценная проверка каждого acceptance criterion и всех GitHub Actions runs не выполнялась."
+  - "Аудит сверяет task frontmatter, acceptance evidence в документации, доступный кодовый контекст и актуальный CI; не выполнялись все ручные DEV-сценарии, Production host проверки и полный повторный запуск каждого исторического CI."
   - "Новые UX задачи описывают план и не означают, что соответствующие функции уже реализованы."
