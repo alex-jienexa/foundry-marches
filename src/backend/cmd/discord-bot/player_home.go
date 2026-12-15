@@ -269,8 +269,8 @@ func (b *bot) showPlayerHomeAdventures(s *discordgo.Session, i *discordgo.Intera
 		if adventure.MyState != nil {
 			state = adventureSignupStateLabel(*adventure.MyState)
 		}
-		value := fmt.Sprintf("Уровни: **%d–%d** · Места: **%d/%d**\n%s · Твоя заявка: **%s**",
-			adventure.MinLevel, adventure.MaxLevel, adventure.Occupied, adventure.Seats, schedule, state)
+		value := fmt.Sprintf("Уровни: **%d–%d** · Места: **%d/%d**\nНабор: **%s** · %s · Твоя заявка: **%s**",
+			adventure.MinLevel, adventure.MaxLevel, adventure.Occupied, adventure.Seats, adventureStatusLabel(adventure.Status), schedule, state)
 		if adventure.Description != "" {
 			value += "\n" + truncateLabel(adventure.Description)
 		}
@@ -389,6 +389,9 @@ func (b *bot) showPlayerHomeAdventureDetails(s *discordgo.Session, i *discordgo.
 		return
 	}
 	embed := adventureAnnouncementEmbed(detail)
+	embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{
+		Name: "Состояние регистрации", Value: adventureStatusLabel(detail.Status), Inline: true,
+	})
 	embed.Footer = &discordgo.MessageEmbedFooter{Text: "Каталог приключений · подробная информация"}
 	if detail.MyState != nil {
 		state := adventureSignupStateLabel(*detail.MyState)
