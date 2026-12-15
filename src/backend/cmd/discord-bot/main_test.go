@@ -801,8 +801,8 @@ func TestCharacterDetailButtonsStayOnOneMessage(t *testing.T) {
 			}
 			total += len(row.Components)
 		}
-		if total != 8 {
-			t.Fatalf("%s navigation buttons = %d, want 8", section, total)
+		if total != 11 {
+			t.Fatalf("%s navigation buttons = %d, want 11", section, total)
 		}
 	}
 }
