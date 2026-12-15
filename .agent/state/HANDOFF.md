@@ -1,63 +1,74 @@
-# Текущая точка продолжения — TASK-037 / TASK-039 / TASK-040 (2026-12-15)
+# Текущая точка продолжения — TASK-041 / TASK-042 (2026-12-15)
 
 ## Ветка и границы
 
 - Репозиторий: alex-jienexa/foundry-marches
 - Ветка: docs/ux-improvement-plan
 - Базовый main на момент аудита: 1bbe7b8b5e713afa8fecf544988ca979cbd0956a
-- Последний проверенный commit: 8508f65879147bad214cc86ca877a5eab05a8b85.
-- Project checks #1402: success, 7/7 jobs (Backend, Compose, Documentation, Operations, PostgreSQL 15/16/18).
-- Сравнение с main: 67 commits ahead, 0 behind; PR не создан, merge не выполнялся.
-- Production, Foundry Actor data и Relay credentials не затрагивались.
+- Последний CI-проверенный commit: 3c66fc149d5c1ae31223af6e8afd429c378853ac.
+- Project checks #1435: success, 7/7 jobs (Backend, Compose, Documentation, Operations, PostgreSQL 15/16/18).
+- После CI добавлены только task-status/audit/handoff updates; их commit ещё требует финального CI run.
+- Сравнение с main до последних status-only commits: 100 commits ahead, 0 behind, 46 files changed.
+- PR не создан, merge не выполнялся. Production, Foundry Actor data и Relay credentials не затрагивались.
 
 ## Owner status updates
 
-- TASK-025: owner подтвердил DEV acceptance complete; done.
-- TASK-035: owner подтвердил DEV acceptance complete на upstream Relay 4.0.0; done.
-- TASK-036: owner сообщил, что прежний HTTP 400 acknowledgement defect уже исправлен. Review до записи live acceptance evidence.
-- TASK-043: review, ожидает независимой owner проверки.
+- TASK-025: done — owner confirmed DEV acceptance.
+- TASK-035: done — owner confirmed upstream Relay 4.0.0 DEV acceptance.
+- TASK-037: done — owner reported manual /me verification without remaining issues.
+- TASK-038: done — owner reported manual /say player/GM verification without remaining issues.
+- TASK-040: done — owner reported manual /notifications verification without remaining issues.
+- TASK-036: review — owner clarified HTTP 400 acknowledgement issue was already fixed; final live evidence still needs recording.
+- TASK-043: review — independent owner review remains.
 
-## Реализация TASK-037 / TASK-038 / TASK-039 / TASK-040
+## Реализация TASK-041 — character card action hub
 
-### TASK-037 /me
-- Backend read-only projection /api/internal/discord/player-home агрегирует регистрацию, собственные персонажи/слоты, заявки и unread count.
-- /me остаётся приватным; ошибки необязательных секций не ломают весь кабинет.
-- Кнопка «Персонажи» открывает существующий выбор персонажа/карточку; в карточке и выборе есть возврат в кабинет.
-- Есть переходы к каталогу, уведомлениям и refresh.
-- GM-only «Мастерская» отображается только после успешного Backend manage_list; выбор приключения ведёт в существующую GM-панель.
+- Существующая карточка персонажа сохранена; добавлены действия: «Приключения», «Написать», «Сделки», «Обновить», «В кабинет».
+- Инвентарь и заклинания остаются разделами карточки.
+- «Написать» открывает приватную modal-форму. Сохраняется opaque flow key, а публикация проходит через тот же Backend ownership resolution и webhook path, что и /say.
+- Если RP-канал не настроен, кнопка «Написать» скрыта; help также не рекламирует /say.
+- «Приключения» открывает существующий каталог; opaque context key сохраняет возврат к исходной карточке на страницах и в деталях.
+- «Сделки» открывает существующий per-user list; список и карточка сделки получают кнопку возврата к персонажу. Это не добавляет новых deal writes и не закрывает TASK-030–033.
+- «Обновить» повторно читает актуальный CharacterDetail snapshot из Backend. Footer честно указывает, что данные — снимок последней синхронизации, не live.
+- Кнопка управления/выдачи предметов из карточки скрыта до acceptance TASK-027; устаревший action отклоняется с пояснением.
+- Backend остаётся авторитетом по ownership/RBAC; скрытие кнопки не заменяет authorization.
 
-### TASK-038 /say
-- /say и /character-say используют общий handler; character optional.
-- Автовыбор только при одном доступном Actor; ноль Actor — понятный следующий шаг; несколько — приватный dropdown.
-- Режим «Мастер» доступен только с foundry.manage, использует имя Мастер и avatar Discord-бота; право перепроверяется перед публикацией.
-- Сохранены wrong-channel confirmation, webhook cleanup, mention suppression и лимит 2000 символов.
+## Реализация TASK-042 — contextual /help
 
-### TASK-039 каталог приключений
-- Интерактивный каталог доступен из /me и /adventures; локальная пагинация по 25 записей.
-- Dropdown открывает подробную карточку через существующий details endpoint; показаны описание/завязка, уровни, места, статус регистрации, расписание/длительность и место встречи.
-- Запись использует существующий fm-adventure-signup flow и Backend signup; добавлены возвраты к каталогу и кабинету, обновление каталога.
-- GM-only мастерская доступна через авторизованный manage_list; выбор приключения открывает существующую /adventure-panel с составом, очередью и действиями.
-- Открыто: фильтр совместимости по уровню персонажа и ручная DEV acceptance.
+- /help различает незарегистрированного, зарегистрированного без персонажа, игрока и GM.
+- Backend HelpStatus теперь возвращает can_manage, вычисленный по тем же role permissions / Discord role mappings, что и другие Backend authorization checks.
+- GM help перечисляет доступные GM-сценарии: adventure create/panel/edit/manage/announce/reserve, character linking/lifecycle, calendar и Foundry sync.
+- Player help перечисляет /me, карточку, инвентарь/заклинания, приключения, заявки, уведомления и календарь.
+- Незавершённые item-give, deal-edit/execution и reward-management функции не рекламируются.
+- /say скрывается, если RP channel не настроен.
+- Кнопка «Открыть кабинет» ведёт в /me.
 
-### TASK-040 /notifications
-- Добавлены Backend list/read API, Discord /notifications, filters, pagination и mark-read.
-- Исправлен COMPONENT_CUSTOM_ID_DUPLICATED: кнопка открытия включает notification ID вместе с adventure ID; добавлен тест на одинаковые приключения в нескольких уведомлениях.
-- Добавлены переходы из деталей/ошибок в уведомления и /me.
-- Deals не включены, поскольку TASK-030–033 ещё не завершены и их события не приняты.
+## Статусы TASK-001–043
 
-## Проверки
+- done: 001, 002, 005, 021, 022, 023, 024, 025, 034, 035, 037, 038, 040 (13).
+- in_progress: 003, 004, 014, 015, 017, 019, 026, 027, 029, 030, 031, 032, 033, 039 (14).
+- review: 036, 041, 042, 043 (4).
+- ready: 016 (1).
+- backlog: 006–013, 018, 020 (10).
+- blocked: 028 (1).
+- TASK-039 remains open: compatibility filter and several status/RBAC/stale-component edge-case criteria are not yet checked.
+- TASK-041/042 remain in review until manual Discord visual and role-based acceptance.
 
-- Project checks #1402 на 8508f658: success, 7/7 jobs.
+## CI evidence
+
+- Project checks #1435 on 3c66fc1: success, 7/7 jobs.
 - Backend: gofmt, go test ./..., go vet ./... — success.
-- Compose, Documentation, Operations — success.
-- PostgreSQL 15/16/18 — success, включая migration/re-run, schema/concurrency и backup/restore rehearsal.
-- Ручная DEV acceptance TASK-037/038/039/040 не выполнена.
-- TASK-036 final live evidence ещё не записана, хотя владелец подтвердил, что ошибка уже исправлена.
+- Compose build — success.
+- Documentation and Operations — success.
+- PostgreSQL 15/16/18 — success.
+- Run URL: https://github.com/alex-jienexa/foundry-marches/actions/runs/49559122453
+- An earlier CI iteration caught gofmt and test expectation issues; these were corrected before #1435. Do not describe the first CI attempts as green.
 
 ## Следующие действия
 
-1. Провести DEV acceptance по docs/testing/player-ux-dev-acceptance.md.
-2. Завершить фильтр совместимости TASK-039 в согласованном scope.
-3. Обновить статусы TASK-037/038/039/040 только после требуемых доказательств.
-4. Записать финальный live acceptance TASK-036 и получить независимый owner review TASK-043.
-5. Не делать Production deploy, не использовать отозванный Relay credential и не выполнять запрещённые Foundry writes.
+1. Run final CI after task-status/audit/handoff commits.
+2. Manual Discord review TASK-041: player and GM, 0/1/2 characters, /say modal, RP channel disabled, adventure and deal return navigation, item-write control absent.
+3. Manual Discord review TASK-042: unregistered, registered-unlinked, player, GM and RP channel disabled.
+4. Complete TASK-039 compatibility filter and remaining acceptance criteria.
+5. Record TASK-036 live acceptance and obtain independent TASK-043 owner review.
+6. Do not deploy Production, use revoked Relay credentials or perform any Foundry write outside the explicitly authorized narrow TASK-019 scope.
