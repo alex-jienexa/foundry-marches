@@ -256,7 +256,9 @@ func adventureCatalogSelectID(page int, returnKey string) string {
 
 func adventureCatalogPageID(page int, returnKey string) string {
 	id := fmt.Sprintf("fm-home-adventures-page:%d", page)
-	if returnKey != "" { id += ":" + returnKey }
+	if returnKey != "" {
+		id += ":" + returnKey
+	}
 	return id
 }
 
