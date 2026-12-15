@@ -201,41 +201,7 @@ func (b *bot) handleAdventureCommand(s *discordgo.Session, i *discordgo.Interact
 	o := commandOptions(i.ApplicationCommandData().Options)
 	switch name {
 	case "adventures":
-		var result adventureListResponse
-		payload := struct {
-			identity
-			Action string `json:"action"`
-		}{id, "list"}
-		if err := b.post(AdventureSignupPath, payload, &result); err != nil {
-			b.edit(s, i, "Не удалось получить приключения: "+err.Error(), nil)
-			return
-		}
-		if len(result.Adventures) == 0 {
-			b.edit(s, i, "Сейчас нет опубликованных приключений в активной кампании.", nil)
-			return
-		}
-		embed := &discordgo.MessageEmbed{Title: "Приключения активной кампании", Color: 0x5865F2}
-		for n, a := range result.Adventures {
-			if n >= 25 {
-				break
-			}
-			schedule := "на неопределённый срок"
-			if a.StartsAt != nil {
-				schedule = *a.StartsAt
-			}
-			myState := "нет вашей заявки"
-			if a.MyState != nil {
-				myState = adventureSignupStateLabel(*a.MyState)
-			}
-			value := fmt.Sprintf("Уровни: **%d–%d** · Места: **%d/%d**\nСтатус: **%s** · Ваша заявка: **%s**\nНачало: %s\nID: %s",
-				a.MinLevel, a.MaxLevel, a.Occupied, a.Seats, adventureStatusLabel(a.Status), myState, schedule, a.ID)
-			if a.Description != "" {
-				value += "\n" + truncateLabel(a.Description)
-			}
-			embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{Name: truncateLabel(a.Title), Value: value, Inline: false})
-		}
-		embed.Footer = &discordgo.MessageEmbedFooter{Text: "Для заявки используй /adventure-apply; ID своего персонажа смотри в /my-characters"}
-		b.editEmbed(s, i, embed)
+		b.showPlayerHomeAdventures(s, i, id, 1)
 	case "adventure-info":
 		var detail adventureDetails
 		payload := struct {
