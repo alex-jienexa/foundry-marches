@@ -704,7 +704,7 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 			b.edit(s, i, "Не удалось определить состояние аккаунта: "+err.Error(), nil)
 			return
 		}
-		b.editEmbedWithComponents(s, i, helpEmbed(status), []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "Открыть кабинет", Style: discordgo.PrimaryButton, CustomID: "fm-home"}}}})
+		b.editEmbedWithComponents(s, i, helpEmbed(status, b.roleplayChannelID != ""), []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "Открыть кабинет", Style: discordgo.PrimaryButton, CustomID: "fm-home"}}}})
 	case "register":
 		var out struct {
 			UserID string `json:"user_id"`
