@@ -7,8 +7,6 @@ import (
 	"strings"
 )
 
-const UserNotificationsPath = "/api/internal/discord/notifications"
-
 const userNotificationPageSize = 4
 
 type userNotificationsRequest struct {

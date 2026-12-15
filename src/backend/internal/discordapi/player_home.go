@@ -7,8 +7,6 @@ import (
 	"net/http"
 )
 
-const PlayerHomePath = "/api/internal/discord/player-home"
-
 type playerHomeRequest struct {
 	identityRequest
 }
