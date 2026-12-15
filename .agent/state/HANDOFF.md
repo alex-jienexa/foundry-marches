@@ -5,10 +5,9 @@
 - Репозиторий: alex-jienexa/foundry-marches
 - Ветка: docs/ux-improvement-plan
 - Базовый main на момент аудита: 1bbe7b8b5e713afa8fecf544988ca979cbd0956a
-- Последний CI-проверенный commit: 3c66fc149d5c1ae31223af6e8afd429c378853ac.
-- Project checks #1435: success, 7/7 jobs (Backend, Compose, Documentation, Operations, PostgreSQL 15/16/18).
-- После CI добавлены только task-status/audit/handoff updates; их commit ещё требует финального CI run.
-- Сравнение с main до последних status-only commits: 100 commits ahead, 0 behind, 46 files changed.
+- Последний CI для реализации: Project checks #1435 на commit 3c66fc149d5c1ae31223af6e8afd429c378853ac — success, 7/7 jobs.
+- Последний CI после task-status/audit/handoff reconciliation: Project checks #1443 на commit 5b5fa97ab1226828251faf093a2cd6f172d2835c — success, 7/7 jobs.
+- Сравнение с main: 108 commits ahead, 0 behind, 46 files changed.
 - PR не создан, merge не выполнялся. Production, Foundry Actor data и Relay credentials не затрагивались.
 
 ## Owner status updates
@@ -56,19 +55,20 @@
 
 ## CI evidence
 
-- Project checks #1435 on 3c66fc1: success, 7/7 jobs.
+- Project checks #1443 on 5b5fa97: success, 7/7 jobs. This run includes the final task-status, audit and handoff updates.
+- Project checks #1435 on 3c66fc1: success, 7/7 jobs. This run includes TASK-041/042 implementation and automated tests.
 - Backend: gofmt, go test ./..., go vet ./... — success.
 - Compose build — success.
 - Documentation and Operations — success.
 - PostgreSQL 15/16/18 — success.
-- Run URL: https://github.com/alex-jienexa/foundry-marches/actions/runs/49559122453
-- An earlier CI iteration caught gofmt and test expectation issues; these were corrected before #1435. Do not describe the first CI attempts as green.
+- Run #1443: https://github.com/alex-jienexa/foundry-marches/actions/runs/49560051204
+- Run #1435: https://github.com/alex-jienexa/foundry-marches/actions/runs/49559122453
+- Earlier CI iterations caught gofmt and test expectation issues; these were corrected before #1435. Do not describe the first CI attempts as green.
 
 ## Следующие действия
 
-1. Run final CI after task-status/audit/handoff commits.
-2. Manual Discord review TASK-041: player and GM, 0/1/2 characters, /say modal, RP channel disabled, adventure and deal return navigation, item-write control absent.
-3. Manual Discord review TASK-042: unregistered, registered-unlinked, player, GM and RP channel disabled.
-4. Complete TASK-039 compatibility filter and remaining acceptance criteria.
-5. Record TASK-036 live acceptance and obtain independent TASK-043 owner review.
-6. Do not deploy Production, use revoked Relay credentials or perform any Foundry write outside the explicitly authorized narrow TASK-019 scope.
+1. Manual Discord review TASK-041: player and GM, 0/1/2 characters, /say modal, RP channel disabled, adventure and deal return navigation, item-write control absent.
+2. Manual Discord review TASK-042: unregistered, registered-unlinked, player, GM and RP channel disabled.
+3. Complete TASK-039 compatibility filter and remaining acceptance criteria.
+4. Record TASK-036 live acceptance and obtain independent TASK-043 owner review.
+5. Do not deploy Production, use revoked Relay credentials or perform any Foundry write outside the explicitly authorized narrow TASK-019 scope.
