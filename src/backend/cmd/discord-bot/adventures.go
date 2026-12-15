@@ -1486,10 +1486,16 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 			return true
 		}
 		minValues := 1
-		components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
-			discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-adventure-character:" + adventureID,
-				Placeholder: "Выбери персонажа для записи", MinValues: &minValues, MaxValues: 1, Options: options},
-		}}}
+		components := []discordgo.MessageComponent{
+			discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+				discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-adventure-character:" + adventureID,
+					Placeholder: "Выбери персонажа для записи", MinValues: &minValues, MaxValues: 1, Options: options},
+			}},
+			discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+				discordgo.Button{Label: "К каталогу", Style: discordgo.SecondaryButton, CustomID: "fm-home-adventures"},
+				discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
+			}},
+		}
 		content := "Выбери персонажа, которым хочешь записаться. Уровень будет зафиксирован на момент подачи заявки."
 		_, err := s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Content: &content, Components: &components})
 		if err != nil {
@@ -1525,7 +1531,12 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 			b.edit(s, i, "Не удалось записаться. Возможно, регистрация закрылась или персонаж не подходит по условиям: "+err.Error(), nil)
 			return true
 		}
-		b.edit(s, i, fmt.Sprintf("✅ **Заявка отправлена!**\nСостояние: **%s**.\nПроверь /adventure-mine — там будет отображаться очередь и срок предложения места.", adventureSignupStateLabel(result.Status)), []discordgo.MessageComponent{})
+		b.edit(s, i, fmt.Sprintf("✅ **Заявка отправлена!**\nСостояние: **%s**.\nПроверь /adventure-mine — там будет отображаться очередь и срок предложения места.", adventureSignupStateLabel(result.Status)), []discordgo.MessageComponent{
+			discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+				discordgo.Button{Label: "К каталогу", Style: discordgo.SecondaryButton, CustomID: "fm-home-adventures"},
+				discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
+			}},
+		})
 		return true
 	}
 	return false
