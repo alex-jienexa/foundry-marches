@@ -8,7 +8,7 @@ created_at: '2026-12-15'
 updated_at: '2026-12-15'
 estimate: null
 parent: null
-depends_on: [TASK-004, TASK-015, TASK-025, TASK-027, TASK-034, TASK-036]
+depends_on: [TASK-004, TASK-015, TASK-034]
 requirement_ids: [FM-REQ-016]
 files_owned: [src/backend/cmd/discord-bot/, src/backend/internal/discordapi/, docs/]
 labels: [character, discord, ux, player]
@@ -28,6 +28,7 @@ labels: [character, discord, ux, player]
 
 - Инвентаризировать /my-character, /my-characters, /character, character-inventory, character-spells, item detail/search/give, adventure signup, deals и roleplay.
 - Добавить компактные действия: Инвентарь, Заклинания, Приключения, /say, Сделки, Обновить.
+- Связать с /say после приёмки TASK-038; связать с выдачей предметов только после завершения обязательной приёмки TASK-027.
 - Передавать внутренние идентификаторы через безопасный opaque component state; не просить пользователя копировать UUID.
 - Учитывать одного/нескольких персонажей, ownership, active/NPC status, permission и состояние кампании.
 - Скрывать недоступные действия, но не считать скрытие кнопки авторизацией: Backend проверяет каждое действие.
