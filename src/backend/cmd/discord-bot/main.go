@@ -1767,10 +1767,14 @@ func (b *bot) showCharacterCard(s *discordgo.Session, i *discordgo.InteractionCr
 	b.pruneFlowsLocked()
 	b.flows[key] = flow
 	b.mu.Unlock()
-	b.editCharacterCard(s, i, characterEmbed(details), characterDetailComponents(key, "overview"))
+	b.editCharacterCard(s, i, characterEmbed(details), characterDetailComponents(key, "overview", b.roleplayChannelID != ""))
 }
 
-func characterDetailComponents(key, activeSection string) []discordgo.MessageComponent {
+func characterDetailComponents(key, activeSection string, roleplayAvailable ...bool) []discordgo.MessageComponent {
+	canRoleplay := true
+	if len(roleplayAvailable) > 0 {
+		canRoleplay = roleplayAvailable[0]
+	}
 	sections := []struct{ id, label string }{
 		{"overview", "Карточка"}, {"abilities", "Способности"}, {"skills", "Навыки"},
 		{"inventory", "Снаряжение"}, {"spells", "Заклинания"}, {"metrics", "Метрики кампании"},
@@ -1788,11 +1792,15 @@ func characterDetailComponents(key, activeSection string) []discordgo.MessageCom
 	}
 	actions := []discordgo.MessageComponent{
 		discordgo.Button{CustomID: "fm-detail:" + key + ":adventures", Label: "Приключения", Style: discordgo.SecondaryButton},
-		discordgo.Button{CustomID: "fm-detail:" + key + ":say", Label: "Написать", Style: discordgo.SuccessButton},
+	}
+	if canRoleplay {
+		actions = append(actions, discordgo.Button{CustomID: "fm-detail:" + key + ":say", Label: "Написать", Style: discordgo.SuccessButton})
+	}
+	actions = append(actions,
 		discordgo.Button{CustomID: "fm-detail:" + key + ":deals", Label: "Сделки", Style: discordgo.SecondaryButton},
 		discordgo.Button{CustomID: "fm-detail:" + key + ":refresh", Label: "Обновить", Style: discordgo.SecondaryButton},
 		discordgo.Button{CustomID: "fm-detail:" + key + ":home", Label: "В кабинет", Style: discordgo.SecondaryButton},
-	}
+	)
 	return []discordgo.MessageComponent{
 		discordgo.ActionsRow{Components: buttons[:3]},
 		discordgo.ActionsRow{Components: buttons[3:6]},
@@ -1905,7 +1913,7 @@ func (b *bot) handleCharacterDetailButton(s *discordgo.Session, i *discordgo.Int
 		current.expiresAt = time.Now().Add(10 * time.Minute)
 	}
 	b.mu.Unlock()
-	b.editCharacterCard(s, i, embed, characterDetailComponents(key, section))
+	b.editCharacterCard(s, i, embed, characterDetailComponents(key, section, b.roleplayChannelID != ""))
 }
 
 func (b *bot) actorSelectionComponents(key string, flow *selectionFlow) []discordgo.MessageComponent {
