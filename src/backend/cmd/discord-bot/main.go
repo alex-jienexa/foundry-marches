@@ -1270,7 +1270,9 @@ func (b *bot) startCharacterLookup(s *discordgo.Session, i *discordgo.Interactio
 func (b *bot) startMyCharacterLookup(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, u *discordgo.User) {
 	var result struct{ Actors []actor }
 	if err := b.post(MyCharactersPath, id, &result); err != nil {
-		b.edit(s, i, "Не удалось получить твоих персонажей: "+err.Error(), nil)
+		b.edit(s, i, "Не удалось получить твоих персонажей: "+err.Error(), []discordgo.MessageComponent{
+			discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"}}},
+		})
 		return
 	}
 	if len(result.Actors) == 0 {
