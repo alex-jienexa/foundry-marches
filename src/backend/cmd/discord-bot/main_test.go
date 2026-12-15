@@ -965,3 +965,18 @@ func TestItemGiveCommandRequiredOptionsPrecedeOptionalOptions(t *testing.T) {
 		}
 	}
 }
+
+func TestDealListPreservesCharacterCardReturnAction(t *testing.T) {
+	components := dealListComponents("deal-flow", []itemDealSummary{{ID: "deal-1", Mode: "player", Status: "negotiating"}}, 0, "opaque-character-flow")
+	if len(components) < 2 {
+		t.Fatalf("deal list rows = %d, want selector and character return", len(components))
+	}
+	row := components[len(components)-1].(discordgo.ActionsRow)
+	if len(row.Components) != 2 {
+		t.Fatalf("return row components = %d, want character and home actions", len(row.Components))
+	}
+	button := row.Components[0].(discordgo.Button)
+	if button.CustomID != "fm-detail:opaque-character-flow:overview" {
+		t.Fatalf("deal list return custom_id = %q", button.CustomID)
+	}
+}
