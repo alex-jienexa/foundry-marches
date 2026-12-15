@@ -11,9 +11,9 @@
 | Статус | Количество | Задачи |
 |---|---:|---|
 | done | 10 | 001, 002, 005, 021, 022, 023, 024, 025, 034, 035 |
-| in_progress | 16 | 003, 004, 014, 015, 017, 019, 026, 027, 029, 030, 031, 032, 033, 037, 038, 040 |
+| in_progress | 17 | 003, 004, 014, 015, 017, 019, 026, 027, 029, 030, 031, 032, 033, 037, 038, 039, 040 |
 | review | 2 | 036, 043 |
-| ready | 3 | 016, 039, 041 |
+| ready | 2 | 016, 041 |
 | backlog | 11 | 006–013, 018, 020, 042 |
 | blocked | 1 | 028 |
 | **Всего** | **43** | |
@@ -60,7 +60,7 @@
 | TASK-036 | review | Владелец уточнил 2026-12-15, что HTTP 400 acknowledgement defect уже был исправлен. Задача ждёт записи финального live Discord acceptance в task evidence; CI #1368 зелёный; live acceptance исходного acknowledgement fix по-прежнему не записана. |
 | TASK-037 | in_progress | Реализованы приватная /me projection и кнопки существующих сценариев; Project checks #1368 прошёл, DEV player/GM acceptance ожидается. |
 | TASK-038 | in_progress | Реализован /say alias, строгий авто-выбор при одном Actor и явный приватный выбор при нескольких; Project checks #1368 прошёл (7/7 jobs), включая режим «Мастер»; DEV acceptance ожидается. |
-| TASK-039 | ready | Каталог приключений и signup flow описаны; реализация не начата. |
+| TASK-039 | in_progress | Реализованы каталог из /me, локальная пагинация, детали/signup и GM-only мастерская через manage_list и существующую /adventure-panel; CI и DEV acceptance ожидаются. |
 | TASK-040 | in_progress | Аудированы migrations 0018–0021; добавлены migration 0027, user inbox API, /notifications, pagination/read-state. Project checks #1368 прошёл, DEV acceptance ожидается. |
 | TASK-041 | ready | Карточка персонажа описана как hub существующих действий; не дублировать доменную логику и не показывать незавершённые функции. |
 | TASK-042 | backlog | /help зависит от появления и принятия сценариев TASK-037–041. |
@@ -79,7 +79,7 @@
 - Проверка включает новую реализацию /say с автором «Мастер».
 - Owner confirmed TASK-025 and TASK-035 DEV acceptance complete; TASK-036 acknowledgement defect already fixed.
 
-Этот run проверяет реализацию TASK-037/038/040, включая расширение /say режимом «Мастер».
+Этот run является baseline до последней итерации навигации и TASK-039. Новые commits после c2d8673 ещё не прошли CI.
 
 ## Общие блокеры и безопасность
 
@@ -95,7 +95,7 @@
 
 ## Следующий порядок
 
-1. Провести DEV acceptance для /me, /say (включая «Мастер») и /notifications по docs/testing/player-ux-dev-acceptance.md.
+1. Проверить CI текущего HEAD; затем провести DEV acceptance для /me, каталога приключений TASK-039, /say (включая «Мастер») и /notifications по docs/testing/player-ux-dev-acceptance.md.
 2. Записать финальный live acceptance TASK-036 после подтверждённого исправления acknowledgement.
 3. Получить независимый owner review TASK-043.
 5. Сохранять operational/security blockers отдельно; не затрагивать Production или запрещённые Foundry writes.
