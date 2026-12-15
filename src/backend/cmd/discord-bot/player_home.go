@@ -344,8 +344,8 @@ func (b *bot) showPlayerHomeGMAdventures(s *discordgo.Session, i *discordgo.Inte
 	options := make([]discordgo.SelectMenuOption, 0, end-start)
 	for _, adventure := range result.Adventures[start:end] {
 		embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{
-			Name:  truncateLabel(adventure.Title),
-			Value: "Состояние: **" + adventureStatusLabel(adventure.Status) + "**",
+			Name:   truncateLabel(adventure.Title),
+			Value:  "Состояние: **" + adventureStatusLabel(adventure.Status) + "**",
 			Inline: false,
 		})
 		options = append(options, discordgo.SelectMenuOption{
