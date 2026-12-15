@@ -158,9 +158,14 @@ func notificationComponents(result userNotificationsResult) []discordgo.MessageC
 				CustomID: fmt.Sprintf("fm-notification-page:%d:%s", result.Page+1, result.Filter),
 			})
 		}
+		navigation = append(navigation, discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"})
 		if len(navigation) > 0 && len(components) < 5 {
 			components = append(components, discordgo.ActionsRow{Components: navigation})
 		}
+	} else if len(components) < 5 {
+		components = append(components, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
+		}})
 	}
 	return components
 }
@@ -296,7 +301,10 @@ func (b *bot) handleNotificationComponent(s *discordgo.Session, i *discordgo.Int
 		}
 		embed := adventureAnnouncementEmbed(detail)
 		embed.Footer = &discordgo.MessageEmbedFooter{Text: "Открыто из личного центра уведомлений"}
-		b.editEmbed(s, i, embed)
+		b.editEmbedWithComponents(s, i, embed, []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.Button{Label: "К уведомлениям", Style: discordgo.SecondaryButton, CustomID: "fm-home-notifications"},
+			discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
+		}}})
 	default:
 		b.edit(s, i, "Это действие уведомления больше недоступно. Открой /notifications заново.", nil)
 	}
