@@ -267,13 +267,24 @@ func TestCharacterNavigationHighlightsAndDisablesActivePage(t *testing.T) {
 	second := components[1].(discordgo.ActionsRow)
 	third := components[2].(discordgo.ActionsRow)
 	buttons := append(append(append([]discordgo.MessageComponent{}, first.Components...), second.Components...), third.Components...)
-	if len(buttons) != 7 {
-		t.Fatalf("navigation buttons = %d, want 7", len(buttons))
+	if len(buttons) != 11 {
+		t.Fatalf("navigation buttons = %d, want 11", len(buttons))
 	}
 	labels := make([]string, 0, len(buttons))
+	seenIDs := make(map[string]struct{}, len(buttons))
 	activeFound := false
+	for _, rowComponent := range components {
+		row := rowComponent.(discordgo.ActionsRow)
+		if len(row.Components) > 5 {
+			t.Fatalf("Discord action row has %d components, maximum is 5", len(row.Components))
+		}
+	}
 	for _, component := range buttons {
 		button := component.(discordgo.Button)
+		if _, exists := seenIDs[button.CustomID]; exists {
+			t.Fatalf("duplicate character card custom_id %q", button.CustomID)
+		}
+		seenIDs[button.CustomID] = struct{}{}
 		labels = append(labels, button.Label)
 		if button.Label == "Навыки" {
 			activeFound = button.Style == discordgo.PrimaryButton && button.Disabled
@@ -287,6 +298,24 @@ func TestCharacterNavigationHighlightsAndDisablesActivePage(t *testing.T) {
 	}
 	if !activeFound {
 		t.Fatalf("active skills button was not highlighted and disabled: %v", labels)
+	}
+	withoutRoleplay := characterDetailComponents("flow", "overview", false)
+	for _, component := range withoutRoleplay[2].(discordgo.ActionsRow).Components {
+		if button := component.(discordgo.Button); button.Label == "Написать" {
+			t.Fatal("roleplay action must be hidden when the roleplay channel is disabled")
+		}
+	}
+	for _, expected := range []string{"Приключения", "Написать", "Сделки", "Обновить", "В кабинет"} {
+		found := false
+		for _, label := range labels {
+			if label == expected {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Errorf("character card action %q is missing: %v", expected, labels)
+		}
 	}
 }
 
@@ -772,8 +801,8 @@ func TestCharacterDetailButtonsStayOnOneMessage(t *testing.T) {
 			}
 			total += len(row.Components)
 		}
-		if total != 7 {
-			t.Fatalf("%s navigation buttons = %d, want 7", section, total)
+		if total != 11 {
+			t.Fatalf("%s navigation buttons = %d, want 11", section, total)
 		}
 	}
 }
@@ -934,5 +963,20 @@ func TestItemGiveCommandRequiredOptionsPrecedeOptionalOptions(t *testing.T) {
 		if optionalSeen {
 			t.Fatalf("required option %q appears after an optional option", option.Name)
 		}
+	}
+}
+
+func TestDealListPreservesCharacterCardReturnAction(t *testing.T) {
+	components := dealListComponents("deal-flow", []itemDealSummary{{ID: "deal-1", Mode: "player", Status: "negotiating"}}, 0, "opaque-character-flow")
+	if len(components) < 2 {
+		t.Fatalf("deal list rows = %d, want selector and character return", len(components))
+	}
+	row := components[len(components)-1].(discordgo.ActionsRow)
+	if len(row.Components) != 2 {
+		t.Fatalf("return row components = %d, want character and home actions", len(row.Components))
+	}
+	button := row.Components[0].(discordgo.Button)
+	if button.CustomID != "fm-detail:opaque-character-flow:overview" {
+		t.Fatalf("deal list return custom_id = %q", button.CustomID)
 	}
 }

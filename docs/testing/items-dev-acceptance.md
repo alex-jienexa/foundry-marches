@@ -30,3 +30,11 @@ Status: implementation in progress; manual DEV acceptance required. Run only aga
 - Do not retry an operation with a new UUID while the previous one is `processing` or `needs_review`.
 - Never compensate an uncertain Foundry mutation by editing the application mirror or automatically deleting an Item.
 - Record the result of each checklist item and any Foundry/PF2e version-specific behavior before marking TASK-026 done.
+
+
+## UX regression additions
+
+- From the live inventory panel, open «Поиск предметов» without typing a slash command. Search a Russian substring, open a result, and navigate to the next/previous result page. Query and filters must remain unchanged between pages.
+- From an item-deal card, start a new deal and open the complete deal list. Confirm both actions work for negotiating and terminal deals, and that edit/approve/reject/cancel remain restricted by participant, revision and status.
+- In Notifications, mark an actionable offer as read. It must leave the unread filter but retain its accept/decline actions until the offer itself is resolved. Confirm the runtime role can update only `read_at`.
+- In the GM adventure panel, remove a queued/offered request and supply a reason in the modal. Verify the reason is recorded and the queue advances. Pending-confirmation and confirmed requests remain read-only; GM override is intentionally not introduced.

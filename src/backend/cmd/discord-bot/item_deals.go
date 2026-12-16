@@ -50,14 +50,31 @@ type itemDealList struct {
 	Deals []itemDealSummary `json:"deals"`
 }
 
-func (b *bot) listItemDealsCommand(s *discordgo.Session, i *discordgo.InteractionCreate, id identity) {
+func (b *bot) listItemDealsCommand(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, returnDetailKey ...string) {
+	returnKey := ""
+	if len(returnDetailKey) > 0 {
+		returnKey = returnDetailKey[0]
+	}
 	var out itemDealList
 	if err := b.post(ItemDealsPath, map[string]any{"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs, "action": "list"}, &out); err != nil {
-		b.edit(s, i, "Не удалось получить сделки: "+err.Error(), nil)
+		embed := &discordgo.MessageEmbed{
+			Title: "Твои сделки", Description: "Не удалось получить список сделок. Попробуй обновить его позже.",
+			Color: 0xED4245,
+		}
+		b.editEmbedWithComponents(s, i, embed, characterCardReturnComponents(returnKey))
 		return
 	}
 	if len(out.Deals) == 0 {
-		b.edit(s, i, "У тебя пока нет сделок.", nil)
+		embed := &discordgo.MessageEmbed{
+			Title:       "Твои сделки",
+			Description: "Пока нет активных или завершённых сделок. Создай первое предложение кнопкой ниже.",
+			Color:       0x5865F2,
+		}
+		components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.Button{Label: "Новая сделка", Style: discordgo.PrimaryButton, CustomID: "fm-deals-create"},
+		}}}
+		components = append(components, characterCardReturnComponents(returnKey)...)
+		b.editEmbedWithComponents(s, i, embed, components)
 		return
 	}
 	ids := make([]string, 0, len(out.Deals))
@@ -66,19 +83,30 @@ func (b *bot) listItemDealsCommand(s *discordgo.Session, i *discordgo.Interactio
 	}
 	key, err := randomKey()
 	if err != nil {
-		b.edit(s, i, "Не удалось подготовить список сделок.", nil)
+		embed := &discordgo.MessageEmbed{Title: "Твои сделки", Description: "Не удалось подготовить список. Открой раздел ещё раз.", Color: 0xED4245}
+		b.editEmbedWithComponents(s, i, embed, characterCardReturnComponents(returnKey))
 		return
 	}
-	flow := &selectionFlow{mode: "deal-list", stage: "list", discordID: id.DiscordUserID, guildID: id.GuildID, dealIDs: ids, expiresAt: time.Now().Add(10 * time.Minute)}
+	flow := &selectionFlow{mode: "deal-list", stage: "list", discordID: id.DiscordUserID, guildID: id.GuildID, dealIDs: ids, returnDetailKey: returnKey, expiresAt: time.Now().Add(10 * time.Minute)}
 	b.mu.Lock()
 	b.pruneFlowsLocked()
 	b.flows[key] = flow
-	components := dealListComponents(key, out.Deals, 0)
+	components := dealListComponents(key, out.Deals, 0, returnKey)
 	b.mu.Unlock()
-	b.edit(s, i, "## Твои сделки\n\nВыбери сделку, чтобы открыть карточку. Список отсортирован по последним изменениям.", components)
+	embed := &discordgo.MessageEmbed{
+		Title:       "Твои сделки",
+		Description: "Выбери сделку в списке ниже, чтобы открыть её карточку. Список отсортирован по последним изменениям.",
+		Color:       0x5865F2,
+		Footer:      &discordgo.MessageEmbedFooter{Text: fmt.Sprintf("Всего сделок: %d", len(out.Deals))},
+	}
+	b.editEmbedWithComponents(s, i, embed, components)
 }
 
-func dealListComponents(key string, deals []itemDealSummary, page int) []discordgo.MessageComponent {
+func dealListComponents(key string, deals []itemDealSummary, page int, returnDetailKey ...string) []discordgo.MessageComponent {
+	returnKey := ""
+	if len(returnDetailKey) > 0 {
+		returnKey = returnDetailKey[0]
+	}
 	start, end := pageBounds(len(deals), page)
 	options := make([]discordgo.SelectMenuOption, 0, end-start)
 	for index, deal := range deals[start:end] {
@@ -87,6 +115,9 @@ func dealListComponents(key string, deals []itemDealSummary, page int) []discord
 	}
 	min := 1
 	rows := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-deal-list:select:" + key, Placeholder: "Выбери сделку", MinValues: &min, MaxValues: 1, Options: options}}}}
+	rows = append(rows, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{Label: "Новая сделка", Style: discordgo.PrimaryButton, CustomID: "fm-deals-create"},
+	}})
 	if len(deals) > 25 {
 		buttons := make([]discordgo.MessageComponent, 0, 2)
 		if page > 0 {
@@ -96,6 +127,9 @@ func dealListComponents(key string, deals []itemDealSummary, page int) []discord
 			buttons = append(buttons, discordgo.Button{Label: "Далее", Style: discordgo.SecondaryButton, CustomID: fmt.Sprintf("fm-deal-list:page:%s:%d", key, page+1)})
 		}
 		rows = append(rows, discordgo.ActionsRow{Components: buttons})
+	}
+	if returnKey != "" {
+		rows = append(rows, characterCardReturnComponents(returnKey)...)
 	}
 	return rows
 }
@@ -138,15 +172,17 @@ func (b *bot) handleItemDealListComponent(s *discordgo.Session, i *discordgo.Int
 			b.edit(s, i, "Не удалось обновить список сделок: "+err.Error(), nil)
 			return
 		}
+		returnKey := ""
 		b.mu.Lock()
 		if current := b.flows[key]; current != nil {
 			current.dealIDs = current.dealIDs[:0]
 			for _, deal := range out.Deals {
 				current.dealIDs = append(current.dealIDs, deal.ID)
 			}
+			returnKey = current.returnDetailKey
 		}
 		b.mu.Unlock()
-		components := dealListComponents(key, out.Deals, page)
+		components := dealListComponents(key, out.Deals, page, returnKey)
 		_, _ = s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Components: &components})
 		return
 	}
@@ -156,6 +192,7 @@ func (b *bot) handleItemDealListComponent(s *discordgo.Session, i *discordgo.Int
 		return
 	}
 	dealID := i.MessageComponentData().Values[0]
+	returnKey := flow.returnDetailKey
 	found := false
 	for _, id := range flow.dealIDs {
 		if id == dealID {
@@ -177,7 +214,7 @@ func (b *bot) handleItemDealListComponent(s *discordgo.Session, i *discordgo.Int
 		b.edit(s, i, "Не удалось открыть сделку: "+err.Error(), nil)
 		return
 	}
-	b.renderItemDeal(s, i, id, card, "")
+	b.renderItemDeal(s, i, id, card, "", returnKey)
 }
 
 func (b *bot) handleItemDealComponent(s *discordgo.Session, i *discordgo.InteractionCreate) {
@@ -270,7 +307,7 @@ func (b *bot) handleItemDealComponent(s *discordgo.Session, i *discordgo.Interac
 	b.notifyItemDealParticipant(s, card, id.DiscordUserID, notice)
 }
 
-func (b *bot) renderItemDeal(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, card itemDealCard, notice string) {
+func (b *bot) renderItemDeal(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, card itemDealCard, notice string, returnDetailKey ...string) {
 	fields := make([]*discordgo.MessageEmbedField, 0, len(card.Items)+3)
 	dealSummary := "Редакция №" + strconv.Itoa(card.Revision) + "\nСтатус: " + itemDealStatusLabel(card.Status)
 	if card.ExpiresAt != "" {
@@ -366,6 +403,13 @@ func (b *bot) renderItemDeal(s *discordgo.Session, i *discordgo.InteractionCreat
 	if len(buttons) > 0 {
 		components = append(components, discordgo.ActionsRow{Components: buttons})
 	}
+	components = append(components, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{Label: "Новая сделка", Style: discordgo.PrimaryButton, CustomID: "fm-deals-create"},
+		discordgo.Button{Label: "Все сделки", Style: discordgo.SecondaryButton, CustomID: "fm-deals-list"},
+	}})
+	if len(returnDetailKey) > 0 && returnDetailKey[0] != "" {
+		components = append(components, characterCardReturnComponents(returnDetailKey[0])...)
+	}
 	embeds := []*discordgo.MessageEmbed{embed}
 	_, err := s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Embeds: &embeds, Components: &components})
 	if err != nil {
@@ -398,4 +442,26 @@ func itemDealStatusLabel(status string) string {
 	default:
 		return status
 	}
+}
+
+func (b *bot) handleDealNavigationComponent(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
+	customID := i.MessageComponentData().CustomID
+	if customID != "fm-deals-create" && customID != "fm-deals-list" {
+		return false
+	}
+	u := interactionUser(i)
+	if u == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return true
+	}
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+		return true
+	}
+	id := b.identity(i, u)
+	if customID == "fm-deals-create" {
+		b.startItemDealWizard(s, i, id, u)
+	} else {
+		b.listItemDealsCommand(s, i, id)
+	}
+	return true
 }

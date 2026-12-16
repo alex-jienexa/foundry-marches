@@ -43,3 +43,15 @@ bash tests/database/schema_race_tests.sh
 ```
 
 Все три команды должны использовать одинаковые `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE`; примеры настройки — в тестовом README. Функциональные тесты и гонки создают и меняют данные, не запускать их на кампании.
+
+
+## 0027 — User notifications inbox
+
+Migration 0027 creates a per-user inbox projection from the existing adventure event_outbox. It does not create another delivery queue: event creation and Discord DM lease/ack remain unchanged. Supported signup events can notify the participant and GM; lifecycle notifications use their explicit recipient. The unique (source_event_id, user_id) key makes repeated projection safe. Runtime access is SELECT plus UPDATE(read_at) only; domain event metadata and inbox history cannot be rewritten or deleted by the API role.
+
+CI coverage: tests/database/user_notifications_tests.sql checks event projection, read-state isolation, idempotency and grants. Apply this migration after 0026.
+
+
+## 0028 — Notification runtime grant repair
+
+Apply `docs/database/migrations/0028_user_notifications_runtime_grants.sql` after 0027. It reapplies the narrow `foundry_api` SELECT and UPDATE(read_at) privileges on `user_notifications`; no other column or table write access is granted.

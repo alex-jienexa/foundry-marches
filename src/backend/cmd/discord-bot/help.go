@@ -5,44 +5,59 @@ import "github.com/bwmarrin/discordgo"
 type helpStatus struct {
 	Registered bool `json:"registered"`
 	Linked     bool `json:"linked"`
+	CanManage  bool `json:"can_manage"`
 }
 
-func helpEmbed(status helpStatus) *discordgo.MessageEmbed {
+func helpEmbed(status helpStatus, roleplayAvailable ...bool) *discordgo.MessageEmbed {
+	canRoleplay := true
+	if len(roleplayAvailable) > 0 {
+		canRoleplay = roleplayAvailable[0]
+	}
 	embed := &discordgo.MessageEmbed{
 		Title: "FoundryMarches — справка",
 		Color: 0x5865F2,
 	}
 	switch {
 	case !status.Registered:
-		embed.Description = "Ты ещё не зарегистрирован в приложении. Сначала создай аккаунт, после этого сможешь самостоятельно привязать персонажа."
+		embed.Description = "Добро пожаловать! Чтобы пользоваться игровыми функциями, сначала зарегистрируй аккаунт."
 		embed.Fields = []*discordgo.MessageEmbedField{
-			{Name: "1. Регистрация", Value: "Выполни команду `/register`. Бот создаст аккаунт и выдаст доступ к каналам кампании.", Inline: false},
-			{Name: "2. Подготовка персонажа", Value: "Убедись, что твой лист персонажа уже есть в Foundry и мир синхронизирован с приложением.", Inline: false},
-			{Name: "3. Привязка", Value: "Выполни `/character-connect` и выбери своего персонажа из списка. Он сразу займёт один из двух активных слотов.", Inline: false},
+			{Name: "1. Регистрация", Value: "Выполни `/register`. Бот создаст аккаунт и выдаст доступ к каналам кампании.", Inline: false},
+			{Name: "2. Персонаж", Value: "Убедись, что лист уже есть в Foundry, затем выполни `/character-connect` и выбери своего персонажа.", Inline: false},
+			{Name: "3. Личный кабинет", Value: "После регистрации открывай `/me`: там собраны персонажи, приключения и уведомления.", Inline: false},
+		}
+	case status.CanManage:
+		embed.Description = "У тебя есть права Мастера. Основные игровые сценарии доступны через личный кабинет и мастерскую приключений."
+		gmHome := "`/me` — открыть личный кабинет и мастерскую приключений\n`/notifications` — личные уведомления\n`/calendar` — посмотреть игровую дату"
+		if canRoleplay {
+			gmHome += "\n`/say message:<текст>` — опубликовать общее сообщение от имени Мастера или выбрать персонажа"
+		}
+		embed.Fields = []*discordgo.MessageEmbedField{
+			{Name: "Игровой кабинет", Value: gmHome, Inline: false},
+			{Name: "Приключения", Value: "`/adventure-create` — создать черновик\n`/adventure-panel adventure_id:<приключение>` — открыть состав, очередь и панель управления\n`/adventure-edit` — изменить черновик\n`/adventure-manage` — управлять публикацией, регистрацией и состоянием\n`/adventure-announce` — опубликовать анонс\n`/adventure-reserve` — закрепить персонажа за приключением", Inline: false},
+			{Name: "Персонажи и календарь", Value: "`/characters` — список персонажей приложения\n`/character-link` — связать Actor и назначить владельца\n`/character-npc` и `/character-restore` — управлять статусом NPC\n`/calendar-edit` — изменить календарь\n`/calendar-set` — установить игровой день\n`/foundry-sync` — обновить снимки Actor из Foundry", Inline: false},
+			{Name: "Границы данных", Value: "Листы персонажей и PF2e-механики остаются в Foundry. Приложение показывает синхронизированные данные и не заменяет редактор листа.", Inline: false},
 		}
 	case !status.Linked:
-		embed.Description = "Аккаунт зарегистрирован, но персонаж Foundry пока не привязан."
+		embed.Description = "Аккаунт зарегистрирован, но подтверждённый персонаж Foundry пока не привязан."
 		embed.Fields = []*discordgo.MessageEmbedField{
-			{Name: "Как привязать персонажа", Value: "Выполни `/character-connect`, выбери своего Actor из Foundry — приложение автоматически создаст персонажа и свяжет его с твоим аккаунтом.", Inline: false},
-			{Name: "Активные слоты", Value: "Одновременно можно иметь до двух активных персонажей. Новая привязка сразу занимает один слот.", Inline: false},
-			{Name: "Поиск предметов", Value: "`/item-search query:<название>` — найти предметы в компендиумах и предметах мира Foundry.", Inline: false},
-			{Name: "Если выбрал не тот лист", Value: "Мастер увидит привязку в мастер-чате и сможет отменить её. При отмене слот освободится.", Inline: false},
+			{Name: "Следующий шаг", Value: "`/character-connect` — выбери своего Actor из Foundry. После одобрения мастером он появится в `/me` и `/my-characters`.", Inline: false},
+			{Name: "Личный кабинет", Value: "`/me` — проверить регистрацию и слоты\n`/notifications` — посмотреть личные уведомления\nОдновременно можно иметь до двух активных персонажей.", Inline: false},
+			{Name: "Если что-то не получается", Value: "Проверь, что персонаж существует в активном мире Foundry и синхронизация завершилась. Если заявка ожидает одобрения, обратись к Мастеру.", Inline: false},
 		}
 	default:
-		embed.Description = "Твой аккаунт зарегистрирован, и у тебя есть привязанный персонаж Foundry."
+		embed.Description = "Аккаунт готов к игре. Начинай с личного кабинета — он объединяет основные действия."
+		playerCharacter := "`/character-inventory name:<имя>` — посмотреть инвентарь\n`/character-spells name:<имя>` — посмотреть заклинания\n`/character-connect` — привязать ещё одного персонажа (до двух активных)"
+		if canRoleplay {
+			playerCharacter = "`/say message:<текст>` — написать от лица персонажа\n" + playerCharacter
+		}
 		embed.Fields = []*discordgo.MessageEmbedField{
-			{Name: "Мои персонажи", Value: "`/my-characters` — список персонажей, портреты, уровень, опыт, родословная, класс и свободные слоты.", Inline: false},
-			{Name: "Полезные команды", Value: "`/my-character` — открыть карточку персонажа\n" +
-				"`/character-connect` — привязать ещё одного персонажа (не более двух активных)\n" +
-				"`/character name:<имя>` — найти персонажа по имени\n" +
-				"`/character-inventory name:<имя>` — посмотреть инвентарь\n" +
-				"`/character-spells name:<имя>` — посмотреть заклинания\n" +
-				"`/item-search query:<название> page:<страница>` — найти предметы Foundry\n" +
-				"`/help` — открыть эту справку", Inline: false},
-			{Name: "Приключения", Value: "`/adventures` — список опубликованных приключений\n`/adventure-apply` — подать заявку\n`/adventure-mine` — проверить заявки и предложения\n`/adventure-withdraw` — отозвать заявку\n`/adventure-offer` — принять или отклонить предложение", Inline: false},
-			{Name: "Изменения листа", Value: "Данные персонажей обновляются из Foundry. Если изменил характеристики, экипировку или заклинания, дождись синхронизации.", Inline: false},
+			{Name: "Твой кабинет", Value: "`/me` — персонажи, слоты, заявки и непрочитанные уведомления\n`/my-characters` — список привязанных персонажей\n`/my-character` — открыть карточку персонажа", Inline: false},
+			{Name: "Персонаж", Value: playerCharacter, Inline: false},
+			{Name: "Приключения", Value: "`/adventures` — каталог опубликованных приключений\n`/adventure-info` — подробности приключения\n`/adventure-apply` — подать заявку\n`/adventure-mine` — проверить свои заявки\n`/adventure-withdraw` — отозвать заявку\n`/adventure-offer` — принять или отклонить предложение места", Inline: false},
+			{Name: "Уведомления и календарь", Value: "`/notifications` — личный центр уведомлений\n`/calendar` — текущая игровая дата", Inline: false},
+			{Name: "Данные персонажа", Value: "Лист персонажа и правила PF2e — в Foundry. В Discord отображается снимок последней синхронизации, поэтому после изменений дождись синхронизации; карточка не является live-редактором.", Inline: false},
 		}
 	}
-	embed.Footer = &discordgo.MessageEmbedFooter{Text: "Справка доступна всем участникам сервера"}
+	embed.Footer = &discordgo.MessageEmbedFooter{Text: "Справка доступна всем участникам сервера · /me — основной вход в игровые сценарии"}
 	return embed
 }

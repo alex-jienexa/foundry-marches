@@ -1,11 +1,11 @@
 ---
 id: TASK-035
 title: Адаптировать приложение к upstream Foundry REST API Relay 4.0.0
-status: review
+status: done
 priority: high
 assignee: unassigned
 created_at: 2026-12-14
-updated_at: 2026-12-14
+updated_at: 2026-12-15
 estimate: null
 parent: null
 depends_on:
@@ -70,15 +70,15 @@ labels:
 
 ## Критерии приёмки
 
-- [ ] Production main key требует только `entity:read` и `search`, ограничен путями `/get` и `/search`.
-- [ ] Development main key может вызывать `/give` с `entity:write`; остальные write routes недоступны.
-- [ ] Chat read использует `events:subscribe`, client/user binding и allowlist `/chat/subscribe`; параметр `publicOnly=true` не отправляется.
-- [ ] Chat write использует `chat:write`, client/user binding и allowlist `/chat`; Backend передаёт user ID и не повторяет неоднозначный POST.
-- [ ] Приложение запрещает использовать Headless user как non-GM chat integration user.
-- [ ] Направления Discord chat bridge включаются независимо; private/unknown events и bridge echoes отклоняются.
-- [ ] Runbook требует блокировать `DELETE /chat` на proxy и не публиковать прямой listener Relay.
-- [ ] Go tests, vet, formatting, Compose validation и Project CI проходят.
-- [ ] Владелец может выполнить DEV-приёмку на чистой установке upstream Relay 4.0.0. Production остаётся нетронутым.
+- [x] Production main key требует только `entity:read` и `search`, ограничен путями `/get` и `/search`.
+- [x] Development main key может вызывать `/give` с `entity:write`; остальные write routes недоступны.
+- [x] Chat read использует `events:subscribe`, client/user binding и allowlist `/chat/subscribe`; параметр `publicOnly=true` не отправляется.
+- [x] Chat write использует `chat:write`, client/user binding и allowlist `/chat`; Backend передаёт user ID и не повторяет неоднозначный POST.
+- [x] Приложение запрещает использовать Headless user как non-GM chat integration user.
+- [x] Направления Discord chat bridge включаются независимо; private/unknown events и bridge echoes отклоняются.
+- [x] Runbook требует блокировать `DELETE /chat` на proxy и не публиковать прямой listener Relay.
+- [x] Go tests, vet, formatting, Compose validation и Project CI проходят.
+- [x] Владелец может выполнить DEV-приёмку на чистой установке upstream Relay 4.0.0. Production остаётся нетронутым.
 
 ## Проверки
 
@@ -98,4 +98,5 @@ labels:
 
 - 2026-12-14 — Задача создана от main после merge PR #7; рабочая ветка `feat/relay-v4-adaptation`.
 - 2026-12-14 — Обновлены Relay chat clients, env-конфигурация, независимое включение направлений bridge, проверки scoped users, health handling и migration-документация.
-- 2026-12-14 — Project CI прошёл: Go formatting/tests/vet, Compose validation/build, documentation/operations checks и PostgreSQL 15/16/18 matrix. Остаётся ручная DEV-приёмка владельцем на чистом Relay 4.0.0.
+- 2026-12-14 — Project CI прошёл: Go formatting/tests/vet, Compose validation/build, documentation/operations checks и PostgreSQL 15/16/18 matrix.
+- 2026-12-15 — Владелец подтвердил завершение DEV-приёмки на upstream Relay 4.0.0. Повторный Project checks #1365 прошёл все 7 jobs. Задача закрыта.

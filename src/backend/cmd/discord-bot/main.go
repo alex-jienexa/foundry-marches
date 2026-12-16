@@ -151,8 +151,10 @@ type selectionFlow struct {
 	dealSourceID, dealTargetID                                           string
 	dealQuantity                                                         int
 	dealEditAction                                                       string
+	itemSearchQuery, itemSearchType, itemSearchSource, itemSearchSort    string
 	dealTargets                                                          []character
 	dealIDs                                                              []string
+	returnDetailKey                                                      string
 	expiresAt                                                            time.Time
 }
 type identity struct {
@@ -496,6 +498,7 @@ func itemGiveCommandOptions() []*discordgo.ApplicationCommandOption {
 func registerCommands(s *discordgo.Session, appID, guildID string) error {
 	commands := []*discordgo.ApplicationCommand{
 		{Name: "help", Description: "Показать справку по боту"},
+		{Name: "me", Description: "Открыть персональный игровой кабинет"},
 		{Name: "register", Description: "Зарегистрироваться в FoundryMarches"},
 		{Name: "foundry-actors", Description: "Показать несвязанных персонажей Foundry"},
 		{Name: "characters", Description: "Показать список персонажей приложения"},
@@ -572,7 +575,8 @@ func registerCommands(s *discordgo.Session, appID, guildID string) error {
 			}
 		}
 	}
-	commands = append(commands, characterSayCommand())
+	commands = append(commands, notificationsCommand())
+	commands = append(commands, characterSayCommand(), sayCommand())
 	commands = append(commands, adventureCommands()...)
 	for _, cmd := range commands {
 		if _, err := s.ApplicationCommandCreate(appID, guildID, cmd); err != nil {
@@ -652,14 +656,14 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		return
 	}
 	if i.Type == discordgo.InteractionModalSubmit {
-		if b.handleItemGiveModalSubmit(s, i) || b.handleItemDealAddModal(s, i) || b.handleItemDealModalSubmit(s, i) || b.handleItemDealWizardModal(s, i) {
+		if b.handleCharacterCardSayModal(s, i) || b.handleItemSearchModalSubmit(s, i) || b.handleItemGiveModalSubmit(s, i) || b.handleItemDealAddModal(s, i) || b.handleItemDealModalSubmit(s, i) || b.handleItemDealWizardModal(s, i) {
 			return
 		}
 		b.handleAdventureModalSubmit(s, i)
 		return
 	}
 	if i.Type == discordgo.InteractionApplicationCommandAutocomplete {
-		if i.ApplicationCommandData().Name == "character-say" {
+		if i.ApplicationCommandData().Name == "character-say" || i.ApplicationCommandData().Name == "say" {
 			b.handleCharacterSayAutocomplete(s, i)
 		} else {
 			b.handleAdventureAutocomplete(s, i)
@@ -680,15 +684,28 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	}
 	id := b.identity(i, u)
 	switch i.ApplicationCommandData().Name {
-	case "character-say":
+	case "character-say", "say":
 		b.handleCharacterSay(s, i, id)
+	case "me":
+		b.showPlayerHome(s, i, id)
+	case "notifications":
+		o := commandOptions(i.ApplicationCommandData().Options)
+		page, _ := strconv.Atoi(o["page"])
+		if page < 1 {
+			page = 1
+		}
+		filter := o["filter"]
+		if filter == "" {
+			filter = "all"
+		}
+		b.showNotifications(s, i, id, page, filter)
 	case "help":
 		var status helpStatus
 		if err := b.post(HelpStatusPath, id, &status); err != nil {
 			b.edit(s, i, "Не удалось определить состояние аккаунта: "+err.Error(), nil)
 			return
 		}
-		b.editEmbed(s, i, helpEmbed(status))
+		b.editEmbedWithComponents(s, i, helpEmbed(status, b.roleplayChannelID != ""), []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "Открыть кабинет", Style: discordgo.PrimaryButton, CustomID: "fm-home"}}}})
 	case "register":
 		var out struct {
 			UserID string `json:"user_id"`
@@ -1255,11 +1272,15 @@ func (b *bot) startCharacterLookup(s *discordgo.Session, i *discordgo.Interactio
 func (b *bot) startMyCharacterLookup(s *discordgo.Session, i *discordgo.InteractionCreate, id identity, u *discordgo.User) {
 	var result struct{ Actors []actor }
 	if err := b.post(MyCharactersPath, id, &result); err != nil {
-		b.edit(s, i, "Не удалось получить твоих персонажей: "+err.Error(), nil)
+		b.edit(s, i, "Не удалось получить твоих персонажей: "+err.Error(), []discordgo.MessageComponent{
+			discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"}}},
+		})
 		return
 	}
 	if len(result.Actors) == 0 {
-		b.edit(s, i, "У тебя пока нет привязанного и подтверждённого персонажа. Попроси мастера связать персонажа с твоим Discord-аккаунтом через /character-link.", nil)
+		b.edit(s, i, "У тебя пока нет привязанного и подтверждённого персонажа. Попроси мастера связать персонажа с твоим Discord-аккаунтом через /character-link.", []discordgo.MessageComponent{
+			discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"}}},
+		})
 		return
 	}
 	if len(result.Actors) == 1 {
@@ -1287,12 +1308,33 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		}
 		return i.Message.ID
 	}())
+	if strings.HasPrefix(data.CustomID, "fm-roleplay-character:") {
+		b.handleRoleplayCharacterSelect(s, i)
+		return
+	}
+	if b.handleNotificationComponent(s, i) {
+		return
+	}
+	if b.handleDealNavigationComponent(s, i) {
+		return
+	}
+	if b.handlePlayerHomeComponent(s, i) {
+		return
+	}
 	if strings.HasPrefix(data.CustomID, "fm-roleplay-publish:") {
 		b.handleRoleplayPublishConfirm(s, i)
 		return
 	}
 	if strings.HasPrefix(data.CustomID, "fm-item-info:") {
 		b.handleItemInfoButton(s, i)
+		return
+	}
+	if data.CustomID == "fm-item-search-open" {
+		b.handleItemSearchOpenButton(s, i)
+		return
+	}
+	if strings.HasPrefix(data.CustomID, "fm-item-search-page:") {
+		b.handleItemSearchPage(s, i)
 		return
 	}
 	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-item-give-start:") {
@@ -1554,7 +1596,7 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 			details.Identity.Image = characterPortraitURL(details.Identity.Image, b.foundryPublicBaseURL)
 			switch mode {
 			case "inventory":
-				b.editEmbeds(s, i, characterInventoryEmbeds(details))
+				b.showItemInventory(s, i, u, "", details.Identity.Name, chosen.ActorUUID)
 			case "spells":
 				b.editEmbeds(s, i, characterSpellsEmbeds(details))
 			default:
@@ -1609,7 +1651,7 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 			}); err != nil {
 				return
 			}
-			b.showItemInventory(s, i, u, chosen.ID, chosen.Name)
+			b.showItemInventory(s, i, u, chosen.ID, chosen.Name, "")
 			return
 		}
 		if flow.mode == "item-give" {
@@ -1737,15 +1779,19 @@ func (b *bot) showCharacterCard(s *discordgo.Session, i *discordgo.InteractionCr
 	b.pruneFlowsLocked()
 	b.flows[key] = flow
 	b.mu.Unlock()
-	b.editCharacterCard(s, i, characterEmbed(details), characterDetailComponents(key, "overview"))
+	b.editCharacterCard(s, i, characterEmbed(details), characterDetailComponents(key, "overview", b.roleplayChannelID != ""))
 }
 
-func characterDetailComponents(key, activeSection string) []discordgo.MessageComponent {
+func characterDetailComponents(key, activeSection string, roleplayAvailable ...bool) []discordgo.MessageComponent {
+	canRoleplay := true
+	if len(roleplayAvailable) > 0 {
+		canRoleplay = roleplayAvailable[0]
+	}
 	sections := []struct{ id, label string }{
 		{"overview", "Карточка"}, {"abilities", "Способности"}, {"skills", "Навыки"},
 		{"inventory", "Снаряжение"}, {"spells", "Заклинания"}, {"metrics", "Метрики кампании"},
 	}
-	buttons := make([]discordgo.MessageComponent, 0, len(sections)+1)
+	buttons := make([]discordgo.MessageComponent, 0, len(sections))
 	for _, section := range sections {
 		style, disabled := discordgo.SecondaryButton, false
 		if section.id == activeSection {
@@ -1756,14 +1802,21 @@ func characterDetailComponents(key, activeSection string) []discordgo.MessageCom
 			Label:    section.label, Style: style, Disabled: disabled,
 		})
 	}
-	buttons = append(buttons, discordgo.Button{
-		CustomID: "fm-detail:" + key + ":inventory-manage",
-		Label:    "Управлять инвентарём", Style: discordgo.SuccessButton,
-	})
+	actions := []discordgo.MessageComponent{
+		discordgo.Button{CustomID: "fm-detail:" + key + ":adventures", Label: "Приключения", Style: discordgo.SecondaryButton},
+	}
+	if canRoleplay {
+		actions = append(actions, discordgo.Button{CustomID: "fm-detail:" + key + ":say", Label: "Написать", Style: discordgo.SuccessButton})
+	}
+	actions = append(actions,
+		discordgo.Button{CustomID: "fm-detail:" + key + ":deals", Label: "Сделки", Style: discordgo.SecondaryButton},
+		discordgo.Button{CustomID: "fm-detail:" + key + ":refresh", Label: "Обновить", Style: discordgo.SecondaryButton},
+		discordgo.Button{CustomID: "fm-detail:" + key + ":home", Label: "В кабинет", Style: discordgo.SecondaryButton},
+	)
 	return []discordgo.MessageComponent{
 		discordgo.ActionsRow{Components: buttons[:3]},
 		discordgo.ActionsRow{Components: buttons[3:6]},
-		discordgo.ActionsRow{Components: buttons[6:]},
+		discordgo.ActionsRow{Components: actions},
 	}
 }
 
@@ -1799,28 +1852,34 @@ func (b *bot) handleCharacterDetailButton(s *discordgo.Session, i *discordgo.Int
 		b.reply(s, i, "Карточка устарела. Выполни команду поиска персонажа заново.", nil)
 		return
 	}
+	if section == "say" {
+		b.openCharacterCardSayModal(s, i, key)
+		return
+	}
 	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
 		Type: discordgo.InteractionResponseDeferredMessageUpdate,
 	}); err != nil {
 		return
 	}
 	id := b.identity(i, u)
-	if section == "inventory-manage" {
-		var targets struct {
-			Characters []character `json:"characters"`
-		}
-		if err := b.post(ItemTargetsPath, id, &targets); err != nil {
-			b.edit(s, i, "Не удалось открыть управление инвентарём: "+err.Error(), nil)
-			return
-		}
-		for _, target := range targets.Characters {
-			if target.ActorUUID == actorUUID {
-				b.showItemInventory(s, i, u, target.ID, target.Name)
-				return
-			}
-		}
-		b.edit(s, i, "Не удалось сопоставить персонажа с актуальным инвентарём Foundry. Обнови список персонажей и попробуй снова.", nil)
+	if section == "home" {
+		b.showPlayerHome(s, i, id)
 		return
+	}
+	if section == "adventures" {
+		b.showPlayerHomeAdventures(s, i, id, 1, key)
+		return
+	}
+	if section == "deals" {
+		b.listItemDealsCommand(s, i, id, key)
+		return
+	}
+	if section == "inventory-manage" {
+		b.showItemInventory(s, i, u, "", "Инвентарь персонажа", actorUUID, key)
+		return
+	}
+	if section == "refresh" {
+		section = "overview"
 	}
 	payload := map[string]any{"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs, "actor_uuid": actorUUID}
 	var details characterDetails
@@ -1838,7 +1897,8 @@ func (b *bot) handleCharacterDetailButton(s *discordgo.Session, i *discordgo.Int
 	case "skills":
 		embed = characterSkillsEmbed(details)
 	case "inventory":
-		embed = characterInventoryEmbed(details)
+		b.showItemInventory(s, i, u, "", details.Identity.Name, actorUUID, key)
+		return
 	case "spells":
 		embed = characterSpellsEmbed(details)
 	case "metrics":
@@ -1847,7 +1907,13 @@ func (b *bot) handleCharacterDetailButton(s *discordgo.Session, i *discordgo.Int
 		b.edit(s, i, "Неизвестный раздел карточки.", nil)
 		return
 	}
-	b.editCharacterCard(s, i, embed, characterDetailComponents(key, section))
+	embed.Footer = &discordgo.MessageEmbedFooter{Text: "Снимок последней синхронизации Foundry · данные не обновляются в реальном времени"}
+	b.mu.Lock()
+	if current := b.flows[key]; current != nil {
+		current.expiresAt = time.Now().Add(10 * time.Minute)
+	}
+	b.mu.Unlock()
+	b.editCharacterCard(s, i, embed, characterDetailComponents(key, section, b.roleplayChannelID != ""))
 }
 
 func (b *bot) actorSelectionComponents(key string, flow *selectionFlow) []discordgo.MessageComponent {
@@ -1860,6 +1926,11 @@ func (b *bot) actorSelectionComponents(key string, flow *selectionFlow) []discor
 	rows := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-actor:" + key, Placeholder: "Выбери Foundry Actor", MinValues: &minValues, MaxValues: 1, Options: options}}}}
 	if len(flow.actors) > 25 {
 		rows = append(rows, pageButtons("fm-page:"+key+":"+flow.stage, flow.page, len(flow.actors)))
+	}
+	if flow.mode == "view" {
+		rows = append(rows, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
+		}})
 	}
 	return rows
 }

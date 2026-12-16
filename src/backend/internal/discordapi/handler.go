@@ -42,6 +42,8 @@ const (
 	CharacterReviewPath    = "/api/internal/discord/characters/connect/review"
 	CharacterLifecyclePath = "/api/internal/discord/characters/lifecycle"
 	HelpStatusPath         = "/api/internal/discord/help-status"
+	PlayerHomePath         = "/api/internal/discord/player-home"
+	UserNotificationsPath  = "/api/internal/discord/notifications"
 	ItemSearchPath         = "/api/internal/discord/items/search"
 	ItemDetailPath         = "/api/internal/discord/items/detail"
 	ItemTargetsPath        = "/api/internal/discord/items/targets"
@@ -167,6 +169,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.characterLifecycle(w, r)
 	case HelpStatusPath:
 		h.helpStatus(w, r)
+	case PlayerHomePath:
+		h.playerHome(w, r)
+	case UserNotificationsPath:
+		h.userNotifications(w, r)
 	case ItemSearchPath:
 		h.searchItems(w, r)
 	case ItemDetailPath:
@@ -576,7 +582,7 @@ func (h *Handler) helpStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var registered, linked bool
+	var registered, linked, canManage bool
 	err := h.db.QueryRowContext(r.Context(), `
 SELECT
     EXISTS (
@@ -604,8 +610,22 @@ SELECT
               (SELECT MAX(ct.created_at) FROM character_transfers ct WHERE ct.character_id = c.id),
               fa.linked_at
           )
+    ),
+    EXISTS (
+        SELECT 1
+        FROM discord_accounts da
+        JOIN user_roles ur ON ur.user_id = da.user_id
+        JOIN role_permissions rp ON rp.role_id = ur.role_id
+        WHERE da.discord_id = $1 AND da.in_guild = true AND rp.permission_key = 'foundry.manage'
+        UNION
+        SELECT 1
+        FROM discord_role_map drm
+        JOIN role_permissions rp ON rp.role_id = drm.role_id
+        WHERE drm.guild_id = $3
+          AND drm.discord_role_id = ANY($4)
+          AND rp.permission_key = 'foundry.manage'
     )
-`, req.DiscordUserID, h.worldID).Scan(&registered, &linked)
+`, req.DiscordUserID, h.worldID, req.GuildID, pq.Array(req.DiscordRoleIDs)).Scan(&registered, &linked, &canManage)
 	if err != nil {
 		log.Printf("Discord help status lookup failed: %v", err)
 		writeError(w, http.StatusInternalServerError, "could not determine account status")
@@ -614,6 +634,7 @@ SELECT
 	writeJSON(w, http.StatusOK, map[string]bool{
 		"registered": registered,
 		"linked":     linked,
+		"can_manage": canManage,
 	})
 }
 

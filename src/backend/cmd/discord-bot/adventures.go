@@ -201,41 +201,7 @@ func (b *bot) handleAdventureCommand(s *discordgo.Session, i *discordgo.Interact
 	o := commandOptions(i.ApplicationCommandData().Options)
 	switch name {
 	case "adventures":
-		var result adventureListResponse
-		payload := struct {
-			identity
-			Action string `json:"action"`
-		}{id, "list"}
-		if err := b.post(AdventureSignupPath, payload, &result); err != nil {
-			b.edit(s, i, "Не удалось получить приключения: "+err.Error(), nil)
-			return
-		}
-		if len(result.Adventures) == 0 {
-			b.edit(s, i, "Сейчас нет опубликованных приключений в активной кампании.", nil)
-			return
-		}
-		embed := &discordgo.MessageEmbed{Title: "Приключения активной кампании", Color: 0x5865F2}
-		for n, a := range result.Adventures {
-			if n >= 25 {
-				break
-			}
-			schedule := "на неопределённый срок"
-			if a.StartsAt != nil {
-				schedule = *a.StartsAt
-			}
-			myState := "нет вашей заявки"
-			if a.MyState != nil {
-				myState = adventureSignupStateLabel(*a.MyState)
-			}
-			value := fmt.Sprintf("Уровни: **%d–%d** · Места: **%d/%d**\nСтатус: **%s** · Ваша заявка: **%s**\nНачало: %s\nID: %s",
-				a.MinLevel, a.MaxLevel, a.Occupied, a.Seats, adventureStatusLabel(a.Status), myState, schedule, a.ID)
-			if a.Description != "" {
-				value += "\n" + truncateLabel(a.Description)
-			}
-			embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{Name: truncateLabel(a.Title), Value: value, Inline: false})
-		}
-		embed.Footer = &discordgo.MessageEmbedFooter{Text: "Для заявки используй /adventure-apply; ID своего персонажа смотри в /my-characters"}
-		b.editEmbed(s, i, embed)
+		b.showPlayerHomeAdventures(s, i, id, 1)
 	case "adventure-info":
 		var detail adventureDetails
 		payload := struct {
@@ -883,6 +849,7 @@ func adventureManageComponents(adventureID, status string) []discordgo.MessageCo
 	}
 	rows = append(rows, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
 		discordgo.Button{Label: "Состав и очередь", Style: discordgo.SecondaryButton, CustomID: "fm-adventure-panel:view:" + adventureID, Emoji: &discordgo.ComponentEmoji{Name: "👥"}},
+		discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
 	}})
 	return rows
 }
@@ -1128,6 +1095,22 @@ func (b *bot) handleAdventurePanelComponent(s *discordgo.Session, i *discordgo.I
 		return true
 	}
 	id := b.identity(i, user)
+	if parts[1] == "remove" && len(parts) == 4 {
+		response := &discordgo.InteractionResponse{
+			Type: discordgo.InteractionResponseModal,
+			Data: &discordgo.InteractionResponseData{
+				CustomID: "fm-adventure-signup-remove:" + parts[2] + ":" + parts[3],
+				Title:    "Снять заявку",
+				Components: []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+					discordgo.TextInput{CustomID: "reason", Label: "Причина (обязательно)", Style: discordgo.TextInputParagraph, Placeholder: "Укажи причину снятия заявки", Required: true, MaxLength: 300},
+				}}},
+			},
+		}
+		if err := s.InteractionRespond(i.Interaction, response); err != nil {
+			log.Printf("Discord adventure signup removal modal: %v", err)
+		}
+		return true
+	}
 	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
 		Type: discordgo.InteractionResponseDeferredMessageUpdate,
 	}); err != nil {
@@ -1213,21 +1196,8 @@ func (b *bot) handleAdventurePanelComponent(s *discordgo.Session, i *discordgo.I
 		}
 		b.showAdventurePanel(s, i, id, adventureID, "Порядок очереди обновлён.")
 	case "remove":
-		if len(parts) != 4 {
-			b.edit(s, i, "Некорректная кнопка снятия заявки.", nil)
-			return true
-		}
-		payload := map[string]any{
-			"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID,
-			"discord_role_ids": id.DiscordRoleIDs, "action": "remove",
-			"adventure_id": adventureID, "signup_id": parts[3],
-			"reason": "Мастер снял заявку через панель",
-		}
-		if err := b.post(AdventurePanelPath, payload, nil); err != nil {
-			b.edit(s, i, "Не удалось снять заявку: "+err.Error(), nil)
-			return true
-		}
-		b.showAdventurePanel(s, i, id, adventureID, "Заявка снята; очередь пересчитана.")
+		b.edit(s, i, "Форма снятия заявки устарела. Выбери заявку ещё раз.", nil)
+		return true
 	default:
 		b.edit(s, i, "Неизвестное действие панели.", nil)
 	}
@@ -1306,6 +1276,37 @@ func adventureModalTextInputs(components []discordgo.MessageComponent) map[strin
 func (b *bot) handleAdventureModalSubmit(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
 	data := i.ModalSubmitData()
 	parts := strings.Split(data.CustomID, ":")
+	if len(parts) == 3 && parts[0] == "fm-adventure-signup-remove" {
+		user := interactionUser(i)
+		if user == nil {
+			b.reply(s, i, "Не удалось определить пользователя.", nil)
+			return true
+		}
+		values := adventureModalTextInputs(data.Components)
+		reason := strings.TrimSpace(values["reason"])
+		if reason == "" {
+			b.reply(s, i, "Укажи причину снятия заявки.", nil)
+			return true
+		}
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionResponseDeferredChannelMessageWithSource,
+			Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral},
+		}); err != nil {
+			return true
+		}
+		id := b.identity(i, user)
+		payload := map[string]any{
+			"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID,
+			"discord_role_ids": id.DiscordRoleIDs, "action": "remove",
+			"adventure_id": parts[1], "signup_id": parts[2], "reason": reason,
+		}
+		if err := b.post(AdventurePanelPath, payload, nil); err != nil {
+			b.edit(s, i, "Не удалось снять заявку: "+err.Error(), nil)
+			return true
+		}
+		b.showAdventurePanel(s, i, id, parts[1], "Заявка снята; очередь пересчитана. Причина записана в журнал.")
+		return true
+	}
 	if len(parts) != 3 || parts[0] != "fm-adventure-modal" {
 		return false
 	}
@@ -1486,10 +1487,16 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 			return true
 		}
 		minValues := 1
-		components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
-			discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-adventure-character:" + adventureID,
-				Placeholder: "Выбери персонажа для записи", MinValues: &minValues, MaxValues: 1, Options: options},
-		}}}
+		components := []discordgo.MessageComponent{
+			discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+				discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-adventure-character:" + adventureID,
+					Placeholder: "Выбери персонажа для записи", MinValues: &minValues, MaxValues: 1, Options: options},
+			}},
+			discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+				discordgo.Button{Label: "К каталогу", Style: discordgo.SecondaryButton, CustomID: "fm-home-adventures"},
+				discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
+			}},
+		}
 		content := "Выбери персонажа, которым хочешь записаться. Уровень будет зафиксирован на момент подачи заявки."
 		_, err := s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{Content: &content, Components: &components})
 		if err != nil {
@@ -1525,7 +1532,12 @@ func (b *bot) handleAdventureComponent(s *discordgo.Session, i *discordgo.Intera
 			b.edit(s, i, "Не удалось записаться. Возможно, регистрация закрылась или персонаж не подходит по условиям: "+err.Error(), nil)
 			return true
 		}
-		b.edit(s, i, fmt.Sprintf("✅ **Заявка отправлена!**\nСостояние: **%s**.\nПроверь /adventure-mine — там будет отображаться очередь и срок предложения места.", adventureSignupStateLabel(result.Status)), []discordgo.MessageComponent{})
+		b.edit(s, i, fmt.Sprintf("✅ **Заявка отправлена!**\nСостояние: **%s**.\nПроверь /adventure-mine — там будет отображаться очередь и срок предложения места.", adventureSignupStateLabel(result.Status)), []discordgo.MessageComponent{
+			discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+				discordgo.Button{Label: "К каталогу", Style: discordgo.SecondaryButton, CustomID: "fm-home-adventures"},
+				discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
+			}},
+		})
 		return true
 	}
 	return false

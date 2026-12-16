@@ -34,7 +34,8 @@ type itemTargetsRequest struct {
 
 type itemInventoryRequest struct {
 	identityRequest
-	CharacterID string `json:"character_id"`
+	CharacterID string `json:"character_id,omitempty"`
+	ActorUUID   string `json:"actor_uuid,omitempty"`
 }
 
 type itemGiveRequest struct {
@@ -175,8 +176,25 @@ func (h *Handler) itemInventory(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if strings.TrimSpace(req.CharacterID) == "" {
-		writeError(w, http.StatusBadRequest, "character_id обязателен")
+	req.CharacterID = strings.TrimSpace(req.CharacterID)
+	req.ActorUUID = strings.TrimSpace(req.ActorUUID)
+	if req.CharacterID == "" && req.ActorUUID != "" {
+		if !strings.HasPrefix(req.ActorUUID, "Actor.") {
+			writeError(w, http.StatusBadRequest, "некорректный actor_uuid")
+			return
+		}
+		if err := h.db.QueryRowContext(r.Context(), `
+SELECT c.id::text
+FROM foundry_actors fa
+JOIN characters c ON c.id=fa.character_id
+WHERE fa.world_id=$1 AND fa.actor_uuid=$2 AND c.status='active'
+`, h.worldID, req.ActorUUID).Scan(&req.CharacterID); err != nil {
+			writeError(w, http.StatusNotFound, "персонаж не найден")
+			return
+		}
+	}
+	if req.CharacterID == "" {
+		writeError(w, http.StatusBadRequest, "character_id или actor_uuid обязателен")
 		return
 	}
 	if h.itemGateway == nil {
@@ -230,7 +248,7 @@ func (h *Handler) itemInventory(w http.ResponseWriter, r *http.Request) {
 			"slug": slug, "compendium_source": compendiumSource,
 		})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"actor_uuid": actor.UUID, "actor_type": actor.Type, "items": items})
+	writeJSON(w, http.StatusOK, map[string]any{"character_id": req.CharacterID, "actor_uuid": actor.UUID, "actor_type": actor.Type, "items": items})
 }
 
 func mustJSON(value any) []byte {

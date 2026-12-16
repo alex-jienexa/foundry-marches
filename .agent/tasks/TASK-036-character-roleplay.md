@@ -5,7 +5,7 @@ status: review
 priority: high
 assignee: unassigned
 created_at: '2026-12-14'
-updated_at: '2026-12-14'
+updated_at: '2026-12-15'
 estimate: null
 parent: null
 depends_on:
@@ -41,7 +41,7 @@ labels:
 
 ## UX
 
-- Команда имеет строковую опцию `character` с Discord autocomplete и `message` до 2000 символов.
+- Команды `/character-say` и `/say` имеют строковую опцию `character` с Discord autocomplete (необязательна только для однозначного авто-выбора) и `message` до 2000 символов.
 - Вне ролевого канала команда не публикует сообщение напрямую; показывает ephemeral-подтверждение с кнопкой явной перепубликации в ролевой канал и ссылкой на него. Подтверждение привязано к пользователю, одноразовое, действует 5 минут и ограничено 100 pending entries в памяти.
 - Автоматический перехват/перемещение уже отправленных сообщений из других каналов не выполняется.
 - Discord не предоставляет боту универсальный способ запретить ввод slash-команды до отправки по конкретному channel ID; администратор может дополнительно ограничить доступность команды через Server Settings → Integrations → bot → Commands.
@@ -64,3 +64,7 @@ labels:
 - [x] Backend повторно проверяет права при отправке.
 - [x] Webhook удаляется после публикации; токен не сохраняется.
 - [ ] Unit tests, backend build/test/vet and Compose build pass; backend authorization integration and live Discord acceptance remain pending.
+
+## Progress log
+
+- 2026-12-15 — Владелец сообщил, что прежняя ошибка HTTP 400 на acknowledgement была исправлена до текущей сессии. Статус остаётся `review` до записи финального live Discord acceptance; код не менялся в рамках этого уточнения.

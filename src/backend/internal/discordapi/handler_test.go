@@ -156,7 +156,7 @@ func TestServiceTokenMiddlewareProtectsEveryInternalRoute(t *testing.T) {
 		PreviewPath, LinkPath, UnlinkPath, GrantRolePath, MapRolePath,
 		RevokeRolePath, UnmapRolePath, DraftCharacterPath, CharacterSearchPath,
 		CharacterDetailPath, MyCharactersPath, ConnectActorsPath, ConnectActorPath,
-		UndoConnectPath, CharacterReviewPath, CharacterLifecyclePath, HelpStatusPath, FoundrySyncPath,
+		UndoConnectPath, CharacterReviewPath, CharacterLifecyclePath, HelpStatusPath, PlayerHomePath, UserNotificationsPath, FoundrySyncPath,
 		CalendarConvertPath,
 		CalendarStatePath, CalendarClockSetPath,
 	}

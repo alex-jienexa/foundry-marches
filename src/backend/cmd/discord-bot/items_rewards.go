@@ -114,11 +114,40 @@ func (b *bot) handleItemInfoButton(s *discordgo.Session, i *discordgo.Interactio
 }
 
 func (b *bot) editItemSearch(s *discordgo.Session, i *discordgo.InteractionCreate, query string, result itemSearchResult, filters ...string) {
+	u := interactionUser(i)
+	if u == nil {
+		b.edit(s, i, "Не удалось определить пользователя.", nil)
+		return
+	}
+	itemType, source, sort := "", "", ""
+	if len(filters) > 0 {
+		itemType = filters[0]
+	}
+	if len(filters) > 1 {
+		source = filters[1]
+	}
+	if len(filters) > 2 {
+		sort = filters[2]
+	}
+	key, err := randomKey()
+	if err != nil {
+		b.edit(s, i, "Не удалось подготовить навигацию поиска.", nil)
+		return
+	}
+	flow := &selectionFlow{
+		mode: "item-search", stage: "results", discordID: u.ID, guildID: i.GuildID,
+		itemSearchQuery: query, itemSearchType: itemType, itemSearchSource: source, itemSearchSort: sort,
+		page: maxInt(result.Page-1, 0), expiresAt: time.Now().Add(10 * time.Minute),
+	}
+	b.mu.Lock()
+	b.pruneFlowsLocked()
+	b.flows[key] = flow
+	b.mu.Unlock()
 	embed := itemSearchEmbed(query, result, filters...)
-	components := itemSearchComponents(result)
+	components := itemSearchComponents(result, key)
 	content := ""
 	embeds := []*discordgo.MessageEmbed{embed}
-	_, err := s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{
+	_, err = s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{
 		Content: &content, Embeds: &embeds, Components: &components,
 	})
 	if err != nil {
@@ -126,7 +155,8 @@ func (b *bot) editItemSearch(s *discordgo.Session, i *discordgo.InteractionCreat
 	}
 }
 
-func itemSearchComponents(result itemSearchResult) []discordgo.MessageComponent {
+func itemSearchComponents(result itemSearchResult, key string) []discordgo.MessageComponent {
+	components := make([]discordgo.MessageComponent, 0, 3)
 	buttons := make([]discordgo.MessageComponent, 0, 5)
 	for _, item := range result.Items {
 		if len(item.UUID) > 85 || strings.TrimSpace(item.UUID) == "" {
@@ -137,13 +167,139 @@ func itemSearchComponents(result itemSearchResult) []discordgo.MessageComponent 
 			CustomID: "fm-item-info:" + item.UUID,
 		})
 		if len(buttons) == 5 {
-			break
+			components = append(components, discordgo.ActionsRow{Components: buttons})
+			buttons = make([]discordgo.MessageComponent, 0, 5)
 		}
 	}
-	if len(buttons) == 0 {
-		return nil
+	if len(buttons) > 0 {
+		components = append(components, discordgo.ActionsRow{Components: buttons})
 	}
-	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: buttons}}
+	if result.Page > 1 || result.HasNext {
+		navigation := []discordgo.MessageComponent{
+			discordgo.Button{
+				Label: "← Предыдущая", Style: discordgo.SecondaryButton,
+				CustomID: fmt.Sprintf("fm-item-search-page:%s:%d", key, result.Page-1),
+				Disabled: result.Page <= 1,
+			},
+			discordgo.Button{
+				Label: "Следующая →", Style: discordgo.SecondaryButton,
+				CustomID: fmt.Sprintf("fm-item-search-page:%s:%d", key, result.Page+1),
+				Disabled: !result.HasNext,
+			},
+		}
+		components = append(components, discordgo.ActionsRow{Components: navigation})
+	}
+	return components
+}
+
+func (b *bot) handleItemSearchPage(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	parts := strings.Split(i.MessageComponentData().CustomID, ":")
+	if len(parts) != 3 {
+		b.reply(s, i, "Навигация поиска устарела. Повтори поиск предметов.", nil)
+		return
+	}
+	u := interactionUser(i)
+	page, err := strconv.Atoi(parts[2])
+	if u == nil || err != nil || page < 1 {
+		b.reply(s, i, "Некорректная страница поиска.", nil)
+		return
+	}
+	key := parts[1]
+	b.mu.Lock()
+	flow, ok := b.flows[key]
+	valid := ok && flow.mode == "item-search" && flow.stage == "results" &&
+		time.Now().Before(flow.expiresAt) && flow.discordID == u.ID && flow.guildID == i.GuildID
+	if valid {
+		flow.page = page - 1
+	}
+	var query, itemType, source, sort string
+	if valid {
+		query, itemType, source, sort = flow.itemSearchQuery, flow.itemSearchType, flow.itemSearchSource, flow.itemSearchSort
+	}
+	b.mu.Unlock()
+	if !valid {
+		b.reply(s, i, "Поиск устарел или принадлежит другому пользователю. Повтори поиск.", nil)
+		return
+	}
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+		return
+	}
+	id := b.identity(i, u)
+	payload := map[string]any{
+		"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs,
+		"query": query, "page": page,
+	}
+	if itemType != "" {
+		payload["type"] = itemType
+	}
+	if source != "" {
+		payload["source"] = source
+	}
+	if sort != "" {
+		payload["sort"] = sort
+	}
+	var result itemSearchResult
+	if err := b.post(ItemSearchPath, payload, &result); err != nil {
+		b.edit(s, i, "Не удалось открыть страницу поиска: "+err.Error(), nil)
+		return
+	}
+	b.editItemSearch(s, i, query, result, itemType, source, sort)
+}
+
+func (b *bot) handleItemSearchOpenButton(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	u := interactionUser(i)
+	if u == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return
+	}
+	response := &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseModal,
+		Data: &discordgo.InteractionResponseData{
+			CustomID: "fm-item-search-modal", Title: "Поиск предметов Foundry",
+			Components: []discordgo.MessageComponent{
+				discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+					discordgo.TextInput{CustomID: "query", Label: "Название или часть названия", Style: discordgo.TextInputShort, Placeholder: "Например, зелье лечения", Required: true, MinLength: 2, MaxLength: 100},
+				}},
+			},
+		},
+	}
+	if err := s.InteractionRespond(i.Interaction, response); err != nil {
+		log.Printf("Discord item search modal: %v", err)
+	}
+}
+
+func (b *bot) handleItemSearchModalSubmit(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
+	if i.ModalSubmitData().CustomID != "fm-item-search-modal" {
+		return false
+	}
+	u := interactionUser(i)
+	if u == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return true
+	}
+	query := strings.TrimSpace(adventureModalTextInputs(i.ModalSubmitData().Components)["query"])
+	if len([]rune(query)) < 2 || len([]rune(query)) > 100 {
+		b.reply(s, i, "Запрос должен содержать от 2 до 100 символов.", nil)
+		return true
+	}
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseDeferredChannelMessageWithSource,
+		Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral},
+	}); err != nil {
+		return true
+	}
+	id := b.identity(i, u)
+	payload := map[string]any{
+		"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID,
+		"discord_role_ids": id.DiscordRoleIDs, "query": query, "page": 1,
+	}
+	var result itemSearchResult
+	if err := b.post(ItemSearchPath, payload, &result); err != nil {
+		b.edit(s, i, "Не удалось выполнить поиск предметов: "+err.Error(), nil)
+		return true
+	}
+	b.editItemSearch(s, i, query, result)
+	return true
 }
 
 func itemGiveCardComponents(uuid, category string) []discordgo.MessageComponent {
@@ -200,10 +356,11 @@ func (b *bot) handleItemGiveStartButton(s *discordgo.Session, i *discordgo.Inter
 	}
 }
 
-func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCreate, u *discordgo.User, characterID, characterName string) {
+func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCreate, u *discordgo.User, characterID, characterName, actorUUID string, returnDetailKey ...string) {
 	var inventory struct {
-		ActorUUID string `json:"actor_uuid"`
-		Items     []struct {
+		CharacterID string `json:"character_id"`
+		ActorUUID   string `json:"actor_uuid"`
+		Items       []struct {
 			UUID     string `json:"uuid"`
 			Name     string `json:"name"`
 			Type     string `json:"type"`
@@ -212,10 +369,16 @@ func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCr
 			Level    *int   `json:"level"`
 		} `json:"items"`
 	}
-	if err := b.post(ItemInventoryPath, struct {
-		identity
-		CharacterID string `json:"character_id"`
-	}{b.identity(i, u), characterID}, &inventory); err != nil {
+	payload := map[string]any{"guild_id": i.GuildID, "discord_user_id": u.ID, "discord_role_ids": b.identity(i, u).DiscordRoleIDs}
+	if characterID != "" {
+		payload["character_id"] = characterID
+	} else if actorUUID != "" {
+		payload["actor_uuid"] = actorUUID
+	} else {
+		b.edit(s, i, "Не удалось определить персонажа для инвентаря.", nil)
+		return
+	}
+	if err := b.post(ItemInventoryPath, payload, &inventory); err != nil {
 		b.edit(s, i, "Не удалось загрузить инвентарь Foundry: "+err.Error(), nil)
 		return
 	}
@@ -242,8 +405,7 @@ func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCr
 		fields = fields[:25]
 	}
 	if len(fields) == 0 {
-		b.edit(s, i, "Инвентарь персонажа **"+escapeDiscordMarkdown(characterName)+"** пуст.", nil)
-		return
+		fields = append(fields, &discordgo.MessageEmbedField{Name: "Инвентарь", Value: "Снаряжение пока отсутствует.", Inline: false})
 	}
 	components := []discordgo.MessageComponent{}
 	if len(transferItems) > 0 {
@@ -264,6 +426,17 @@ func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCr
 		b.mu.Unlock()
 		components = append(components, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
 			discordgo.Button{Label: "Передать предмет", Style: discordgo.PrimaryButton, CustomID: "fm-inventory-transfer:" + key},
+		}})
+	}
+	components = append(components, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{Label: "Поиск предметов", Style: discordgo.PrimaryButton, CustomID: "fm-item-search-open"},
+		discordgo.Button{Label: "Сделки", Style: discordgo.SecondaryButton, CustomID: "fm-deals-list"},
+	}})
+	if len(returnDetailKey) > 0 && returnDetailKey[0] != "" {
+		components = append(components, characterCardReturnComponents(returnDetailKey[0])...)
+	} else {
+		components = append(components, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
 		}})
 	}
 	embed := &discordgo.MessageEmbed{
@@ -318,7 +491,7 @@ func (b *bot) handleInventoryTransferButton(s *discordgo.Session, i *discordgo.I
 		time.Now().Before(flow.expiresAt) && flow.discordID == u.ID && flow.guildID == i.GuildID
 	if !valid {
 		b.mu.Unlock()
-		b.reply(s, i, "Панель инвентаря устарела. Открой /item-inventory заново.", nil)
+		b.reply(s, i, "Панель инвентаря устарела. Открой инвентарь заново.", nil)
 		return
 	}
 	flow.stage, flow.page = "inventory-item", 0

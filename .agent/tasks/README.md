@@ -1,71 +1,105 @@
 # Tasks
 
-Tasks are bounded execution units. A task must be small enough to review and have a clear completion contract.
+Tasks are bounded execution units. A task must have one clear objective, a complete user scenario when user-facing, dependencies, acceptance criteria and verification evidence.
 
 ## Naming and lifecycle
 
-- File name: `TASK-NNN-short-name.md`; IDs use the `TASK-NNN` form.
 - IDs are stable and never reused.
-- Lifecycle: `backlog`, `ready`, `in_progress`, `blocked`, `review`, `done`, `cancelled`.
-- `blocked` can be entered from any non-terminal state; record the blocker and owner.
-- A task is `done` only when acceptance criteria and required checks pass, or an explicitly approved exception is documented.
-- Reopening a completed task requires a reason in the task history.
+- Lifecycle: backlog, ready, in_progress, blocked, review, done, cancelled.
+- blocked requires a concrete blocker, owner and unblock condition.
+- review means implementation is proposed complete but independent review, CI or required manual acceptance remains.
+- done requires all acceptance criteria and required checks, or an explicitly owner-approved exception.
+- The frontmatter in each task file is the canonical status. This table is an index and must match it.
+- Reconcile status against code, tests, CI, acceptance docs and owner confirmation; never infer done from code presence.
 
-Copy `TASK_TEMPLATE.md` for new work. Use `created_at`, `updated_at`, `depends_on`, and `requirement_ids` as defined in `schemas/task.schema.yaml`.
+Copy TASK_TEMPLATE.md for new work.
 
 ## Mandatory Foundry boundary
 
-[ADR-0003](../decisions/ADR-0003-foundry-authority-and-read-only-relay.md) is binding for every task:
+ADR-0003 applies to every task:
 - Foundry is the only source of truth for Actor sheet data and PF2e mechanics.
-- Relay access is read-only by default. Item writes are restricted by ADR-0005: fixed POST /give for GM grants and confirmed Actor-to-Actor deals; fixed POST /remove only for confirmed GM deals after exact Relay contract verification. Relay is not modified.
-- Never implement a generic Relay write proxy. Every Item mutation requires Backend authorization, durable audit, idempotency and read-back. Broad Relay entity:write is not a security boundary; Backend code is.
+- Relay is read-only by default. Item writes are restricted by ADR-0005 and the exact fixed Backend operations.
+- Never implement a generic Relay write proxy. Every Item mutation requires Backend authorization, durable audit, idempotency, safe timeout handling and read-back.
 - Currency, XP, level, attributes, ownership, permissions and arbitrary Actor writes remain forbidden.
-- Application-owned campaign state remains writable in the application DB; this does not grant Foundry write authority.
+- Application-owned campaign state remains writable in the application DB under its own authorization/audit rules.
 
-## FoundryMarches — задачи реализации
+## Product principle
 
-Исходные этапы 0–11 сохранены. Небольшие вертикальные задачи могут выполняться раньше полного этапа, но не закрывают его автоматически.
+**Одна игровая задача — один понятный пользовательский сценарий.** Design from the user's intent through confirmed outcome, feedback and safe recovery. Slash commands and buttons are entry points, not a reason to split one user goal into multiple disconnected flows. See [UX process](../../docs/development/ux-process.md) and PAD operating model.
 
-| Этап / поток | Задача | Состояние | Зависит от |
-|---|---|---|---|
-| 0. Спайк Relay | [TASK-002](TASK-002.md) | done | TASK-001 |
-| 1. Основа | [TASK-003](TASK-003.md) | in_progress | TASK-001 |
-| 2. Персонажи / Foundry | [TASK-004](TASK-004.md) | in_progress | TASK-002, TASK-003 |
-| 3. Приключения | [TASK-005](TASK-005.md) | done | TASK-004 |
-| 4. Награды и экономика | [TASK-006](TASK-006.md) | backlog | TASK-005 |
-| 5. Wiki / Obsidian / Codex | [TASK-007](TASK-007.md) | backlog | TASK-006 |
-| 6. Карты | [TASK-008](TASK-008.md) | backlog | TASK-007 |
-| 7. Календарь и погода | [TASK-009](TASK-009.md) | backlog | TASK-008 |
-| 8. Экспедиции | [TASK-010](TASK-010.md) | backlog | TASK-009 |
-| 9. Фракции | [TASK-011](TASK-011.md) | backlog | TASK-010 |
-| 10. Торговое предприятие | [TASK-012](TASK-012.md) | backlog | TASK-011 |
-| 11. Расширенное | [TASK-013](TASK-013.md) | backlog | TASK-012 |
-| Расширенное управление приключениями | [TASK-025](TASK-025-adventure-gm-panel.md) | ready | TASK-005 |
-| v0.2.6 — предметы Foundry и награды | [TASK-026](TASK-026-v026-foundry-items-rewards.md) | in_progress | TASK-006, TASK-015, TASK-019, TASK-025 |
-| Выдача предметов персонажам приключения | [TASK-027](TASK-027-item-give-to-character.md) | in_progress | TASK-015, TASK-019, TASK-025, TASK-026 |
-| Переговорные сделки и версии предложений | [TASK-030](TASK-030-item-deal-negotiation.md) | in_progress | TASK-027 |
-| Исполнение обмена Actor → Actor | [TASK-031](TASK-031-actor-item-deal-execution.md) | in_progress | TASK-019, TASK-030 |
-| Сделки с Мастером и удаление Item | [TASK-032](TASK-032-gm-item-deals.md) | in_progress | TASK-019, TASK-030 |
-| Административный журнал сделок | [TASK-033](TASK-033-item-deal-admin-audit.md) | in_progress | TASK-030, TASK-031, TASK-032 |
-| UX сделок обмена предметами | [TASK-034](TASK-034-item-deals-ux.md) | done (с отложенной межпользовательской приёмкой) | TASK-030, TASK-031, TASK-032, TASK-033 |
-| Upstream Relay 4.0.0 adaptation | [TASK-035](TASK-035-relay-v4-adaptation.md) | review | TASK-021, TASK-026 |
-| Production stabilization | [TASK-014](TASK-014-production-stabilization.md) | in_progress | TASK-003 |
-| Foundry Item search (read-only) | [TASK-015](TASK-015-foundry-item-search.md) | in_progress | TASK-002, TASK-004 |
-| NPC Discord webhooks | [TASK-016](TASK-016-npc-discord-webhooks.md) | ready | TASK-003 |
-| Character roleplay via Discord webhook | [TASK-036](TASK-036-character-roleplay.md) | review | TASK-021 |
-| GitHub Actions Release | [TASK-017](TASK-017-release-automation.md) | in_progress | TASK-003 |
-| Server validation / safe deployment | [TASK-018](TASK-018-production-deploy-gate.md) | backlog | TASK-014 |
-| GM Item add/remove exception | [TASK-019](TASK-019-gm-item-management.md) | in_progress | TASK-004, TASK-015 |
-| Bot → API idle HTTP connections | [TASK-020](TASK-020-idle-http-connections.md) | backlog | TASK-003 |
-| Foundry Chat ↔ Discord (public text bridge) | [TASK-021](TASK-021-foundry-chat-discord.md) | in_progress | TASK-002, TASK-003 |
-| Calendar database and GM clock foundation | [TASK-022](TASK-022-calendar-clock-persistence.md) | done | TASK-003 |
-| Универсальный DB-driven движок календарей | [TASK-023](TASK-023-db-driven-calendar-engine.md) | done | TASK-022 |
-| Интеграция кампаний, игровых миров и календаря | [TASK-024](TASK-024-campaign-world-calendar-integration.md) | done | TASK-022, TASK-023 |
+## FoundryMarches — полный реестр задач
 
-[TASK-001](TASK-001.md) — закрытый bootstrap: контекст и доступные проверки, не реализация основы приложения.
+| ID | Задача | Статус |
+|---|---|---|
+| TASK-001 | Bootstrap контекста и процесса | done |
+| TASK-002 | Спайк интеграции Foundry Relay | done |
+| TASK-003 | Основа приложения и Production operations | in_progress |
+| TASK-004 | Персонажи и read-only интеграция Foundry | in_progress |
+| TASK-005 | Базовый lifecycle приключений | done |
+| TASK-006 | Награды и экономика | backlog |
+| TASK-007 | Wiki, Obsidian, Campaign Codex | backlog |
+| TASK-008 | Карты | backlog |
+| TASK-009 | Календарь и погода | backlog |
+| TASK-010 | Экспедиции | backlog |
+| TASK-011 | Фракции | backlog |
+| TASK-012 | Торговое предприятие | backlog |
+| TASK-013 | Расширенное | backlog |
+| TASK-014 | Stabilize Production and prove backup recovery | in_progress |
+| TASK-015 | Read-only Foundry Item search | in_progress |
+| TASK-016 | NPC Discord webhooks | ready |
+| TASK-017 | GitHub Releases automation | in_progress |
+| TASK-018 | Production deploy gate | backlog |
+| TASK-019 | GM Item add/remove exception | in_progress |
+| TASK-020 | Bot → API idle HTTP connections | backlog |
+| TASK-021 | Foundry Chat ↔ Discord bridge | done |
+| TASK-022 | Calendar clock persistence | done |
+| TASK-023 | DB-driven calendar engine | done |
+| TASK-024 | Campaign/world/calendar integration | done |
+| TASK-025 | Adventure GM panel | done |
+| TASK-026 | v0.2.6 Foundry Items and rewards | in_progress |
+| TASK-027 | Item give to character | in_progress |
+| TASK-028 | PF2e Party Sheet research | blocked |
+| TASK-029 | Adventure rewards management | in_progress |
+| TASK-030 | Item deal negotiation | in_progress |
+| TASK-031 | Actor-to-Actor deal execution | in_progress |
+| TASK-032 | GM item deals | in_progress |
+| TASK-033 | Deal admin audit | in_progress |
+| TASK-034 | Item deals UX | done |
+| TASK-035 | Upstream Relay 4.0.0 adaptation | done |
+| TASK-036 | Character roleplay | review |
+| TASK-037 | Player home /me | done |
+| TASK-038 | /say alias and single-character auto-selection | done |
+| TASK-039 | Adventure browser | in_progress |
+| TASK-040 | User notification center | done |
+| TASK-041 | Character card action hub | review |
+| TASK-042 | Contextual /help refresh | review |
+| TASK-043 | Scenario-first UX process and acceptance | review |
 
-## Status interpretation
+## Status notes and evidence boundaries
 
-- Stage 0 is `done` (TASK-002 complete); stages 1–2 remain `in_progress`. Production deployment is an operational milestone, not full stage acceptance.
-- Этап 3 / TASK-005 принят владельцем после успешной DEV-приёмки базового lifecycle, очереди и Discord-интеграции. Дополнительные GM-инструменты состава/очереди вынесены в TASK-025. Этапы 4–11 основной roadmap остаются в backlog; нумерация PR #6 отличается от основной roadmap.
-- New tasks 014–021 are focused workstreams and do not replace the full stage acceptance criteria.
+- TASK-021 is done per its task frontmatter and owner acceptance dated 2026-12-01; its acceptance on the custom Relay is historical. Upstream Relay 4.0.0 compatibility is separately tracked by TASK-035.
+- TASK-025 is done: owner confirmed DEV acceptance on 2026-12-15; Project checks #1365 passed.
+- TASK-026 and TASK-027 are in_progress: code paths are documented/partly implemented, but required manual DEV acceptance remains. Any Foundry write acceptance requires a new active credential and explicit owner approval; the previously revoked credential must not be used.
+- TASK-028 is blocked pending read-only Party Sheet research and a separate owner decision; no Party Actor write is authorized.
+- TASK-029 is in_progress: reward operation history exists; draft reward management and safe recovery remain.
+- TASK-030–033 are in_progress: negotiation work exists, but execution, admin outbox delivery, full tests and safe Relay contract verification remain. No Production mutation.
+- TASK-034 is done as a UX specification/implementation slice; multi-user live acceptance is limited by the current single-owner test setup and must not be represented as verified.
+- TASK-035 is done: owner confirmed upstream Relay 4.0.0 DEV acceptance on 2026-12-15; Project checks #1365 passed. TASK-036 is review: owner clarified the HTTP 400 acknowledgement defect had already been fixed; final live acceptance evidence is not yet written into the task.
+- TASK-003/004 remain in_progress while production operations, full RBAC/audit and sync outage/recovery acceptance are outstanding.
+- TASK-006–013 are the long-term roadmap backlog; completed calendar/Discord vertical tasks do not close these stages.
+- TASK-037, TASK-038 and TASK-040 were accepted by the owner after manual DEV verification on 2026-12-15 and are done. TASK-039 remains in_progress because its level-compatibility filter and full acceptance criteria are not complete. Project checks #1435 passed on `3c66fc1` (7/7 jobs), including the TASK-041 character card hub and TASK-042 contextual help. TASK-039 still has the compatibility filter and manual acceptance open. TASK-041 and TASK-042 have implementation and automated tests; manual Discord review remains. TASK-043 has the repeatable acceptance procedure and dated audit report; it remains in review pending independent owner review.
+
+## Последний аудит и CI
+
+- Project checks [#1435](https://github.com/alex-jienexa/foundry-marches/actions/runs/49559122453) завершился success на commit `3c66fc1` (7/7 jobs: Backend, Compose, Documentation, Operations, PostgreSQL 15/16/18). Проверены gofmt, `go test ./...`, `go vet ./...`, Compose build, документация и DB matrix. Включает TASK-041 contextual character card, TASK-042 role-aware /help, а также ранее реализованные UX сценарии.
+
+- 2026-12-15: status audit TASK-001–043 recorded in [task status audit](../../docs/development/task-status-audit-2026-12-15.md). Status counts after owner acceptance: 13 done, 14 in_progress, 4 review, 1 ready, 10 backlog, 1 blocked. TASK-025 and TASK-035 closed on owner confirmation; TASK-036 is review after owner clarified the HTTP 400 was already fixed.
+- Project checks [#1368](https://github.com/alex-jienexa/foundry-marches/actions/runs/49529794387) завершился success на commit `c2d8673` (7/7 jobs: Backend, Compose, Documentation, Operations, PostgreSQL 15/16/18). Backend gofmt, `go test ./...`, `go vet ./...`; Compose build; DB migration 0027, notification SQL tests, migration re-run, integration and concurrency tests прошли. Run включает режим «Мастер» в TASK-038. DEV acceptance TASK-037/038/040 остаётся открытой.
+
+## Dependency and sequencing guidance
+
+1. Preserve production/security blockers; record final TASK-036 live evidence and finish operational TASK-014/018 acceptance as environments permit.
+2. TASK-043 establishes scenario-first process and status reconciliation.
+3. Build player-facing entry points in a coherent order: TASK-037 (/me), TASK-038 (/say), TASK-039 (adventures), TASK-040 (notifications), TASK-041 (character card), TASK-042 (/help).
+4. TASK-040 must audit and reuse existing outbox/inbox mechanisms before proposing schema changes.
+5. TASK-041 connects only implemented capabilities; item write controls stay hidden until TASK-027 acceptance, and incomplete deal/reward workflows are not advertised in /help.

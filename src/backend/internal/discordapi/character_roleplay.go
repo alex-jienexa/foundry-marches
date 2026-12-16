@@ -24,6 +24,11 @@ type roleplayActor struct {
 	Image     string `json:"image,omitempty"`
 }
 
+type characterRoleplayRosterResponse struct {
+	Actors    []roleplayActor `json:"actors"`
+	CanManage bool            `json:"can_manage"`
+}
+
 // characterRoleplayRoster reads active Actors from the synchronized Foundry world cache.
 // Players see only their own explicitly confirmed characters; users with
 // foundry.manage may also select NPCs and unlinked world Actors.
@@ -90,7 +95,7 @@ WHERE fa.world_id = $1
   AND ($4 = '' OR fa.actor_uuid = $4)
   AND ($5 = '' OR COALESCE(NULLIF(fa.snapshot->>'name', ''), c.name, fa.actor_uuid) ILIKE '%' || $5 || '%')
 ORDER BY COALESCE(NULLIF(fa.snapshot->>'name', ''), c.name, fa.actor_uuid), fa.actor_uuid
-LIMIT 25
+LIMIT CASE WHEN $2::boolean THEN 24 ELSE 25 END
 `
 	rows, err := h.db.QueryContext(r.Context(), query, h.worldID, canManage, userID, req.ActorUUID, req.Query)
 	if err != nil {
@@ -125,7 +130,7 @@ LIMIT 25
 		writeJSON(w, http.StatusOK, actors[0])
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"actors": actors})
+	writeJSON(w, http.StatusOK, characterRoleplayRosterResponse{Actors: actors, CanManage: canManage})
 }
 
 // resolvePublicRoleplayActor is available only behind the internal Discord service-token
