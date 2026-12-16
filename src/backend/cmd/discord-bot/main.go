@@ -656,7 +656,7 @@ func (b *bot) handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		return
 	}
 	if i.Type == discordgo.InteractionModalSubmit {
-		if b.handleCharacterCardSayModal(s, i) || b.handleItemGiveModalSubmit(s, i) || b.handleItemDealAddModal(s, i) || b.handleItemDealModalSubmit(s, i) || b.handleItemDealWizardModal(s, i) {
+		if b.handleCharacterCardSayModal(s, i) || b.handleItemSearchModalSubmit(s, i) || b.handleItemGiveModalSubmit(s, i) || b.handleItemDealAddModal(s, i) || b.handleItemDealModalSubmit(s, i) || b.handleItemDealWizardModal(s, i) {
 			return
 		}
 		b.handleAdventureModalSubmit(s, i)
@@ -1327,6 +1327,10 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 	}
 	if strings.HasPrefix(data.CustomID, "fm-item-info:") {
 		b.handleItemInfoButton(s, i)
+		return
+	}
+	if data.CustomID == "fm-item-search-open" {
+		b.handleItemSearchOpenButton(s, i)
 		return
 	}
 	if strings.HasPrefix(data.CustomID, "fm-item-search-page:") {
