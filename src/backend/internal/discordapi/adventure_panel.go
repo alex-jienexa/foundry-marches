@@ -121,6 +121,25 @@ SELECT set_config('app.user_id',$1,true), set_config('app.reason',$2,true)
 		writeError(w, http.StatusInternalServerError, "не удалось установить контекст аудита")
 		return
 	}
+	if req.Action == "remove" || req.Action == "reorder" {
+		var belongsToAdventure bool
+		if err := tx.QueryRowContext(r.Context(), `
+SELECT EXISTS (
+  SELECT 1
+  FROM adventure_signups s
+  JOIN adventures a ON a.id=s.adventure_id
+  JOIN application_state st ON st.singleton_id=1 AND st.active_campaign_id=a.campaign_id
+  WHERE s.id=$1 AND s.adventure_id=$2
+)
+`, req.SignupID, req.AdventureID).Scan(&belongsToAdventure); err != nil {
+			writeError(w, http.StatusInternalServerError, "не удалось проверить принадлежность заявки приключению")
+			return
+		}
+		if !belongsToAdventure {
+			writeError(w, http.StatusNotFound, "заявка не найдена в этом приключении")
+			return
+		}
+	}
 	if err := operation(tx); err != nil {
 		writeError(w, http.StatusConflict, "операция не выполнена: проверь состояние заявки, очередь и активную кампанию")
 		return
