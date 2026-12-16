@@ -200,8 +200,9 @@ func (b *bot) handleItemGiveStartButton(s *discordgo.Session, i *discordgo.Inter
 	}
 }
 
-func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCreate, u *discordgo.User, characterID, characterName string) {
+func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCreate, u *discordgo.User, characterID, characterName string, actorUUID ...string) {
 	var inventory struct {
+		CharacterID string `json:"character_id"`
 		ActorUUID string `json:"actor_uuid"`
 		Items     []struct {
 			UUID     string `json:"uuid"`
@@ -212,10 +213,16 @@ func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCr
 			Level    *int   `json:"level"`
 		} `json:"items"`
 	}
-	if err := b.post(ItemInventoryPath, struct {
-		identity
-		CharacterID string `json:"character_id"`
-	}{b.identity(i, u), characterID}, &inventory); err != nil {
+	payload := map[string]any{"guild_id": i.GuildID, "discord_user_id": u.ID, "discord_role_ids": b.identity(i, u).DiscordRoleIDs}
+	if characterID != "" {
+		payload["character_id"] = characterID
+	} else if len(actorUUID) > 0 && actorUUID[0] != "" {
+		payload["actor_uuid"] = actorUUID[0]
+	} else {
+		b.edit(s, i, "Не удалось определить персонажа для инвентаря.", nil)
+		return
+	}
+	if err := b.post(ItemInventoryPath, payload, &inventory); err != nil {
 		b.edit(s, i, "Не удалось загрузить инвентарь Foundry: "+err.Error(), nil)
 		return
 	}
@@ -318,7 +325,7 @@ func (b *bot) handleInventoryTransferButton(s *discordgo.Session, i *discordgo.I
 		time.Now().Before(flow.expiresAt) && flow.discordID == u.ID && flow.guildID == i.GuildID
 	if !valid {
 		b.mu.Unlock()
-		b.reply(s, i, "Панель инвентаря устарела. Открой /item-inventory заново.", nil)
+		b.reply(s, i, "Панель инвентаря устарела. Открой инвентарь заново.", nil)
 		return
 	}
 	flow.stage, flow.page = "inventory-item", 0
