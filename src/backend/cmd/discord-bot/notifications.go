@@ -122,7 +122,7 @@ func notificationComponents(result userNotificationsResult) []discordgo.MessageC
 	components := make([]discordgo.MessageComponent, 0, 5)
 	for _, item := range result.Notifications {
 		buttons := make([]discordgo.MessageComponent, 0, 3)
-		if item.NeedsAction && item.ReadAt == nil && item.SignupID != nil {
+		if item.NeedsAction && item.SignupID != nil {
 			buttons = append(buttons,
 				discordgo.Button{Label: "Принять", Style: discordgo.SuccessButton, CustomID: "fm-no:" + *item.SignupID + ":" + item.ID + ":a"},
 				discordgo.Button{Label: "Отклонить", Style: discordgo.DangerButton, CustomID: "fm-no:" + *item.SignupID + ":" + item.ID + ":d"},
