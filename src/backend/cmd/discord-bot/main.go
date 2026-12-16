@@ -1651,7 +1651,7 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 			}); err != nil {
 				return
 			}
-			b.showItemInventory(s, i, u, chosen.ID, chosen.Name)
+			b.showItemInventory(s, i, u, chosen.ID, chosen.Name, "")
 			return
 		}
 		if flow.mode == "item-give" {
@@ -1875,7 +1875,7 @@ func (b *bot) handleCharacterDetailButton(s *discordgo.Session, i *discordgo.Int
 		return
 	}
 	if section == "inventory-manage" {
-		b.showItemInventory(s, i, u, "", "Инвентарь персонажа", actorUUID)
+		b.showItemInventory(s, i, u, "", "Инвентарь персонажа", actorUUID, key)
 		return
 	}
 	if section == "refresh" {
@@ -1897,7 +1897,7 @@ func (b *bot) handleCharacterDetailButton(s *discordgo.Session, i *discordgo.Int
 	case "skills":
 		embed = characterSkillsEmbed(details)
 	case "inventory":
-		b.showItemInventory(s, i, u, "", details.Identity.Name, actorUUID)
+		b.showItemInventory(s, i, u, "", details.Identity.Name, actorUUID, key)
 		return
 	case "spells":
 		embed = characterSpellsEmbed(details)
