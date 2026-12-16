@@ -232,6 +232,62 @@ func (b *bot) handleItemSearchPage(s *discordgo.Session, i *discordgo.Interactio
 	b.editItemSearch(s, i, query, result, itemType, source, sort)
 }
 
+func (b *bot) handleItemSearchOpenButton(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	u := interactionUser(i)
+	if u == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return
+	}
+	response := &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseModal,
+		Data: &discordgo.InteractionResponseData{
+			CustomID: "fm-item-search-modal", Title: "Поиск предметов Foundry",
+			Components: []discordgo.MessageComponent{
+				discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+					discordgo.TextInput{CustomID: "query", Label: "Название или часть названия", Style: discordgo.TextInputShort, Placeholder: "Например, зелье лечения", Required: true, MinLength: 2, MaxLength: 100},
+				}},
+			},
+		},
+	}
+	if err := s.InteractionRespond(i.Interaction, response); err != nil {
+		log.Printf("Discord item search modal: %v", err)
+	}
+}
+
+func (b *bot) handleItemSearchModalSubmit(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
+	if i.ModalSubmitData().CustomID != "fm-item-search-modal" {
+		return false
+	}
+	u := interactionUser(i)
+	if u == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return true
+	}
+	query := strings.TrimSpace(adventureModalTextInputs(i.ModalSubmitData().Components)["query"])
+	if len([]rune(query)) < 2 || len([]rune(query)) > 100 {
+		b.reply(s, i, "Запрос должен содержать от 2 до 100 символов.", nil)
+		return true
+	}
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseDeferredChannelMessageWithSource,
+		Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral},
+	}); err != nil {
+		return true
+	}
+	id := b.identity(i, u)
+	payload := map[string]any{
+		"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID,
+		"discord_role_ids": id.DiscordRoleIDs, "query": query, "page": 1,
+	}
+	var result itemSearchResult
+	if err := b.post(ItemSearchPath, payload, &result); err != nil {
+		b.edit(s, i, "Не удалось выполнить поиск предметов: "+err.Error(), nil)
+		return true
+	}
+	b.editItemSearch(s, i, query, result)
+	return true
+}
+
 func itemGiveCardComponents(uuid, category string) []discordgo.MessageComponent {
 	// Only explicitly classified equipment can be granted from a card.
 	if category != "equipment" || len(uuid) == 0 || len(uuid) > 82 ||
@@ -335,8 +391,7 @@ func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCr
 		fields = fields[:25]
 	}
 	if len(fields) == 0 {
-		b.edit(s, i, "Инвентарь персонажа **"+escapeDiscordMarkdown(characterName)+"** пуст.", nil)
-		return
+		fields = append(fields, &discordgo.MessageEmbedField{Name: "Инвентарь", Value: "Снаряжение пока отсутствует.", Inline: false})
 	}
 	components := []discordgo.MessageComponent{}
 	if len(transferItems) > 0 {
@@ -359,6 +414,10 @@ func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCr
 			discordgo.Button{Label: "Передать предмет", Style: discordgo.PrimaryButton, CustomID: "fm-inventory-transfer:" + key},
 		}})
 	}
+	components = append(components, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{Label: "Поиск предметов", Style: discordgo.PrimaryButton, CustomID: "fm-item-search-open"},
+		discordgo.Button{Label: "Сделки", Style: discordgo.SecondaryButton, CustomID: "fm-deals-list"},
+	}})
 	embed := &discordgo.MessageEmbed{
 		Title:       truncateLabel(escapeDiscordMarkdown(characterName)) + " · Инвентарь Foundry",
 		Description: "Актуальный инвентарь прочитан напрямую из Foundry. Для передачи нажми «Передать предмет» и выбери снаряжение из списка.",
