@@ -275,7 +275,7 @@ func TestItemSearchComponentsTruncateButtonLabelsToDiscordLimit(t *testing.T) {
 	longName := strings.Repeat("Очень длинное название предмета ", 8)
 	components := itemSearchComponents(itemSearchResult{Items: []itemSearchEntry{
 		{UUID: "Compendium.pack.Item.long", Name: longName},
-	}})
+	}}, "longkey")
 	row, ok := components[0].(discordgo.ActionsRow)
 	if !ok || len(row.Components) != 1 {
 		t.Fatalf("components = %#v, want one action row with one button", components)
