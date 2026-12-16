@@ -120,9 +120,15 @@ func (b *bot) editItemSearch(s *discordgo.Session, i *discordgo.InteractionCreat
 		return
 	}
 	itemType, source, sort := "", "", ""
-	if len(filters) > 0 { itemType = filters[0] }
-	if len(filters) > 1 { source = filters[1] }
-	if len(filters) > 2 { sort = filters[2] }
+	if len(filters) > 0 {
+		itemType = filters[0]
+	}
+	if len(filters) > 1 {
+		source = filters[1]
+	}
+	if len(filters) > 2 {
+		sort = filters[2]
+	}
 	key, err := randomKey()
 	if err != nil {
 		b.edit(s, i, "Не удалось подготовить навигацию поиска.", nil)
@@ -150,7 +156,7 @@ func (b *bot) editItemSearch(s *discordgo.Session, i *discordgo.InteractionCreat
 }
 
 func itemSearchComponents(result itemSearchResult, key string) []discordgo.MessageComponent {
-	components := make([]discordgo.MessageComponent, 0, 2)
+	components := make([]discordgo.MessageComponent, 0, 3)
 	buttons := make([]discordgo.MessageComponent, 0, 5)
 	for _, item := range result.Items {
 		if len(item.UUID) > 85 || strings.TrimSpace(item.UUID) == "" {
@@ -161,24 +167,26 @@ func itemSearchComponents(result itemSearchResult, key string) []discordgo.Messa
 			CustomID: "fm-item-info:" + item.UUID,
 		})
 		if len(buttons) == 5 {
-			break
+			components = append(components, discordgo.ActionsRow{Components: buttons})
+			buttons = make([]discordgo.MessageComponent, 0, 5)
 		}
 	}
 	if len(buttons) > 0 {
 		components = append(components, discordgo.ActionsRow{Components: buttons})
 	}
 	if result.Page > 1 || result.HasNext {
-		navigation := make([]discordgo.MessageComponent, 0, 2)
-		navigation = append(navigation, discordgo.Button{
-			Label: "← Предыдущая", Style: discordgo.SecondaryButton,
-			CustomID: fmt.Sprintf("fm-item-search-page:%s:%d", key, result.Page-1),
-			Disabled: result.Page <= 1,
-		})
-		navigation = append(navigation, discordgo.Button{
-			Label: "Следующая →", Style: discordgo.SecondaryButton,
-			CustomID: fmt.Sprintf("fm-item-search-page:%s:%d", key, result.Page+1),
-			Disabled: !result.HasNext,
-		})
+		navigation := []discordgo.MessageComponent{
+			discordgo.Button{
+				Label: "← Предыдущая", Style: discordgo.SecondaryButton,
+				CustomID: fmt.Sprintf("fm-item-search-page:%s:%d", key, result.Page-1),
+				Disabled: result.Page <= 1,
+			},
+			discordgo.Button{
+				Label: "Следующая →", Style: discordgo.SecondaryButton,
+				CustomID: fmt.Sprintf("fm-item-search-page:%s:%d", key, result.Page+1),
+				Disabled: !result.HasNext,
+			},
+		}
 		components = append(components, discordgo.ActionsRow{Components: navigation})
 	}
 	return components
@@ -221,9 +229,15 @@ func (b *bot) handleItemSearchPage(s *discordgo.Session, i *discordgo.Interactio
 		"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs,
 		"query": query, "page": page,
 	}
-	if itemType != "" { payload["type"] = itemType }
-	if source != "" { payload["source"] = source }
-	if sort != "" { payload["sort"] = sort }
+	if itemType != "" {
+		payload["type"] = itemType
+	}
+	if source != "" {
+		payload["source"] = source
+	}
+	if sort != "" {
+		payload["sort"] = sort
+	}
 	var result itemSearchResult
 	if err := b.post(ItemSearchPath, payload, &result); err != nil {
 		b.edit(s, i, "Не удалось открыть страницу поиска: "+err.Error(), nil)
