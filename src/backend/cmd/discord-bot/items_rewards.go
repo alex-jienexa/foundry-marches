@@ -356,7 +356,7 @@ func (b *bot) handleItemGiveStartButton(s *discordgo.Session, i *discordgo.Inter
 	}
 }
 
-func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCreate, u *discordgo.User, characterID, characterName string, actorUUID ...string) {
+func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCreate, u *discordgo.User, characterID, characterName, actorUUID string, returnDetailKey ...string) {
 	var inventory struct {
 		CharacterID string `json:"character_id"`
 		ActorUUID   string `json:"actor_uuid"`
@@ -372,8 +372,8 @@ func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCr
 	payload := map[string]any{"guild_id": i.GuildID, "discord_user_id": u.ID, "discord_role_ids": b.identity(i, u).DiscordRoleIDs}
 	if characterID != "" {
 		payload["character_id"] = characterID
-	} else if len(actorUUID) > 0 && actorUUID[0] != "" {
-		payload["actor_uuid"] = actorUUID[0]
+	} else if actorUUID != "" {
+		payload["actor_uuid"] = actorUUID
 	} else {
 		b.edit(s, i, "Не удалось определить персонажа для инвентаря.", nil)
 		return
@@ -432,6 +432,13 @@ func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCr
 		discordgo.Button{Label: "Поиск предметов", Style: discordgo.PrimaryButton, CustomID: "fm-item-search-open"},
 		discordgo.Button{Label: "Сделки", Style: discordgo.SecondaryButton, CustomID: "fm-deals-list"},
 	}})
+	if len(returnDetailKey) > 0 && returnDetailKey[0] != "" {
+		components = append(components, characterCardReturnComponents(returnDetailKey[0])...)
+	} else {
+		components = append(components, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.Button{Label: "В кабинет", Style: discordgo.SecondaryButton, CustomID: "fm-home"},
+		}})
+	}
 	embed := &discordgo.MessageEmbed{
 		Title:       truncateLabel(escapeDiscordMarkdown(characterName)) + " · Инвентарь Foundry",
 		Description: "Актуальный инвентарь прочитан напрямую из Foundry. Для передачи нажми «Передать предмет» и выбери снаряжение из списка.",
