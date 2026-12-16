@@ -104,6 +104,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0025_item_deal_virtual_gm_recipient.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0026_optional_adventure_item_transfers.sql
           psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0027_user_notifications.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/migrations/0028_user_notifications_runtime_grants.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/user_notifications_tests.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/adventure_rewards_tests.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/item_deals_tests.sql
