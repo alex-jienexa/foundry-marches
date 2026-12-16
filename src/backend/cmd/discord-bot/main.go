@@ -1314,6 +1314,9 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 	if b.handleNotificationComponent(s, i) {
 		return
 	}
+	if b.handleDealNavigationComponent(s, i) {
+		return
+	}
 	if b.handlePlayerHomeComponent(s, i) {
 		return
 	}
