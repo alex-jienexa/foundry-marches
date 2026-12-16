@@ -179,8 +179,7 @@ func (h *Handler) markUserNotificationRead(w http.ResponseWriter, r *http.Reques
 	var readAt string
 	err := h.db.QueryRowContext(r.Context(), `
 UPDATE user_notifications
-SET read_at = COALESCE(read_at, now()),
-    needs_action = CASE WHEN event_kind = 'adventure.signup.offered' THEN false ELSE needs_action END
+SET read_at = COALESCE(read_at, now())
 WHERE id = $1::uuid AND user_id = $2
 RETURNING read_at::text
 `, notificationID, userID).Scan(&readAt)
