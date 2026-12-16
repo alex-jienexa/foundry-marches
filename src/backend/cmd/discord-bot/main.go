@@ -1329,6 +1329,10 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 		b.handleItemInfoButton(s, i)
 		return
 	}
+	if strings.HasPrefix(data.CustomID, "fm-item-search-page:") {
+		b.handleItemSearchPage(s, i)
+		return
+	}
 	if strings.HasPrefix(i.MessageComponentData().CustomID, "fm-item-give-start:") {
 		b.handleItemGiveStartButton(s, i)
 		return
