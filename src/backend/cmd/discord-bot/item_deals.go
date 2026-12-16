@@ -57,11 +57,20 @@ func (b *bot) listItemDealsCommand(s *discordgo.Session, i *discordgo.Interactio
 	}
 	var out itemDealList
 	if err := b.post(ItemDealsPath, map[string]any{"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID, "discord_role_ids": id.DiscordRoleIDs, "action": "list"}, &out); err != nil {
-		b.edit(s, i, "Не удалось получить сделки: "+err.Error(), characterCardReturnComponents(returnKey))
+		embed := &discordgo.MessageEmbed{
+			Title: "Твои сделки", Description: "Не удалось получить список сделок. Попробуй обновить его позже.",
+			Color: 0xED4245,
+		}
+		b.editEmbedWithComponents(s, i, embed, characterCardReturnComponents(returnKey))
 		return
 	}
 	if len(out.Deals) == 0 {
-		b.edit(s, i, "У тебя пока нет сделок.", characterCardReturnComponents(returnKey))
+		embed := &discordgo.MessageEmbed{
+			Title: "Твои сделки",
+			Description: "Пока нет активных или завершённых сделок. Начать обмен можно из кабинета персонажа, когда появится подходящий предмет.",
+			Color: 0x5865F2,
+		}
+		b.editEmbedWithComponents(s, i, embed, characterCardReturnComponents(returnKey))
 		return
 	}
 	ids := make([]string, 0, len(out.Deals))
@@ -70,7 +79,8 @@ func (b *bot) listItemDealsCommand(s *discordgo.Session, i *discordgo.Interactio
 	}
 	key, err := randomKey()
 	if err != nil {
-		b.edit(s, i, "Не удалось подготовить список сделок.", nil)
+		embed := &discordgo.MessageEmbed{Title: "Твои сделки", Description: "Не удалось подготовить список. Открой раздел ещё раз.", Color: 0xED4245}
+		b.editEmbedWithComponents(s, i, embed, characterCardReturnComponents(returnKey))
 		return
 	}
 	flow := &selectionFlow{mode: "deal-list", stage: "list", discordID: id.DiscordUserID, guildID: id.GuildID, dealIDs: ids, returnDetailKey: returnKey, expiresAt: time.Now().Add(10 * time.Minute)}
@@ -79,7 +89,13 @@ func (b *bot) listItemDealsCommand(s *discordgo.Session, i *discordgo.Interactio
 	b.flows[key] = flow
 	components := dealListComponents(key, out.Deals, 0, returnKey)
 	b.mu.Unlock()
-	b.edit(s, i, "## Твои сделки\n\nВыбери сделку, чтобы открыть карточку. Список отсортирован по последним изменениям.", components)
+	embed := &discordgo.MessageEmbed{
+		Title: "Твои сделки",
+		Description: "Выбери сделку в списке ниже, чтобы открыть её карточку. Список отсортирован по последним изменениям.",
+		Color: 0x5865F2,
+		Footer: &discordgo.MessageEmbedFooter{Text: fmt.Sprintf("Всего сделок: %d", len(out.Deals))},
+	}
+	b.editEmbedWithComponents(s, i, embed, components)
 }
 
 func dealListComponents(key string, deals []itemDealSummary, page int, returnDetailKey ...string) []discordgo.MessageComponent {
