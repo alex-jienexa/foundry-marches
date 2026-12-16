@@ -1875,7 +1875,7 @@ func (b *bot) handleCharacterDetailButton(s *discordgo.Session, i *discordgo.Int
 		return
 	}
 	if section == "inventory-manage" {
-		b.edit(s, i, "Управление предметами из карточки пока закрыто до завершения приёмки TASK-027. Просмотр инвентаря доступен во вкладке «Снаряжение».", characterCardReturnComponents(key))
+		b.showItemInventory(s, i, u, "", "Инвентарь персонажа", actorUUID)
 		return
 	}
 	if section == "refresh" {
@@ -1897,7 +1897,8 @@ func (b *bot) handleCharacterDetailButton(s *discordgo.Session, i *discordgo.Int
 	case "skills":
 		embed = characterSkillsEmbed(details)
 	case "inventory":
-		embed = characterInventoryEmbed(details)
+		b.showItemInventory(s, i, u, "", details.Identity.Name, actorUUID)
+		return
 	case "spells":
 		embed = characterSpellsEmbed(details)
 	case "metrics":
