@@ -1587,7 +1587,7 @@ func (b *bot) handleComponent(s *discordgo.Session, i *discordgo.InteractionCrea
 			details.Identity.Image = characterPortraitURL(details.Identity.Image, b.foundryPublicBaseURL)
 			switch mode {
 			case "inventory":
-				b.editEmbeds(s, i, characterInventoryEmbeds(details))
+				b.showItemInventory(s, i, u, "", details.Identity.Name, flow.actorUUID)
 			case "spells":
 				b.editEmbeds(s, i, characterSpellsEmbeds(details))
 			default:
