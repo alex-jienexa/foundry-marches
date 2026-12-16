@@ -1095,6 +1095,22 @@ func (b *bot) handleAdventurePanelComponent(s *discordgo.Session, i *discordgo.I
 		return true
 	}
 	id := b.identity(i, user)
+	if parts[1] == "remove" && len(parts) == 4 {
+		response := &discordgo.InteractionResponse{
+			Type: discordgo.InteractionResponseModal,
+			Data: &discordgo.InteractionResponseData{
+				CustomID: "fm-adventure-signup-remove:" + parts[2] + ":" + parts[3],
+				Title: "Снять заявку",
+				Components: []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+					discordgo.TextInput{CustomID: "reason", Label: "Причина (обязательно)", Style: discordgo.TextInputParagraph, Placeholder: "Укажи причину снятия заявки", Required: true, MaxLength: 300},
+				}}},
+			},
+		}
+		if err := s.InteractionRespond(i.Interaction, response); err != nil {
+			log.Printf("Discord adventure signup removal modal: %v", err)
+		}
+		return true
+	}
 	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
 		Type: discordgo.InteractionResponseDeferredMessageUpdate,
 	}); err != nil {
@@ -1180,21 +1196,8 @@ func (b *bot) handleAdventurePanelComponent(s *discordgo.Session, i *discordgo.I
 		}
 		b.showAdventurePanel(s, i, id, adventureID, "Порядок очереди обновлён.")
 	case "remove":
-		if len(parts) != 4 {
-			b.edit(s, i, "Некорректная кнопка снятия заявки.", nil)
-			return true
-		}
-		payload := map[string]any{
-			"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID,
-			"discord_role_ids": id.DiscordRoleIDs, "action": "remove",
-			"adventure_id": adventureID, "signup_id": parts[3],
-			"reason": "Мастер снял заявку через панель",
-		}
-		if err := b.post(AdventurePanelPath, payload, nil); err != nil {
-			b.edit(s, i, "Не удалось снять заявку: "+err.Error(), nil)
-			return true
-		}
-		b.showAdventurePanel(s, i, id, adventureID, "Заявка снята; очередь пересчитана.")
+		b.edit(s, i, "Форма снятия заявки устарела. Выбери заявку ещё раз.", nil)
+		return true
 	default:
 		b.edit(s, i, "Неизвестное действие панели.", nil)
 	}
@@ -1273,6 +1276,37 @@ func adventureModalTextInputs(components []discordgo.MessageComponent) map[strin
 func (b *bot) handleAdventureModalSubmit(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
 	data := i.ModalSubmitData()
 	parts := strings.Split(data.CustomID, ":")
+	if len(parts) == 3 && parts[0] == "fm-adventure-signup-remove" {
+		user := interactionUser(i)
+		if user == nil {
+			b.reply(s, i, "Не удалось определить пользователя.", nil)
+			return true
+		}
+		values := adventureModalTextInputs(data.Components)
+		reason := strings.TrimSpace(values["reason"])
+		if reason == "" {
+			b.reply(s, i, "Укажи причину снятия заявки.", nil)
+			return true
+		}
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionResponseDeferredChannelMessageWithSource,
+			Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral},
+		}); err != nil {
+			return true
+		}
+		id := b.identity(i, user)
+		payload := map[string]any{
+			"guild_id": id.GuildID, "discord_user_id": id.DiscordUserID,
+			"discord_role_ids": id.DiscordRoleIDs, "action": "remove",
+			"adventure_id": parts[1], "signup_id": parts[2], "reason": reason,
+		}
+		if err := b.post(AdventurePanelPath, payload, nil); err != nil {
+			b.edit(s, i, "Не удалось снять заявку: "+err.Error(), nil)
+			return true
+		}
+		b.showAdventurePanel(s, i, id, parts[1], "Заявка снята; очередь пересчитана. Причина записана в журнал.")
+		return true
+	}
 	if len(parts) != 3 || parts[0] != "fm-adventure-modal" {
 		return false
 	}
