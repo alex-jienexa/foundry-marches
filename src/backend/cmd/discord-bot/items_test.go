@@ -80,7 +80,7 @@ func TestItemSearchComponentsExposeBoundedDetailSelection(t *testing.T) {
 		{UUID: "Compendium.pack.Item.five", Name: "Five"},
 		{UUID: "Compendium.pack.Item.six", Name: "Six"},
 	}}
-	components := itemSearchComponents(result)
+	components := itemSearchComponents(result, "testkey")
 	if len(components) != 1 {
 		t.Fatalf("component rows = %d, want one", len(components))
 	}
@@ -91,6 +91,25 @@ func TestItemSearchComponentsExposeBoundedDetailSelection(t *testing.T) {
 	button, ok := row.Components[0].(discordgo.Button)
 	if !ok || button.CustomID != "fm-item-info:Compendium.pack.Item.one" {
 		t.Fatalf("first detail button = %#v", row.Components[0])
+	}
+}
+
+func TestItemSearchComponentsExposeInteractivePagination(t *testing.T) {
+	components := itemSearchComponents(itemSearchResult{Page: 2, Total: 30, HasNext: true}, "searchkey")
+	if len(components) != 1 {
+		t.Fatalf("component rows = %d, want one pagination row", len(components))
+	}
+	row, ok := components[0].(discordgo.ActionsRow)
+	if !ok || len(row.Components) != 2 {
+		t.Fatalf("pagination row = %#v", components[0])
+	}
+	previous, ok := row.Components[0].(discordgo.Button)
+	if !ok || previous.Disabled || previous.CustomID != "fm-item-search-page:searchkey:1" {
+		t.Fatalf("previous page button = %#v", row.Components[0])
+	}
+	next, ok := row.Components[1].(discordgo.Button)
+	if !ok || next.Disabled || next.CustomID != "fm-item-search-page:searchkey:3" {
+		t.Fatalf("next page button = %#v", row.Components[1])
 	}
 }
 
