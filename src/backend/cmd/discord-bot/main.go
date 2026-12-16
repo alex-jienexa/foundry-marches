@@ -151,6 +151,7 @@ type selectionFlow struct {
 	dealSourceID, dealTargetID                                           string
 	dealQuantity                                                         int
 	dealEditAction                                                       string
+	itemSearchQuery, itemSearchType, itemSearchSource, itemSearchSort    string
 	dealTargets                                                          []character
 	dealIDs                                                              []string
 	returnDetailKey                                                      string
