@@ -396,6 +396,10 @@ func (b *bot) renderItemDeal(s *discordgo.Session, i *discordgo.InteractionCreat
 	if len(buttons) > 0 {
 		components = append(components, discordgo.ActionsRow{Components: buttons})
 	}
+	components = append(components, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{Label: "Новая сделка", Style: discordgo.PrimaryButton, CustomID: "fm-deals-create"},
+		discordgo.Button{Label: "Все сделки", Style: discordgo.SecondaryButton, CustomID: "fm-deals-list"},
+	}})
 	if len(returnDetailKey) > 0 && returnDetailKey[0] != "" {
 		components = append(components, characterCardReturnComponents(returnDetailKey[0])...)
 	}
@@ -431,4 +435,27 @@ func itemDealStatusLabel(status string) string {
 	default:
 		return status
 	}
+}
+
+
+func (b *bot) handleDealNavigationComponent(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
+	customID := i.MessageComponentData().CustomID
+	if customID != "fm-deals-create" && customID != "fm-deals-list" {
+		return false
+	}
+	u := interactionUser(i)
+	if u == nil {
+		b.reply(s, i, "Не удалось определить пользователя.", nil)
+		return true
+	}
+	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseDeferredMessageUpdate}); err != nil {
+		return true
+	}
+	id := b.identity(i, u)
+	if customID == "fm-deals-create" {
+		b.startItemDealWizard(s, i, id, u)
+	} else {
+		b.listItemDealsCommand(s, i, id)
+	}
+	return true
 }
