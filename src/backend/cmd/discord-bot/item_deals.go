@@ -67,10 +67,14 @@ func (b *bot) listItemDealsCommand(s *discordgo.Session, i *discordgo.Interactio
 	if len(out.Deals) == 0 {
 		embed := &discordgo.MessageEmbed{
 			Title:       "Твои сделки",
-			Description: "Пока нет активных или завершённых сделок. Начать обмен можно из кабинета персонажа, когда появится подходящий предмет.",
+			Description: "Пока нет активных или завершённых сделок. Создай первое предложение кнопкой ниже.",
 			Color:       0x5865F2,
 		}
-		b.editEmbedWithComponents(s, i, embed, characterCardReturnComponents(returnKey))
+		components := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.Button{Label: "Новая сделка", Style: discordgo.PrimaryButton, CustomID: "fm-deals-create"},
+		}}}
+		components = append(components, characterCardReturnComponents(returnKey)...)
+		b.editEmbedWithComponents(s, i, embed, components)
 		return
 	}
 	ids := make([]string, 0, len(out.Deals))
@@ -111,6 +115,9 @@ func dealListComponents(key string, deals []itemDealSummary, page int, returnDet
 	}
 	min := 1
 	rows := []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{discordgo.SelectMenu{MenuType: discordgo.StringSelectMenu, CustomID: "fm-deal-list:select:" + key, Placeholder: "Выбери сделку", MinValues: &min, MaxValues: 1, Options: options}}}}
+	rows = append(rows, discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{Label: "Новая сделка", Style: discordgo.PrimaryButton, CustomID: "fm-deals-create"},
+	}})
 	if len(deals) > 25 {
 		buttons := make([]discordgo.MessageComponent, 0, 2)
 		if page > 0 {
