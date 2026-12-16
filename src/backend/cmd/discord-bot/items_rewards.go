@@ -359,8 +359,8 @@ func (b *bot) handleItemGiveStartButton(s *discordgo.Session, i *discordgo.Inter
 func (b *bot) showItemInventory(s *discordgo.Session, i *discordgo.InteractionCreate, u *discordgo.User, characterID, characterName string, actorUUID ...string) {
 	var inventory struct {
 		CharacterID string `json:"character_id"`
-		ActorUUID string `json:"actor_uuid"`
-		Items     []struct {
+		ActorUUID   string `json:"actor_uuid"`
+		Items       []struct {
 			UUID     string `json:"uuid"`
 			Name     string `json:"name"`
 			Type     string `json:"type"`
