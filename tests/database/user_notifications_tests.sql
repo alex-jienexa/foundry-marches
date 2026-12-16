@@ -66,17 +66,19 @@ BEGIN
   END IF;
 
   UPDATE user_notifications
-  SET read_at = now(), needs_action = false
+  SET read_at = now()
   WHERE user_id = v_user_id
     AND needs_action = true;
 
-  SELECT count(*) FILTER (WHERE read_at IS NULL)
-  INTO v_unread
+  SELECT count(*) FILTER (WHERE read_at IS NULL),
+         count(*) FILTER (WHERE needs_action)
+  INTO v_unread, v_action_required
   FROM user_notifications
   WHERE user_id = v_user_id;
 
-  IF v_unread <> 1 THEN
-    RAISE EXCEPTION 'mark-read must only update the selected inbox item; unread %', v_unread;
+  IF v_unread <> 1 OR v_action_required <> 1 THEN
+    RAISE EXCEPTION 'mark-read must not resolve the underlying action; unread %, actionable %',
+      v_unread, v_action_required;
   END IF;
 
   IF NOT has_table_privilege('foundry_api', 'public.user_notifications', 'SELECT') THEN
@@ -84,6 +86,9 @@ BEGIN
   END IF;
   IF NOT has_column_privilege('foundry_api', 'public.user_notifications', 'read_at', 'UPDATE') THEN
     RAISE EXCEPTION 'foundry_api must be able to update read_at';
+  END IF;
+  IF has_column_privilege('foundry_api', 'public.user_notifications', 'needs_action', 'UPDATE') THEN
+    RAISE EXCEPTION 'foundry_api must not rewrite actionable state by marking a notification read';
   END IF;
   IF has_column_privilege('foundry_api', 'public.user_notifications', 'event_kind', 'UPDATE') THEN
     RAISE EXCEPTION 'foundry_api must not rewrite notification domain metadata';
