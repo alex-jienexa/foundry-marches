@@ -127,7 +127,8 @@ func notificationComponents(result userNotificationsResult) []discordgo.MessageC
 				discordgo.Button{Label: "Принять", Style: discordgo.SuccessButton, CustomID: "fm-no:" + *item.SignupID + ":" + item.ID + ":a"},
 				discordgo.Button{Label: "Отклонить", Style: discordgo.DangerButton, CustomID: "fm-no:" + *item.SignupID + ":" + item.ID + ":d"},
 			)
-		} else if item.ReadAt == nil {
+		}
+		if item.ReadAt == nil {
 			buttons = append(buttons, discordgo.Button{
 				Label: "Прочитано", Style: discordgo.SecondaryButton,
 				CustomID: fmt.Sprintf("fm-notification-read:%s:%d:%s", item.ID, result.Page, result.Filter),
