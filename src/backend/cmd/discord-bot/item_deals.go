@@ -66,9 +66,9 @@ func (b *bot) listItemDealsCommand(s *discordgo.Session, i *discordgo.Interactio
 	}
 	if len(out.Deals) == 0 {
 		embed := &discordgo.MessageEmbed{
-			Title: "Твои сделки",
+			Title:       "Твои сделки",
 			Description: "Пока нет активных или завершённых сделок. Начать обмен можно из кабинета персонажа, когда появится подходящий предмет.",
-			Color: 0x5865F2,
+			Color:       0x5865F2,
 		}
 		b.editEmbedWithComponents(s, i, embed, characterCardReturnComponents(returnKey))
 		return
@@ -90,10 +90,10 @@ func (b *bot) listItemDealsCommand(s *discordgo.Session, i *discordgo.Interactio
 	components := dealListComponents(key, out.Deals, 0, returnKey)
 	b.mu.Unlock()
 	embed := &discordgo.MessageEmbed{
-		Title: "Твои сделки",
+		Title:       "Твои сделки",
 		Description: "Выбери сделку в списке ниже, чтобы открыть её карточку. Список отсортирован по последним изменениям.",
-		Color: 0x5865F2,
-		Footer: &discordgo.MessageEmbedFooter{Text: fmt.Sprintf("Всего сделок: %d", len(out.Deals))},
+		Color:       0x5865F2,
+		Footer:      &discordgo.MessageEmbedFooter{Text: fmt.Sprintf("Всего сделок: %d", len(out.Deals))},
 	}
 	b.editEmbedWithComponents(s, i, embed, components)
 }
@@ -436,7 +436,6 @@ func itemDealStatusLabel(status string) string {
 		return status
 	}
 }
-
 
 func (b *bot) handleDealNavigationComponent(s *discordgo.Session, i *discordgo.InteractionCreate) bool {
 	customID := i.MessageComponentData().CustomID
