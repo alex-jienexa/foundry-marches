@@ -81,16 +81,24 @@ func TestItemSearchComponentsExposeBoundedDetailSelection(t *testing.T) {
 		{UUID: "Compendium.pack.Item.six", Name: "Six"},
 	}}
 	components := itemSearchComponents(result, "testkey")
-	if len(components) != 1 {
-		t.Fatalf("component rows = %d, want one", len(components))
+	if len(components) != 2 {
+		t.Fatalf("component rows = %d, want two rows for six results", len(components))
 	}
-	row, ok := components[0].(discordgo.ActionsRow)
-	if !ok || len(row.Components) != 5 {
-		t.Fatalf("selection row = %#v, want five buttons", components[0])
+	first, ok := components[0].(discordgo.ActionsRow)
+	if !ok || len(first.Components) != 5 {
+		t.Fatalf("first selection row = %#v, want five buttons", components[0])
 	}
-	button, ok := row.Components[0].(discordgo.Button)
+	second, ok := components[1].(discordgo.ActionsRow)
+	if !ok || len(second.Components) != 1 {
+		t.Fatalf("second selection row = %#v, want remaining result", components[1])
+	}
+	button, ok := first.Components[0].(discordgo.Button)
 	if !ok || button.CustomID != "fm-item-info:Compendium.pack.Item.one" {
-		t.Fatalf("first detail button = %#v", row.Components[0])
+		t.Fatalf("first detail button = %#v", first.Components[0])
+	}
+	last, ok := second.Components[0].(discordgo.Button)
+	if !ok || last.CustomID != "fm-item-info:Compendium.pack.Item.six" {
+		t.Fatalf("sixth detail button = %#v", second.Components[0])
 	}
 }
 
