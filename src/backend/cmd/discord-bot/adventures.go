@@ -1100,7 +1100,7 @@ func (b *bot) handleAdventurePanelComponent(s *discordgo.Session, i *discordgo.I
 			Type: discordgo.InteractionResponseModal,
 			Data: &discordgo.InteractionResponseData{
 				CustomID: "fm-adventure-signup-remove:" + parts[2] + ":" + parts[3],
-				Title: "Снять заявку",
+				Title:    "Снять заявку",
 				Components: []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
 					discordgo.TextInput{CustomID: "reason", Label: "Причина (обязательно)", Style: discordgo.TextInputParagraph, Placeholder: "Укажи причину снятия заявки", Required: true, MaxLength: 300},
 				}}},
